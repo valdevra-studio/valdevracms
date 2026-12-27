@@ -101,7 +101,7 @@ export function ProjectSwitcher({ currentProjectId }: ProjectSwitcherProps) {
           <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-slate-500" />
         )}
         <span className="truncate font-semibold">
-          {currentProject ? currentProject.name : 'Valdevra Studio'}
+          {currentProject ? currentProject.name : 'Valdevra Studio Pro'}
         </span>
         {currentProject?.isRootProject ? (
           <span className="hidden sm:inline-flex shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800">
@@ -166,7 +166,7 @@ export function ProjectSwitcher({ currentProjectId }: ProjectSwitcherProps) {
               <span className="flex items-center gap-2">
                 <LayoutGrid className="h-3.5 w-3.5 text-slate-500" />
                 <span>
-                  <span className="block font-semibold">Valdevra Studio (Global)</span>
+                  <span className="block font-semibold">Valdevra Studio Pro (Global)</span>
                   <span className="block text-[10px] opacity-65">Projects, domains, catalogs & platform</span>
                 </span>
               </span>

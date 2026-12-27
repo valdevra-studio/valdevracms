@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, ShieldCheck } from '@/src/valdevra/iconsReact';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, History, Search, ShieldCheck } from '@/src/valdevra/iconsReact';
 import {
   getStudioAuthState,
   refreshStudioAuthSession,
@@ -9,8 +9,10 @@ import {
 import {
   fetchDnsAdapterStatuses,
   fetchProjectLiveHealth,
+  fetchProjectServerAudit,
   type DnsAdapterStatusItem,
   type ProjectLiveHealthResponse,
+  type StudioServerAuditEvent,
 } from '@/src/core/studioOpsClient';
 import { StudioAuthPanel } from '../StudioAuthPanel';
 
@@ -22,6 +24,9 @@ export function LiveHealthPanel({ projectId }: LiveHealthPanelProps) {
   const [auth, setAuth] = useState<StudioAuthSessionState>(getStudioAuthState());
   const [health, setHealth] = useState<ProjectLiveHealthResponse | null>(null);
   const [adapters, setAdapters] = useState<DnsAdapterStatusItem[]>([]);
+  const [auditEvents, setAuditEvents] = useState<StudioServerAuditEvent[]>([]);
+  const [auditQuery, setAuditQuery] = useState('');
+  const [auditError, setAuditError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,9 +39,11 @@ export function LiveHealthPanel({ projectId }: LiveHealthPanelProps) {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [hRes, aRes] = await Promise.all([
+    setAuditError(null);
+    const [hRes, aRes, evRes] = await Promise.all([
       fetchProjectLiveHealth(projectId),
       fetchDnsAdapterStatuses(),
+      fetchProjectServerAudit(projectId),
     ]);
     setLoading(false);
     if (!hRes.ok) {
@@ -47,28 +54,53 @@ export function LiveHealthPanel({ projectId }: LiveHealthPanelProps) {
     if (aRes.ok) {
       setAdapters(aRes.adapters);
     }
+    if (evRes.ok) {
+      setAuditEvents(evRes.events);
+    } else {
+      setAuditError(evRes.error);
+    }
   }, [projectId]);
 
   useEffect(() => {
     if (!auth.authenticated) return;
     let cancelled = false;
-    void Promise.all([fetchProjectLiveHealth(projectId), fetchDnsAdapterStatuses()]).then(
-      ([hRes, aRes]) => {
-        if (cancelled) return;
-        if (!hRes.ok) {
-          setError(hRes.error);
-          return;
-        }
-        setHealth(hRes.health);
-        if (aRes.ok) {
-          setAdapters(aRes.adapters);
-        }
+    void Promise.all([
+      fetchProjectLiveHealth(projectId),
+      fetchDnsAdapterStatuses(),
+      fetchProjectServerAudit(projectId),
+    ]).then(([hRes, aRes, evRes]) => {
+      if (cancelled) return;
+      if (!hRes.ok) {
+        setError(hRes.error);
+        return;
       }
-    );
+      setHealth(hRes.health);
+      if (aRes.ok) {
+        setAdapters(aRes.adapters);
+      }
+      if (evRes.ok) {
+        setAuditEvents(evRes.events);
+      } else {
+        setAuditError(evRes.error);
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, [auth.authenticated, projectId]);
+
+  const filteredAudit = useMemo(() => {
+    const q = auditQuery.trim().toLowerCase();
+    if (!q) return auditEvents.slice(0, 25);
+    return auditEvents
+      .filter(
+        (ev) =>
+          ev.action.toLowerCase().includes(q) ||
+          ev.actorId.toLowerCase().includes(q) ||
+          ev.summary.toLowerCase().includes(q)
+      )
+      .slice(0, 25);
+  }, [auditEvents, auditQuery]);
 
   return (
     <div
@@ -163,8 +195,8 @@ export function LiveHealthPanel({ projectId }: LiveHealthPanelProps) {
                     <span
                       className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                         a.configured
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                       }`}
                     >
                       {a.mode}
@@ -174,6 +206,67 @@ export function LiveHealthPanel({ projectId }: LiveHealthPanelProps) {
               </div>
             </div>
           ) : null}
+
+          <div
+            className="rounded-xl border p-3.5 space-y-2.5"
+            style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 font-semibold">
+                <History className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                Server-Verified Audit Trail ({auditEvents.length})
+              </p>
+              <label className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2 h-3 w-3 opacity-50" />
+                <input
+                  type="search"
+                  value={auditQuery}
+                  onChange={(e) => setAuditQuery(e.target.value)}
+                  placeholder="Filter action, actor, summary…"
+                  aria-label="Filter server audit events"
+                  className="w-56 rounded-md border py-1 pl-7 pr-2 text-[11px] outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                />
+              </label>
+            </div>
+            {auditError ? (
+              <p className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-800">
+                {auditError}
+              </p>
+            ) : filteredAudit.length === 0 ? (
+              <p className="text-[11px] opacity-60">
+                {auditQuery.trim()
+                  ? 'No server audit events match your filter.'
+                  : 'No server audit events recorded for this project yet.'}
+              </p>
+            ) : (
+              <div className="max-h-64 divide-y overflow-y-auto rounded-lg border" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+                {filteredAudit.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="flex flex-wrap items-start justify-between gap-2 px-3 py-2"
+                    style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                          {ev.action}
+                        </span>
+                        <span className="font-mono text-[10px] opacity-60">
+                          actor: {ev.actorId}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px]">{ev.summary}</p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] opacity-55">
+                      {new Date(ev.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <p className="text-[10px] opacity-55">
             Snapshot checked: {new Date(health.checkedAt).toLocaleString()} · Store: {health.persistenceMode}
           </p>

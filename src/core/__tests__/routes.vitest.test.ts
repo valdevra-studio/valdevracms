@@ -185,9 +185,9 @@ describe('canonical CMS routes', () => {
     expect(resolveBackTarget(undefined, fallback)).toEqual(fallback);
 
     expect(formatAdminDocumentTitle('Themes / Store Pro / plugins')).toBe(
-      'plugins · Store Pro · Themes — ValdevraCMS Admin'
+      'plugins · Store Pro · Themes — Valdevra Studio Pro'
     );
-    expect(formatAdminDocumentTitle('')).toBe('ValdevraCMS Admin');
+    expect(formatAdminDocumentTitle('')).toBe('Valdevra Studio Pro');
   });
 
   it('protects all canonical nested admin prefixes from plugin shadowing', () => {

@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
+  ArrowUpRight,
+  BookOpen,
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   History,
   KeyRound,
   Loader2,
@@ -14,7 +15,6 @@ import {
   PackagePlus,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
   Tag,
   Trash2,
   Upload,
@@ -35,6 +35,7 @@ import { cmsRoutes } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
 import { getStudioAuthHeaders } from '@/src/valdevra/authBridge';
 import { StudioAuthPanel } from './StudioAuthPanel';
+import { PackageDocsPanel } from './PackageDocsPanel';
 
 interface FrameworkPackagesCatalogTabProps {
   search: string;
@@ -132,6 +133,7 @@ export function FrameworkPackagesCatalogTab({
   const [visibleLimit, setVisibleLimit] = useState(24);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [addingPkgId, setAddingPkgId] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
 
   // Server-backed account repository state
@@ -269,8 +271,23 @@ export function FrameworkPackagesCatalogTab({
   }, [accountFilter]);
 
   useEffect(() => {
-    if (subTab === 'discovery') return;
     let active = true;
+    const authHeaders = getStudioAuthHeaders();
+    if (subTab === 'discovery') {
+      if (!authHeaders.Authorization) return;
+      void authFetch('/api/studio/packages/account?filter=all')
+        .then(async (res) => {
+          if (!active || !res.ok) return;
+          const d = await res.json();
+          if (!active) return;
+          setAccountPackages(d.packages ?? []);
+          if (d.internalRegistryUrl) setRegistryUrl(d.internalRegistryUrl);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }
     const timer = window.setTimeout(() => {
       if (active) void loadAccountData();
     }, 0);
@@ -279,6 +296,72 @@ export function FrameworkPackagesCatalogTab({
       window.clearTimeout(timer);
     };
   }, [subTab, loadAccountData]);
+
+  const accountPkgKeySet = useMemo(() => {
+    const set = new Set<string>();
+    for (const ap of accountPackages) {
+      set.add(ap.name.toLowerCase());
+      set.add(ap.key.toLowerCase());
+    }
+    return set;
+  }, [accountPackages]);
+
+  const isInAccount = useCallback(
+    (pkg: InertFrameworkPackageSpec) =>
+      accountPkgKeySet.has(pkg.canonicalNpmName.toLowerCase()) ||
+      accountPkgKeySet.has(pkg.npmName.toLowerCase()) ||
+      accountPkgKeySet.has(pkg.id.toLowerCase()),
+    [accountPkgKeySet]
+  );
+
+  const openPackageInProject = useCallback(
+    (pkg: InertFrameworkPackageSpec) => {
+      const pid = activeProjectId || targetProjectId || 'project-default';
+      navigateWithValdevra(
+        cmsRoutes.projectPackages(pid, { pkg: pkg.canonicalNpmName })
+      );
+    },
+    [activeProjectId, targetProjectId]
+  );
+
+  const handleAddToAccount = async (pkg: InertFrameworkPackageSpec) => {
+    setAddingPkgId(pkg.id);
+    setFeedback(null);
+    try {
+      const res = await authFetch('/api/studio/packages/account/add-from-catalog', {
+        method: 'POST',
+        body: JSON.stringify({ packageId: pkg.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({
+          type: 'err',
+          text: data.error || 'Sign in as an authorized account to add packages to your repository.',
+        });
+        return;
+      }
+      if (data.package) {
+        setAccountPackages((prev) => {
+          const exists = prev.some((p) => p.key === data.package.key);
+          return exists ? prev : [data.package, ...prev];
+        });
+      }
+      const depNote =
+        Array.isArray(data.addedDependencies) && data.addedDependencies.length > 0
+          ? ` (plus ${data.addedDependencies.length} required catalog dep(s))`
+          : '';
+      setFeedback({
+        type: 'ok',
+        text: data.alreadyExists
+          ? `${pkg.canonicalNpmName} is already in your account. Use the arrow icon to open it directly.`
+          : `Added ${pkg.canonicalNpmName}@${pkg.version} to your account${depNote}. Click the arrow icon to go directly to this package.`,
+      });
+    } catch {
+      setFeedback({ type: 'err', text: 'Network error while adding package to your account.' });
+    } finally {
+      setAddingPkgId(null);
+    }
+  };
 
   const handleAddRepositoryToProject = async (pkg: InertFrameworkPackageSpec) => {
     const pid = activeProjectId || targetProjectId;
@@ -514,41 +597,6 @@ export function FrameworkPackagesCatalogTab({
 
   return (
     <div className="space-y-4">
-      {/* Zero-Impact Guarantee Banner */}
-      <div className="rounded-lg border border-sky-200 bg-sky-50/80 dark:border-sky-500/30 dark:bg-sky-950/40 px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-sky-950 dark:text-sky-100">
-              {VALDEVRA_ORGANIZATION_NAME} Organization ({VALDEVRA_ORGANIZATION_SCOPE}) · Packages Catalog
-            </p>
-            <p className="text-[11px] text-sky-900/80 dark:text-sky-200/85">
-              Official first-party scope:{' '}
-              <code className="rounded bg-white/80 dark:bg-sky-900/50 dark:text-sky-100 px-1 py-0.5 font-mono text-[10px] font-semibold">
-                {VALDEVRA_ORGANIZATION_SCOPE}
-              </code>
-              . Inert metadata discovery tagged{' '}
-              <code className="rounded bg-white/80 dark:bg-sky-900/50 dark:text-sky-100 px-1 py-0.5 font-mono text-[10px]">
-                {FRAMEWORK_PACKAGE_CATALOG_TAG}
-              </code>
-              . Zero automatic Studio runtime impact; Master Plugin Registry remains independent.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() =>
-            navigateWithValdevra(
-              cmsRoutes.projectPackages(activeProjectId || targetProjectId || 'project-default')
-            )
-          }
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-sky-300 bg-white px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 dark:border-sky-400/40 dark:bg-sky-900/60 dark:text-sky-100 dark:hover:bg-sky-800/70 cursor-pointer whitespace-nowrap"
-        >
-          <Package className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Project Packages</span>
-          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-        </button>
-      </div>
 
       {/* Sub-navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -698,135 +746,148 @@ export function FrameworkPackagesCatalogTab({
           </div>
 
           {selectedPkg ? (
-            <div className="rounded-xl border border-slate-300 bg-white p-5 space-y-3 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Package className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-slate-900">{selectedPkg.name}</h3>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700">
-                      {selectedPkg.npmName}@{selectedPkg.version}
-                    </span>
-                    <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-sky-800 dark:border-sky-500/35 dark:bg-sky-950/50 dark:text-sky-200">
-                      {FRAMEWORK_PACKAGE_CATALOG_TAG}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600">{selectedPkg.documentationSummary}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPkg(null)}
-                  className="shrink-0 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4 border-t border-slate-100 pt-3">
-                <div>
-                  <span className="text-slate-500 block">Organization & Scope</span>
-                  <span className="font-semibold text-slate-900">
-                    {selectedPkg.organization} ({selectedPkg.scope})
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">Canonical Identity</span>
-                  <span className="font-mono text-[11px] text-slate-800">{selectedPkg.canonicalNpmName}</span>
-                  {selectedPkg.legacyWorkspaceName ? (
-                    <span className="block text-[10px] text-amber-700">
-                      Workspace alias: {selectedPkg.legacyWorkspaceName}
-                    </span>
-                  ) : null}
-                </div>
-                <div>
-                  <span className="text-slate-500 block">Compatibility</span>
-                  <span className="font-mono text-[11px] text-slate-800">
-                    Valdevra.js {selectedPkg.frameworkRange} · SDK {selectedPkg.sdkApiVersion}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">License & Publisher</span>
-                  <span className="font-medium text-slate-900">
-                    {selectedPkg.license} · {selectedPkg.publisher}
-                  </span>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <p className="text-[11px] text-slate-500">
-                  Dependencies: {selectedPkg.requiredDeps.length > 0 ? selectedPkg.requiredDeps.join(', ') : 'None'}
-                </p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleAddRepositoryToProject(selectedPkg)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-                >
-                  <PackagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Add Registry to Project</span>
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            {filteredCatalog.slice(0, visibleLimit).map((pkg) => (
-              <div
-                key={pkg.id}
-                data-catalog-item="framework-package"
-                data-framework-package-id={pkg.id}
-                className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-slate-900 truncate">{pkg.name}</h3>
-                      <p className="font-mono text-[11px] text-slate-500 truncate">
-                        {pkg.npmName} · v{pkg.version}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                      {pkg.origin === 'migrated-spec' ? 'SPEC' : 'CORE'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 line-clamp-2">{pkg.description}</p>
-                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                    <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      {pkg.scope}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:border dark:border-sky-500/30 dark:bg-sky-950/50 dark:text-sky-200">
-                      <Tag className="h-2.5 w-2.5" aria-hidden="true" />
-                      {FRAMEWORK_PACKAGE_CATALOG_TAG}
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {pkg.categoryLabel}
-                    </span>
-                    {pkg.legacyWorkspaceName ? (
-                      <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-500/35 dark:bg-amber-950/50 dark:text-amber-200">
-                        Alias → {pkg.canonicalNpmName}
+            <PackageDocsPanel
+              pkg={selectedPkg}
+              registryUrl={registryUrl}
+              onClose={() => setSelectedPkg(null)}
+              actionSlot={
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {isInAccount(selectedPkg) ? (
+                    <>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        In My Account
                       </span>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPkg(pkg)}
-                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    Inspect
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => openPackageInProject(selectedPkg)}
+                        title={`Open ${selectedPkg.canonicalNpmName} in Project Packages`}
+                        aria-label={`Open ${selectedPkg.canonicalNpmName} directly in Project Packages`}
+                        data-testid="catalog-open-pkg-direct-btn"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60 cursor-pointer"
+                      >
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || addingPkgId === selectedPkg.id}
+                      onClick={() => void handleAddToAccount(selectedPkg)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                    >
+                      {addingPkgId === selectedPkg.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <PackagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>Add to My Account</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void handleAddRepositoryToProject(pkg)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    onClick={() => void handleAddRepositoryToProject(selectedPkg)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                   >
-                    <PackagePlus className="h-3 w-3" aria-hidden="true" />
-                    <span>Add Registry to Project</span>
+                    Add Repo
                   </button>
                 </div>
-              </div>
-            ))}
+              }
+            />
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+            {filteredCatalog.slice(0, visibleLimit).map((pkg) => {
+              const added = isInAccount(pkg);
+              const adding = addingPkgId === pkg.id;
+              return (
+                <div
+                  key={pkg.id}
+                  data-catalog-item="framework-package"
+                  data-framework-package-id={pkg.id}
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-slate-900 truncate">{pkg.name}</h3>
+                        <p className="font-mono text-[11px] text-slate-500 truncate">
+                          {pkg.npmName} · v{pkg.version}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                        {pkg.origin === 'migrated-spec' ? 'SPEC' : 'CORE'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-2">{pkg.description}</p>
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                      <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        {pkg.scope}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:border dark:border-sky-500/30 dark:bg-sky-950/50 dark:text-sky-200">
+                        <Tag className="h-2.5 w-2.5" aria-hidden="true" />
+                        {FRAMEWORK_PACKAGE_CATALOG_TAG}
+                      </span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {pkg.categoryLabel}
+                      </span>
+                      {pkg.legacyWorkspaceName ? (
+                        <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-500/35 dark:bg-amber-950/50 dark:text-amber-200">
+                          Alias → {pkg.canonicalNpmName}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPkg(pkg)}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <BookOpen className="h-3 w-3" aria-hidden="true" />
+                      <span>Docs</span>
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      {added ? (
+                        <>
+                          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/50 dark:text-emerald-300 whitespace-nowrap">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            Added
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openPackageInProject(pkg)}
+                            title={`Go directly to ${pkg.canonicalNpmName} in Project Packages`}
+                            aria-label={`Open ${pkg.canonicalNpmName} directly in Project Packages`}
+                            data-testid={`open-pkg-direct-${pkg.id}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60 cursor-pointer shrink-0"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy || adding}
+                          onClick={() => void handleAddToAccount(pkg)}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                        >
+                          {adding ? (
+                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <PackagePlus className="h-3 w-3" aria-hidden="true" />
+                          )}
+                          <span>Add to My Account</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {filteredCatalog.length > visibleLimit ? (

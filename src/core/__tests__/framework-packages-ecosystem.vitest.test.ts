@@ -1357,5 +1357,118 @@ describe('Framework Packages Catalog & Closed Ecosystem Suite', () => {
       await stopServer(server);
     }
   });
+
+  it('supports catalog-to-account add and direct project install with embedded README.md and strict project isolation', async () => {
+    const { app } = createStack();
+    const { server, baseUrl } = await startServer(app);
+    try {
+      // 1. Unauthenticated requests MUST fail with 401 (including 401-before-404 on unknown project IDs)
+      expect(
+        (
+          await fetch(`${baseUrl}/api/studio/packages/account/add-from-catalog`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ packageId: 'search-analytics' }),
+          })
+        ).status
+      ).toBe(401);
+      expect(
+        (
+          await fetch(`${baseUrl}/api/studio/projects/does-not-exist/packages/install-from-catalog`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ packageId: 'search-analytics' }),
+          })
+        ).status
+      ).toBe(401);
+
+      // 2. Setup superadmin + two sibling projects
+      const setupRes = await fetch(`${baseUrl}/api/studio/auth/setup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'admin-cat-strong-pass-123!' }),
+      });
+      expect(setupRes.status).toBe(201);
+      const adminToken = (await setupRes.json()).token as string;
+      const adminHeaders = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };
+
+      const projARes = await fetch(`${baseUrl}/api/studio/projects`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ name: 'Catalog Proj A', slug: 'catalog-proj-a', blueprintId: 'corporate-website', domainStrategy: 'path' }),
+      });
+      expect(projARes.status).toBe(201);
+      const projA = (await projARes.json()).project.id as string;
+
+      const projBRes = await fetch(`${baseUrl}/api/studio/projects`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ name: 'Catalog Proj B', slug: 'catalog-proj-b', blueprintId: 'corporate-website', domainStrategy: 'path' }),
+      });
+      expect(projBRes.status).toBe(201);
+      const projB = (await projBRes.json()).project.id as string;
+
+      // 3. Add catalog package with a requiredDep to My Account (first call 201, second call idempotent 200)
+      const addFirst = await fetch(`${baseUrl}/api/studio/packages/account/add-from-catalog`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ packageId: 'search-analytics' }),
+      });
+      expect(addFirst.status).toBe(201);
+      const addFirstJson = await addFirst.json();
+      expect(addFirstJson.package.name).toBe('@valdevra/search-analytics');
+      expect(addFirstJson.alreadyExists).toBe(false);
+      expect(addFirstJson.addedDependencies).toContain('@valdevra/application-search-engine');
+
+      const addSecond = await fetch(`${baseUrl}/api/studio/packages/account/add-from-catalog`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ packageId: 'search-analytics' }),
+      });
+      expect(addSecond.status).toBe(200);
+      const addSecondJson = await addSecond.json();
+      expect(addSecondJson.alreadyExists).toBe(true);
+
+      // 4. Verify embedded README.md in stored tarball includes implementation steps
+      const tgzRes = await fetch(
+        `${baseUrl}/api/studio/npm/@valdevra/search-analytics/-/search-analytics-${addFirstJson.version.version}.tgz`,
+        { headers: { Authorization: `Bearer ${adminToken}` } }
+      );
+      expect(tgzRes.status).toBe(200);
+      const tgzBuf = Buffer.from(await tgzRes.arrayBuffer());
+      const inspected = inspectNpmTarball(tgzBuf);
+      const readmeEntry = inspected.entries.find((e) => e.name === 'README.md' || e.name.endsWith('/README.md'));
+      expect(readmeEntry).toBeDefined();
+      expect(readmeEntry!.content.toString('utf8')).toContain('## Implementation Steps');
+
+      // 5. Direct install into Project A auto-binds @valdevra repo ONLY on Project A and stays disabled by default
+      const installRes = await fetch(`${baseUrl}/api/studio/projects/${projA}/packages/install-from-catalog`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ packageId: 'search-analytics' }),
+      });
+      expect(installRes.status).toBe(201);
+      const installJson = await installRes.json();
+      expect(installJson.package.name).toBe('@valdevra/search-analytics');
+      expect(installJson.package.state).toBe('INSTALLED_DISABLED');
+      expect(installJson.package.enabled).toBe(false);
+      expect(installJson.package.lifecycleScriptsExecuted).toBe(false);
+
+      // Verify Project A has the @valdevra repository auto-bound and sibling Project B remains completely untouched
+      const projAStateRes = await fetch(`${baseUrl}/api/studio/projects/${projA}/packages`, { headers: adminHeaders });
+      expect(projAStateRes.status).toBe(200);
+      const projAState = await projAStateRes.json();
+      expect(projAState.repositories).toHaveLength(1);
+      expect(projAState.repositories[0].scopes).toContain('@valdevra');
+
+      const projBStateRes = await fetch(`${baseUrl}/api/studio/projects/${projB}/packages`, { headers: adminHeaders });
+      expect(projBStateRes.status).toBe(200);
+      const projBState = await projBStateRes.json();
+      expect(projBState.repositories).toHaveLength(0);
+      expect(projBState.packages).toHaveLength(0);
+    } finally {
+      await stopServer(server);
+    }
+  });
 });
 

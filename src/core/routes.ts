@@ -456,8 +456,14 @@ export const cmsRoutes = {
     `/admin/projects/${encodeSeg(projectId)}/api/${tab}`,
   projectCatalog: (projectId: string, tab: CatalogTabId = 'plugins') =>
     `/admin/projects/${encodeSeg(projectId)}/catalog/${tab}`,
-  projectPackages: (projectId: string) =>
-    `/admin/projects/${encodeSeg(projectId)}/packages`,
+  projectPackages: (
+    projectId: string,
+    options?: { tab?: string; pkg?: string }
+  ) =>
+    appendQuery(`/admin/projects/${encodeSeg(projectId)}/packages`, {
+      tab: options?.tab,
+      pkg: options?.pkg,
+    }),
   projectDatabases: (projectId: string) =>
     `/admin/projects/${encodeSeg(projectId)}/databases`,
   projectSection: (projectId: string, section: ProjectOpsSectionId) =>
@@ -943,5 +949,5 @@ export function formatAdminDocumentTitle(breadcrumb: string): string {
     .filter(Boolean)
     .reverse()
     .join(' · ');
-  return clean ? `${clean} — ValdevraCMS Admin` : 'ValdevraCMS Admin';
+  return clean ? `${clean} — Valdevra Studio Pro` : 'Valdevra Studio Pro';
 }

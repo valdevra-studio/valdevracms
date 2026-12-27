@@ -9223,6 +9223,38 @@ export class ValdevraKernel {
     return { ok: true, blueprint };
   }
 
+  async deleteCustomBlueprint(
+    blueprintId: string
+  ): Promise<{ ok: true; deletedId: string } | { ok: false; error: string }> {
+    const cleanId = blueprintId.trim();
+    if (!cleanId) {
+      return { ok: false, error: 'Blueprint ID is required.' };
+    }
+    if (defaultBlueprintRegistry.isBuiltin(cleanId)) {
+      return { ok: false, error: 'Built-in blueprints cannot be deleted.' };
+    }
+    const existing = (this.state.customBlueprints ?? []).find((b) => b.id === cleanId);
+    if (!existing) {
+      return { ok: false, error: 'Custom blueprint not found.' };
+    }
+    defaultBlueprintRegistry.unregister(cleanId);
+    this.state.customBlueprints = (this.state.customBlueprints ?? []).filter(
+      (b) => b.id !== cleanId
+    );
+    this.state.projectAuditLog = [
+      createProjectAuditEvent({
+        action: 'project-blueprint-deleted',
+        projectId: this.state.rootProjectId ?? 'studio',
+        actorId: this.state.activeUserId,
+        summary: `Deleted custom blueprint "${existing.name}" (${existing.id}).`,
+      }),
+      ...(this.state.projectAuditLog ?? []),
+    ].slice(0, 300);
+    await this.persist('STATE_UPDATED', `blueprint-deleted:${cleanId}`);
+    this.emit();
+    return { ok: true, deletedId: cleanId };
+  }
+
   private async persist(
     event: 'STATE_UPDATED' | 'THEME_CHANGED' | 'PLUGIN_TOGGLED' | 'CONTENT_SAVED',
     detail?: string

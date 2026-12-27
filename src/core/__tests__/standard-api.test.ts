@@ -3278,7 +3278,7 @@ test('Core Pro Plugin Mesh runs 32+ small user plugins together with batch emit 
   assert.ok(kernel.getSnapshot().enabledPlugins.includes(CORE_PRO_PLUGIN_ID));
 });
 
-test('Core Pro Smart Conflict Guard blocks similar plugins, route clashes, and errors with pop-up notice & clean rollback', async () => {
+test('Core Pro Smart Conflict Guard blocks similar plugins, route clashes, and errors with pop-up notice & clean rollback', { timeout: 15_000 }, async () => {
   const { coreProPlugin, CORE_PRO_PLUGIN_ID } = await import('@/src/modules/core-pro');
   const { valdevraCoreTheme } = await import('@/src/themes/valdevra-core-theme');
   const { PLUGIN_CATALOG_DATABASE } = await import('@/src/catalog/pluginsCatalog');

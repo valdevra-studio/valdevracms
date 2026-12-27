@@ -266,7 +266,7 @@ export function EngineeringStudioApp({ config }: { config: AiEngThemeCustomizer 
       {/* Desktop Sidebar */}
       <aside className={`hidden lg:flex lg:w-60 lg:flex-col lg:shrink-0 border-r ${palette.sidebar}`}>
         <div className={`px-4 py-4 border-b ${palette.sidebar}`}>
-          <p className="text-sm font-semibold tracking-tight whitespace-nowrap truncate">{config.studioTitle}</p>
+          <p data-valdevra-logo="true" className="inline-block text-sm font-semibold tracking-tight whitespace-nowrap truncate max-w-[10.5rem]">{config.studioTitle}</p>
           <p className={`text-[11px] font-mono mt-0.5 truncate ${palette.subtleText}`}>{ws.projectId}</p>
         </div>
         <div className="flex-1 overflow-y-auto">{navList}</div>
@@ -306,14 +306,14 @@ export function EngineeringStudioApp({ config }: { config: AiEngThemeCustomizer 
           style={
             projectCtx.canAccessDashboard &&
             projectCtx.enforceTopRightOverlay &&
-            projectCtx.settings.placement !== 'header'
+            projectCtx.settings.placement === 'top-right'
               ? ({ '--rtp-right': `${projectCtx.settings.offsetRightPx}px` } as React.CSSProperties)
               : undefined
           }
           className={`h-14 pl-4 sm:pl-6 border-b ${palette.sidebar} flex items-center justify-between gap-3 ${
             projectCtx.canAccessDashboard &&
             projectCtx.enforceTopRightOverlay &&
-            projectCtx.settings.placement !== 'header'
+            projectCtx.settings.placement === 'top-right'
               ? 'eng-header-rtp-clearance'
               : 'pr-4 sm:pr-6'
           }`}

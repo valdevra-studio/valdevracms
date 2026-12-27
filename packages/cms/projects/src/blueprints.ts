@@ -232,15 +232,26 @@ export const BUILTIN_APPLICATION_BLUEPRINTS: readonly ValdevraApplicationBluepri
 
 export class ApplicationBlueprintRegistry {
   private blueprints = new Map<string, ValdevraApplicationBlueprint>();
+  private builtinIds = new Set<string>();
 
   constructor(initial: readonly ValdevraApplicationBlueprint[] = BUILTIN_APPLICATION_BLUEPRINTS) {
     for (const bp of initial) {
       this.blueprints.set(bp.id, bp);
+      this.builtinIds.add(bp.id);
     }
   }
 
   register(blueprint: ValdevraApplicationBlueprint): void {
     this.blueprints.set(blueprint.id, blueprint);
+  }
+
+  isBuiltin(id: string): boolean {
+    return this.builtinIds.has(id);
+  }
+
+  unregister(id: string): boolean {
+    if (this.builtinIds.has(id)) return false;
+    return this.blueprints.delete(id);
   }
 
   list(): ValdevraApplicationBlueprint[] {

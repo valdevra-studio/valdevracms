@@ -55,7 +55,7 @@ export function StudioDashboardView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] font-semibold uppercase tracking-widest opacity-60">
-            Valdevra Studio Control Center
+            Valdevra Studio Pro Control Center
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Platform Overview</h1>
           <p className="mt-1 text-sm opacity-75">

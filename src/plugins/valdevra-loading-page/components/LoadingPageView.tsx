@@ -668,12 +668,12 @@ export function LoadingPageView({
               {
                 key: 'applyToKernelBoot',
                 title: 'Microkernel Boot',
-                desc: 'Replaces the native "Booting ValdevraCMS Pro Microkernel..." screen.',
+                desc: 'Replaces the native "Booting Valdevra Studio Pro Microkernel..." screen.',
               },
               {
                 key: 'applyToAdminStudio',
                 title: 'Admin Studio Load',
-                desc: 'Replaces the native "Loading ValdevraCMS Admin Studio..." fallback.',
+                desc: 'Replaces the native "Loading Valdevra Studio Pro..." fallback.',
               },
               {
                 key: 'applyToAdminRoutes',

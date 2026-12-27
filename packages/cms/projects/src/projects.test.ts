@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ApplicationBlueprintRegistry,
   DEFAULT_ROOT_PROJECT_ID,
   canArchiveProject,
   canDeleteProject,
@@ -164,4 +165,18 @@ test('hasProjectPermission honors super-admin override and scoped roles', () => 
     hasProjectPermission({ projectId: 'p1', userId: 'u-admin', isPlatformSuperAdmin: true, permission: 'projects:delete', members }),
     true
   );
+});
+
+test('ApplicationBlueprintRegistry protects built-in blueprints and allows unregistering custom blueprints', () => {
+  const registry = new ApplicationBlueprintRegistry();
+  assert.equal(registry.isBuiltin('corporate-website'), true);
+  assert.equal(registry.unregister('corporate-website'), false);
+  assert.ok(registry.get('corporate-website'));
+
+  const base = registry.get('custom-application')!;
+  registry.register({ ...base, id: 'custom-demo-bp', name: 'Demo Custom BP' });
+  assert.equal(registry.isBuiltin('custom-demo-bp'), false);
+  assert.ok(registry.get('custom-demo-bp'));
+  assert.equal(registry.unregister('custom-demo-bp'), true);
+  assert.equal(registry.get('custom-demo-bp'), undefined);
 });

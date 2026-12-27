@@ -276,7 +276,7 @@ export function EnvConfigWorkspace({ scope, projectId }: EnvConfigWorkspaceProps
             <div>
               <p className="font-semibold">Studio Superadmin Access Required</p>
               <p className="mt-0.5 opacity-85">
-                Global Valdevra Studio environment settings can only be viewed or updated by a Studio
+                Global Valdevra Studio Pro environment settings can only be viewed or updated by a Studio
                 superadmin. For per-project configuration, open your project&apos;s Settings tab.
               </p>
             </div>

@@ -217,7 +217,7 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
           {activeProjectId ? (
             <span>
               <strong>Project Scope:</strong> {activeScopeProject?.name ?? activeProjectId}{' '}
-              <code className="font-mono text-[11px]">({activeProjectId})</code> — Activating or customizing a theme here affects this project only and never alters Valdevra Studio or other projects.
+              <code className="font-mono text-[11px]">({activeProjectId})</code> — Activating or customizing a theme here affects this project only and never alters Valdevra Studio Pro or other projects.
             </span>
           ) : (
             <span>

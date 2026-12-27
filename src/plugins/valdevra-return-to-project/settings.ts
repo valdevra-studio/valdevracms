@@ -29,7 +29,7 @@ export const returnToProjectSettingsConfig = {
   id: valdevraReturnToProjectManifest.id,
   title: 'Return to Project Settings',
   description:
-    'Configure global enforcement and defaults for the compact top-right back-to-dashboard button across every theme. Per-theme appearance and placement overrides are configured in each theme’s Project Dashboard tab.',
+    'Configure global enforcement and defaults for the icon-only Return to Project Dashboard button displayed on the left right after the logo in every theme (only visible to signed-in users with dashboard permission).',
   schema: returnToProjectSettingsSchema,
   defaults: returnToProjectSettingsDefaults,
 };

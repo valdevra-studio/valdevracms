@@ -95,7 +95,7 @@ export const aiWebBuilderProDashboardTheme: ValdevraDashboardTheme = {
     showBreadcrumbs: true,
     showQuickStats: true,
     showRecoveryBanner: false,
-    welcomeMessage: 'Dark navy developer workspace · AI Builder & modular Valdevra Studio.',
+    welcomeMessage: 'Dark navy developer workspace · AI Builder & modular Valdevra Studio Pro.',
   },
   defaultWidgets: [
     { id: 'core-kpis', size: 'full', visible: true },

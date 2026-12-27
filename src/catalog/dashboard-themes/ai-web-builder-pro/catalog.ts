@@ -30,7 +30,7 @@ export const DEVELOPER_WORKSPACE_TOOLS: readonly DeveloperToolDefinition[] = Obj
   {
     id: 'projects',
     name: 'Projects',
-    shortDesc: 'Switch, create, and manage isolated Valdevra Studio projects.',
+    shortDesc: 'Switch, create, and manage isolated Valdevra Studio Pro projects.',
     category: 'Workspace',
     accentHex: '#06b6d4',
     iconName: 'Layers',

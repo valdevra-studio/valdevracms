@@ -785,7 +785,7 @@ export function DashboardView() {
           <div className="flex items-center gap-3 text-xs text-slate-600">
             <ShieldAlert className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
             <span>
-              Need emergency recovery? Boot ValdevraCMS Pro in Safe Mode with all non-core plugins paused and Classic CMS fallback active.
+              Need emergency recovery? Boot Valdevra Studio Pro in Safe Mode with all non-core plugins paused and Classic CMS fallback active.
             </span>
           </div>
           <button

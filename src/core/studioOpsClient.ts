@@ -177,3 +177,37 @@ export async function syncProjectDigitalOceanDns(
   }
   return { ok: true, providerRecordId: data.providerRecordId };
 }
+
+export interface StudioServerAuditEvent {
+  id: string;
+  action: string;
+  projectId: string;
+  targetProjectId?: string;
+  actorId: string;
+  summary: string;
+  details?: string;
+  timestamp: string;
+}
+
+export async function fetchProjectServerAudit(
+  projectId: string
+): Promise<{ ok: true; events: StudioServerAuditEvent[] } | { ok: false; error: string }> {
+  const res = await fetch(
+    `/api/studio/audit?projectId=${encodeURIComponent(projectId)}`,
+    {
+      headers: getStudioAuthHeaders(),
+      cache: 'no-store',
+    }
+  );
+  const data = (await res.json().catch(() => ({}))) as {
+    events?: StudioServerAuditEvent[];
+    error?: string;
+  };
+  if (!res.ok) {
+    return {
+      ok: false,
+      error: data.error || `Could not load server audit log (HTTP ${res.status}).`,
+    };
+  }
+  return { ok: true, events: Array.isArray(data.events) ? data.events : [] };
+}

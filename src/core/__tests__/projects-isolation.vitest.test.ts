@@ -295,6 +295,20 @@ describe('Studio Root Project & Content Isolation (Kernel)', () => {
       expect(bp2.blueprint.id).toBe('custom-alpha-template-2');
     }
     expect((kernel.getSnapshot().customBlueprints ?? []).length).toBeGreaterThanOrEqual(2);
+
+    // Built-in blueprint deletion is blocked; custom blueprint deletion succeeds with audit entry
+    const delBuiltin = await kernel.deleteCustomBlueprint('corporate-website');
+    expect(delBuiltin.ok).toBe(false);
+    const delCustom = await kernel.deleteCustomBlueprint('custom-alpha-template-2');
+    expect(delCustom.ok).toBe(true);
+    expect(
+      (kernel.getSnapshot().customBlueprints ?? []).some((b) => b.id === 'custom-alpha-template-2')
+    ).toBe(false);
+    expect(
+      (kernel.getSnapshot().projectAuditLog ?? []).some(
+        (ev) => ev.action === 'project-blueprint-deleted' && ev.summary.includes('custom-alpha-template-2')
+      )
+    ).toBe(true);
   });
 });
 
@@ -496,5 +510,15 @@ describe('Studio Project API Routes (/api/studio/*)', () => {
       { authorization: `Bearer ${session.token}` }
     );
     expect(authMissing.status).toBe(404);
+
+    const badAuditQuery = await invokeExpress(
+      app,
+      'GET',
+      '/api/studio/audit?projectId=../bad',
+      undefined,
+      { authorization: `Bearer ${session.token}` }
+    );
+    expect(badAuditQuery.status).toBe(400);
+    expect(badAuditQuery.json.code).toBe('INVALID_PROJECT_ID');
   });
 });

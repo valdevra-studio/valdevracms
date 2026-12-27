@@ -1964,8 +1964,12 @@ export function mountStudioProjectRoutes(app: Express, options: StudioProjectSto
   const listAuditHandler = (req: Request, res: Response) => {
     const authActor = requireAuthenticatedActor(req, res);
     if (!authActor) return;
-    const projectId = typeof req.query.projectId === 'string' ? safeId(req.query.projectId) : null;
-    if (projectId) {
+    if (typeof req.query.projectId === 'string' && req.query.projectId.trim().length > 0) {
+      const projectId = safeId(req.query.projectId);
+      if (!projectId) {
+        res.status(400).json({ code: 'INVALID_PROJECT_ID', error: 'Invalid projectId query parameter.' });
+        return;
+      }
       if (!authorizeProject(req, res, projectId, 'projects:read').ok) return;
       const events = auditLog.filter((e) => e.projectId === projectId || e.targetProjectId === projectId);
       res.json({ events });

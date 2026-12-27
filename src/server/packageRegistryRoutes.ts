@@ -29,9 +29,14 @@ import {
   VALDEVRA_ORGANIZATION_SCOPE,
   WORKSPACE_FRAMEWORK_PACKAGES,
   validatePackageOrganizationScope,
+  type InertFrameworkPackageSpec,
   type PackageLifecycleStage,
   type PackageVisibility,
 } from '../catalog/frameworkPackagesCatalog.ts';
+import {
+  buildFrameworkPackageDocs,
+  findCatalogPackageByIdentifier,
+} from '../catalog/frameworkPackageDocs.ts';
 import {
   encryptVaultSecret,
   isConfigVaultMasterKeyConfigured,
@@ -1137,6 +1142,199 @@ export function mountPackageRegistryRoutes(
     });
     persistNow();
     res.status(201).json({ package: stored.pkg, version: stored.version });
+  });
+
+  /**
+   * Idempotently materializes a known Framework Packages Catalog entry (plus
+   * any catalog-listed requiredDeps) into the internal Account Repository with
+   * an inert entrypoint and complete generated README.md documentation.
+   * Never executes code and never fetches external registries.
+   */
+  const ensureCatalogPackageStored = (
+    pkgSpec: InertFrameworkPackageSpec,
+    actorId: string,
+    registryUrl: string,
+    visited: Set<string> = new Set(),
+    originOverride?: 'framework' | 'account-owned'
+  ):
+    | {
+        ok: true;
+        pkg: AccountPackageRecord;
+        version: AccountPackageVersionRecord;
+        alreadyExists: boolean;
+        addedDependencies: string[];
+      }
+    | { ok: false; status: number; code: string; error: string } => {
+    const canonicalName = pkgSpec.canonicalNpmName;
+    if (visited.has(canonicalName)) {
+      const existingCyclePkg = getPackageByNameOrKey(canonicalName);
+      const latest = existingCyclePkg?.distTags.latest;
+      if (existingCyclePkg && latest && existingCyclePkg.versions[latest]) {
+        return {
+          ok: true,
+          pkg: existingCyclePkg,
+          version: existingCyclePkg.versions[latest]!,
+          alreadyExists: true,
+          addedDependencies: [],
+        };
+      }
+    }
+    visited.add(canonicalName);
+
+    const existing = getPackageByNameOrKey(canonicalName);
+    if (existing) {
+      const existingVer =
+        existing.versions[pkgSpec.version] ??
+        (existing.distTags.latest ? existing.versions[existing.distTags.latest] : undefined) ??
+        Object.values(existing.versions)[0];
+      if (existingVer) {
+        return {
+          ok: true,
+          pkg: existing,
+          version: existingVer,
+          alreadyExists: true,
+          addedDependencies: [],
+        };
+      }
+    }
+
+    const addedDependencies: string[] = [];
+    const resolvedDependencies: Record<string, string> = {};
+    for (const depRaw of pkgSpec.requiredDeps) {
+      const depSpec = findCatalogPackageByIdentifier(depRaw);
+      if (!depSpec) continue;
+      const depResult = ensureCatalogPackageStored(depSpec, actorId, registryUrl, visited, originOverride);
+      if (!depResult.ok) return depResult;
+      resolvedDependencies[depSpec.canonicalNpmName] = depResult.version.version;
+      if (!depResult.alreadyExists) {
+        addedDependencies.push(depSpec.canonicalNpmName);
+      }
+      addedDependencies.push(...depResult.addedDependencies);
+    }
+
+    const docs = buildFrameworkPackageDocs(pkgSpec, registryUrl);
+    const manifest = {
+      name: canonicalName,
+      version: pkgSpec.version,
+      description: pkgSpec.description,
+      license: pkgSpec.license || 'MIT',
+      main: 'index.js',
+      dependencies: resolvedDependencies,
+      keywords: [...docs.tags],
+      valdevraCatalogId: pkgSpec.id,
+      ...(pkgSpec.legacyWorkspaceName ? { valdevraLegacyAlias: pkgSpec.legacyWorkspaceName } : {}),
+    };
+    const entryCode = [
+      `// Inert catalog package artifact for ${canonicalName}@${pkgSpec.version}`,
+      `// Zero automatic execution on import or installation.`,
+      `export const metadata = ${JSON.stringify(
+        {
+          id: pkgSpec.id,
+          name: canonicalName,
+          version: pkgSpec.version,
+          category: pkgSpec.category,
+          tags: docs.tags,
+          services: docs.services,
+          events: docs.events,
+          hasExecutableRuntime: pkgSpec.hasExecutableRuntime,
+        },
+        null,
+        2
+      )};`,
+      `export function defineProjectPackage(config = {}) {`,
+      `  return { ...metadata, config, isolated: true };`,
+      `}`,
+      '',
+    ].join('\n');
+
+    let tgzBuffer: Buffer;
+    try {
+      tgzBuffer = buildNpmTarball({
+        'package.json': JSON.stringify(manifest, null, 2),
+        'index.js': entryCode,
+        'README.md': docs.markdown,
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_ARCHIVE',
+        error: err instanceof Error ? err.message : 'Failed to build catalog package archive.',
+      };
+    }
+
+    const stored = storeVersionFromTarball({
+      tgzBuffer,
+      actorId,
+      source: 'publish',
+      visibility: 'published',
+      origin: originOverride ?? 'framework',
+      category: pkgSpec.category,
+      distTag: 'latest',
+    });
+    if (!stored.ok) {
+      return stored;
+    }
+
+    return {
+      ok: true,
+      pkg: stored.pkg,
+      version: stored.version,
+      alreadyExists: false,
+      addedDependencies,
+    };
+  };
+
+  app.post('/api/studio/packages/account/add-from-catalog', jsonBody, (req: Request, res: Response) => {
+    const admin = requireSuperAdmin(req, res);
+    if (!admin) return;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const identifier =
+      (typeof body.packageId === 'string' && body.packageId.trim()) ||
+      (typeof body.name === 'string' && body.name.trim()) ||
+      '';
+    const pkgSpec = findCatalogPackageByIdentifier(identifier);
+    if (!pkgSpec) {
+      res.status(404).json({
+        code: 'CATALOG_PACKAGE_NOT_FOUND',
+        error: `Framework package "${identifier}" was not found in the Catalog directory.`,
+      });
+      return;
+    }
+
+    const result = ensureCatalogPackageStored(pkgSpec, admin.actorId, getRegistryBaseUrl(req));
+    if (!result.ok) {
+      pushAudit({
+        scope: 'account',
+        actorId: admin.actorId,
+        action: 'add-from-catalog',
+        target: pkgSpec.canonicalNpmName,
+        outcome: 'failed',
+        detail: result.error,
+      });
+      persistNow();
+      res.status(result.status).json({ code: result.code, error: result.error });
+      return;
+    }
+
+    if (!result.alreadyExists) {
+      pushAudit({
+        scope: 'account',
+        actorId: admin.actorId,
+        action: 'add-from-catalog',
+        target: `${result.pkg.name}@${result.version.version}`,
+        outcome: 'allowed',
+        detail: `Added from Catalog to Account Repository (deps added: ${result.addedDependencies.length}, docs included).`,
+      });
+      persistNow();
+    }
+
+    res.status(result.alreadyExists ? 200 : 201).json({
+      package: result.pkg,
+      version: result.version,
+      alreadyExists: result.alreadyExists,
+      addedDependencies: result.addedDependencies,
+    });
   });
 
   app.post('/api/studio/packages/account/import', jsonBody, async (req: Request, res: Response) => {
@@ -2351,6 +2549,159 @@ export function mountPackageRegistryRoutes(
     res.status(201).json({ package: pkgMap[pkg.key], closure });
   });
 
+  app.post('/api/studio/projects/:id/packages/install-from-catalog', jsonBody, (req: Request, res: Response) => {
+    const auth = ensureProjectAuth(req, res, 'projects:plugins:manage');
+    if (!auth) return;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const identifier =
+      (typeof body.packageId === 'string' && body.packageId.trim()) ||
+      (typeof body.name === 'string' && body.name.trim()) ||
+      '';
+    const pkgSpec = findCatalogPackageByIdentifier(identifier);
+    if (!pkgSpec) {
+      res.status(404).json({
+        code: 'CATALOG_PACKAGE_NOT_FOUND',
+        error: `Framework package "${identifier}" was not found in the Catalog directory.`,
+      });
+      return;
+    }
+
+    const registryUrl = getRegistryBaseUrl(req);
+    const stored = ensureCatalogPackageStored(pkgSpec, auth.actorId, registryUrl);
+    if (!stored.ok) {
+      res.status(stored.status).json({ code: stored.code, error: stored.error });
+      return;
+    }
+
+    const repoList = state.repositories[auth.projectId] ?? [];
+    let repo = repoList.find(
+      (r) => r.status === 'active' && (r.scopes.includes(VALDEVRA_ORGANIZATION_SCOPE) || r.scopes.includes('*'))
+    );
+    const now = new Date().toISOString();
+    if (!repo) {
+      repo = {
+        id: makeId('repo'),
+        projectId: auth.projectId,
+        name: `${VALDEVRA_ORGANIZATION_NAME} Internal (${VALDEVRA_ORGANIZATION_SCOPE})`,
+        registryUrl,
+        scopes: [VALDEVRA_ORGANIZATION_SCOPE],
+        authMode: 'none',
+        credentialConfigured: false,
+        status: 'active',
+        lastSyncedAt: now,
+        discoveredCount: 1,
+        createdBy: auth.actorId,
+        createdAt: now,
+        updatedAt: now,
+      };
+      repoList.push(repo);
+      state.repositories[auth.projectId] = repoList;
+      pushProjectHistory(auth.projectId, {
+        packageName: repo.name,
+        action: 'repo-added',
+        outcome: 'succeeded',
+        actorId: auth.actorId,
+        detail: `Bound project-scoped ${VALDEVRA_ORGANIZATION_SCOPE} repository automatically during direct catalog install.`,
+      });
+    }
+
+    const pkg = stored.pkg;
+    const ver = stored.version;
+    const closure = computeDependencyClosure(
+      pkg.name,
+      ver.version,
+      (dep) => auth.isSuperAdmin || dep.ownerId === auth.actorId
+    );
+    if (!closure.ok) {
+      const reason = `Missing required internal dependencies: ${closure.missing
+        .filter((m) => !m.optional)
+        .map((m) => `${m.dependency}@${m.range}`)
+        .join(', ')}`;
+      res.status(422).json({ code: 'DEPENDENCY_CLOSURE_FAILED', error: reason, closure });
+      return;
+    }
+
+    const srcArtifact = resolveArtifactPath(ver.artifactFile);
+    if (!fs.existsSync(srcArtifact)) {
+      res.status(404).json({ code: 'ARTIFACT_MISSING', error: 'Artifact file missing in storage.' });
+      return;
+    }
+    const tgzBuf = fs.readFileSync(srcArtifact);
+    if (computeTarballIntegrity(tgzBuf).integrity !== ver.integrity) {
+      res.status(422).json({ code: 'INTEGRITY_MISMATCH', error: 'Archive failed SHA-512 integrity check.' });
+      return;
+    }
+
+    let inspected;
+    try {
+      inspected = inspectNpmTarball(tgzBuf);
+    } catch (err) {
+      res.status(400).json({ code: 'INVALID_ARCHIVE', error: err instanceof Error ? err.message : 'Corrupted tarball.' });
+      return;
+    }
+
+    const projRoot = resolveProjectPackagesRoot(auth.projectId);
+    const installDir = assertContained(projRoot, path.join(projRoot, 'installed', pkg.key));
+    const dlPath = assertContained(projRoot, path.join(projRoot, 'downloads', `${pkg.key}-${ver.version}.tgz`));
+    fs.mkdirSync(path.dirname(dlPath), { recursive: true });
+    fs.writeFileSync(dlPath, tgzBuf, { mode: 0o600 });
+
+    const backupDir = `${installDir}.bak.${Date.now()}`;
+    const hadPrev = fs.existsSync(installDir);
+    try {
+      if (hadPrev) fs.renameSync(installDir, backupDir);
+      extractNpmTarballSafely(inspected, installDir);
+      if (hadPrev) fs.rmSync(backupDir, { recursive: true, force: true });
+    } catch (err) {
+      if (fs.existsSync(installDir)) fs.rmSync(installDir, { recursive: true, force: true });
+      if (hadPrev && fs.existsSync(backupDir)) fs.renameSync(backupDir, installDir);
+      const errMsg = err instanceof Error ? err.message : 'Extraction failed.';
+      res.status(500).json({ code: 'INSTALL_FAILED', error: errMsg });
+      return;
+    }
+
+    const pkgMap = state.projectPackages[auth.projectId] ?? {};
+    const prev = pkgMap[pkg.key];
+    pkgMap[pkg.key] = {
+      name: pkg.name,
+      key: pkg.key,
+      repositoryId: repo.id,
+      version: ver.version,
+      integrity: ver.integrity,
+      state: prev?.enabled ? 'ENABLED' : 'INSTALLED_DISABLED',
+      enabled: prev?.enabled ?? false,
+      downloadedAt: prev?.downloadedAt ?? now,
+      installedAt: now,
+      enabledAt: prev?.enabledAt ?? null,
+      disabledAt: prev?.enabled ? null : now,
+      lifecycleScriptsDetected: ver.lifecycleScripts,
+      lifecycleScriptsExecuted: false,
+      dependencies: ver.dependencies,
+      rollbackSnapshots: prev?.rollbackSnapshots ?? [],
+      lastError: null,
+      updatedAt: now,
+    };
+    state.projectPackages[auth.projectId] = pkgMap;
+    syncProjectManifestFiles(auth.projectId, registryUrl);
+    pushProjectHistory(auth.projectId, {
+      packageName: pkg.name,
+      action: prev?.installedAt ? 'update' : 'install',
+      fromVersion: prev?.installedAt ? prev.version : null,
+      toVersion: ver.version,
+      outcome: 'succeeded',
+      actorId: auth.actorId,
+      detail: `Installed ${pkg.name}@${ver.version} directly from project directory (DISABLED by default; full README.md included; lifecycle scripts blocked).`,
+    });
+    persistNow();
+    res.status(201).json({
+      package: pkgMap[pkg.key],
+      accountPackage: pkg,
+      addedToAccount: !stored.alreadyExists,
+      addedDependencies: stored.addedDependencies,
+      closure,
+    });
+  });
+
   app.post('/api/studio/projects/:id/packages/:pkgKey/enable', (req: Request, res: Response) => {
     const auth = ensureProjectAuth(req, res, 'projects:plugins:manage');
     if (!auth) return;
@@ -2547,6 +2898,7 @@ export function mountPackageRegistryRoutes(
     'PUT /api/studio/packages/settings',
     'GET /api/studio/packages/account',
     'POST /api/studio/packages/account/upload',
+    'POST /api/studio/packages/account/add-from-catalog',
     'POST /api/studio/packages/account/import',
     'PATCH /api/studio/packages/account/:pkgKey',
     'POST /api/studio/packages/account/:pkgKey/:version/deprecate',
@@ -2568,6 +2920,7 @@ export function mountPackageRegistryRoutes(
     'POST /api/studio/projects/:id/packages/repositories/:repoId/sync',
     'POST /api/studio/projects/:id/packages/download',
     'POST /api/studio/projects/:id/packages/install',
+    'POST /api/studio/projects/:id/packages/install-from-catalog',
     'POST /api/studio/projects/:id/packages/:pkgKey/enable',
     'POST /api/studio/projects/:id/packages/:pkgKey/disable',
     'POST /api/studio/projects/:id/packages/:pkgKey/rollback',

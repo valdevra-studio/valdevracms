@@ -827,7 +827,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             className="text-left font-bold tracking-tight text-sm whitespace-nowrap"
             style={{ color: navText }}
           >
-            ValdevraCMS Pro
+            Valdevra Studio Pro
           </button>
           <div className="flex items-center gap-1">
             {isAwbpActive && !isMobile ? (
@@ -896,7 +896,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
               style={{ borderColor: navBorder, color: navText }}
             >
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Back to Valdevra Studio</span>
+              <span className="truncate">Back to Valdevra Studio Pro</span>
             </button>
           </div>
         ) : null}
@@ -1067,7 +1067,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
               className="text-left font-bold tracking-tight text-sm whitespace-nowrap"
               style={{ color: navText }}
             >
-              ValdevraCMS Pro
+              Valdevra Studio Pro
             </button>
             <div className="flex items-center gap-1">
               {renderLayoutToggleButton()}
@@ -1098,7 +1098,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                 style={{ borderColor: navBorder, color: navText }}
               >
                 <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Back to Valdevra Studio</span>
+                <span className="truncate">Back to Valdevra Studio Pro</span>
               </button>
             </div>
           ) : null}
@@ -1239,8 +1239,8 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
       <div className="flex flex-col items-center gap-1 py-3">
         <button
           type="button"
-          title="ValdevraCMS Pro Home"
-          aria-label="ValdevraCMS Pro Home"
+          title="Valdevra Studio Pro Home"
+          aria-label="Valdevra Studio Pro Home"
           onClick={() => navigateTo('/admin')}
           className="mb-2 flex h-9 w-9 items-center justify-center rounded-md font-mono text-xs font-bold"
           style={{
@@ -1444,7 +1444,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                   onClick={() => navigateTo('/admin')}
                   className="text-sm font-bold tracking-tight whitespace-nowrap shrink-0"
                 >
-                  ValdevraCMS Pro
+                  Valdevra Studio Pro
                 </button>
                 <nav aria-label="Top primary navigation" className="valdevra-scroll-strip flex items-center gap-1">
                   {PRIMARY_ITEMS.map((item) => {

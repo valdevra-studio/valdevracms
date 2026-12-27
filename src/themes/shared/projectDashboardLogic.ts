@@ -13,7 +13,7 @@ export type ThemeDashboardTargetSection =
   | 'settings';
 
 export type ThemeDashboardButtonVariant = 'outline' | 'solid' | 'subtle';
-export type ThemeDashboardButtonPlacement = 'top-right' | 'header' | 'both';
+export type ThemeDashboardButtonPlacement = 'after-logo' | 'top-right' | 'header' | 'both';
 export type ThemeDashboardButtonSize = 'xs' | 'sm' | 'md';
 
 export interface ThemeProjectDashboardSettings {
@@ -35,9 +35,9 @@ export const DEFAULT_THEME_PROJECT_DASHBOARD_SETTINGS: ThemeProjectDashboardSett
   targetSection: 'overview',
   showProjectName: false,
   variant: 'outline',
-  placement: 'top-right',
+  placement: 'after-logo',
   size: 'sm',
-  iconOnly: false,
+  iconOnly: true,
   offsetTopPx: 12,
   offsetRightPx: 12,
 };
@@ -51,7 +51,12 @@ const VALID_TARGET_SECTIONS = new Set<ThemeDashboardTargetSection>([
 ]);
 
 const VALID_VARIANTS = new Set<ThemeDashboardButtonVariant>(['outline', 'solid', 'subtle']);
-const VALID_PLACEMENTS = new Set<ThemeDashboardButtonPlacement>(['top-right', 'header', 'both']);
+const VALID_PLACEMENTS = new Set<ThemeDashboardButtonPlacement>([
+  'after-logo',
+  'top-right',
+  'header',
+  'both',
+]);
 const VALID_SIZES = new Set<ThemeDashboardButtonSize>(['xs', 'sm', 'md']);
 
 function clampOffsetPx(value: unknown, fallback: number): number {
@@ -302,18 +307,59 @@ export function resolveEffectiveDashboardSettings(
   });
 
   if (pluginConfig?.enforceTopRight) {
-    // Global enforcement guarantees every theme displays the compact top-right
-    // Return to Dashboard button — themes cannot hide it while enforcement is active.
-    if (!allowOverrides) {
-      return { ...resolved, enabled: true, placement: 'top-right' };
-    }
+    // Global enforcement guarantees EVERY theme shows the single icon-only
+    // Return to Project Dashboard button on the left right after the logo,
+    // even if the theme does not declare or place the button itself.
     return {
       ...resolved,
       enabled: true,
-      placement: resolved.placement === 'header' ? 'both' : resolved.placement,
+      iconOnly: true,
+      placement: 'after-logo',
     };
   }
   return resolved;
+}
+
+export interface AfterLogoAnchorRect {
+  top: number;
+  right: number;
+  height: number;
+}
+
+export interface AfterLogoButtonPosition {
+  top: number;
+  left: number;
+  anchored: boolean;
+}
+
+/**
+ * Pure geometry helper computing fixed viewport coordinates for the icon-only
+ * Return to Project Dashboard button immediately after the theme logo on the left.
+ */
+export function computeAfterLogoButtonPosition(
+  logoRect: AfterLogoAnchorRect | null,
+  viewport: { width: number; height: number },
+  buttonSizePx: number,
+  fallback: { topPx: number; leftPx?: number } = { topPx: 12, leftPx: 12 },
+  gapPx = 8
+): AfterLogoButtonPosition {
+  const safeSize = Math.max(24, Math.min(48, Math.round(buttonSizePx)));
+  const maxLeft = Math.max(8, Math.round(viewport.width - safeSize - 8));
+  const maxTop = Math.max(4, Math.round(viewport.height - safeSize - 4));
+
+  if (!logoRect || logoRect.height <= 0 || logoRect.right <= 0) {
+    const left = Math.max(8, Math.min(maxLeft, Math.round(fallback.leftPx ?? 12)));
+    const top = Math.max(4, Math.min(maxTop, Math.round(fallback.topPx)));
+    return { top, left, anchored: false };
+  }
+
+  const desiredLeft = Math.round(logoRect.right + gapPx);
+  const desiredTop = Math.round(logoRect.top + (logoRect.height - safeSize) / 2);
+  return {
+    top: Math.max(4, Math.min(maxTop, desiredTop)),
+    left: Math.max(8, Math.min(maxLeft, desiredLeft)),
+    anchored: true,
+  };
 }
 
 /**

@@ -90,9 +90,14 @@ const PLACEMENT_OPTIONS: Array<{
   description: string;
 }> = [
   {
+    id: 'after-logo',
+    label: 'Left After Logo (Default)',
+    description: 'Single icon-only button anchored on the left right after the theme logo.',
+  },
+  {
     id: 'top-right',
     label: 'Top-Right Corner',
-    description: 'Compact floating button pinned up in the right corner across every page.',
+    description: 'Floating button pinned in the top-right corner when enforcement allows.',
   },
   {
     id: 'header',
@@ -102,7 +107,7 @@ const PLACEMENT_OPTIONS: Array<{
   {
     id: 'both',
     label: 'Both',
-    description: 'Show both the floating top-right button and inline header link.',
+    description: 'Show both the floating overlay button and inline header link.',
   },
 ];
 
@@ -371,7 +376,7 @@ export function ThemeProjectDashboardSettingsPanel({
         <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
           Button placement
         </span>
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {PLACEMENT_OPTIONS.map((opt) => {
             const selected = draft.placement === opt.id;
             return (

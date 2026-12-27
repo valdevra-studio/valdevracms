@@ -4,6 +4,7 @@ import {
   DEFAULT_THEME_PROJECT_DASHBOARD_SETTINGS,
   PROJECT_DASHBOARD_SETTINGS_KEY,
   canUserAccessProjectDashboard,
+  computeAfterLogoButtonPosition,
   getDefaultDashboardHrefForSettings,
   getProjectDashboardRoot,
   mergeThemeProjectDashboardSettings,
@@ -240,18 +241,19 @@ test('canUserAccessProjectDashboard strictly gates button visibility to authoriz
   );
 });
 
-test('resolveEffectiveDashboardSettings respects plugin defaults and enforces top-right when enabled', () => {
+test('resolveEffectiveDashboardSettings enforces icon-only after-logo placement across all themes', () => {
   const customizer = {
     [PROJECT_DASHBOARD_SETTINGS_KEY]: {
       enabled: false,
       label: 'Custom Back',
       placement: 'header',
+      iconOnly: false,
       size: 'md',
     },
   };
 
-  // When enforceTopRight is active and overrides are allowed, custom label/size apply
-  // BUT enabled is forced true and header-only placement is promoted to 'both'.
+  // When enforceTopRight is active, EVERY theme shows the icon-only button on the left
+  // right after the logo (themes cannot hide it or force text labels while enforced).
   const allowed = resolveEffectiveDashboardSettings(customizer, {
     enforceTopRight: true,
     allowThemeOverrides: true,
@@ -260,10 +262,11 @@ test('resolveEffectiveDashboardSettings respects plugin defaults and enforces to
   });
   assert.equal(allowed.enabled, true);
   assert.equal(allowed.label, 'Custom Back');
-  assert.equal(allowed.placement, 'both');
+  assert.equal(allowed.placement, 'after-logo');
+  assert.equal(allowed.iconOnly, true);
   assert.equal(allowed.size, 'md');
 
-  // When enforceTopRight is disabled, theme overrides including enabled: false are honored.
+  // When enforcement is disabled, theme overrides including enabled: false are honored.
   const unenforced = resolveEffectiveDashboardSettings(customizer, {
     enforceTopRight: false,
     allowThemeOverrides: true,
@@ -272,8 +275,9 @@ test('resolveEffectiveDashboardSettings respects plugin defaults and enforces to
   });
   assert.equal(unenforced.enabled, false);
   assert.equal(unenforced.placement, 'header');
+  assert.equal(unenforced.iconOnly, false);
 
-  // When overrides are locked, plugin defaults and top-right enforcement win.
+  // When overrides are locked, plugin defaults and enforced icon-only after-logo win.
   const locked = resolveEffectiveDashboardSettings(customizer, {
     enforceTopRight: true,
     allowThemeOverrides: false,
@@ -284,10 +288,48 @@ test('resolveEffectiveDashboardSettings respects plugin defaults and enforces to
     defaultOffsetRightPx: 24,
   });
   assert.equal(locked.label, 'Plugin Back');
-  assert.equal(locked.placement, 'top-right');
+  assert.equal(locked.placement, 'after-logo');
+  assert.equal(locked.iconOnly, true);
   assert.equal(locked.enabled, true);
   assert.equal(locked.size, 'xs');
   assert.equal(locked.variant, 'solid');
   assert.equal(locked.offsetTopPx, 20);
   assert.equal(locked.offsetRightPx, 24);
+});
+
+test('computeAfterLogoButtonPosition anchors immediately after the logo and clamps to viewport', () => {
+  const anchored = computeAfterLogoButtonPosition(
+    { top: 16, right: 140, height: 32 },
+    { width: 1440, height: 900 },
+    32,
+    { topPx: 12, leftPx: 12 },
+    8
+  );
+  assert.deepEqual(anchored, { top: 16, left: 148, anchored: true });
+
+  // Vertical centering when logo is taller than the icon button
+  const centered = computeAfterLogoButtonPosition(
+    { top: 10, right: 120, height: 48 },
+    { width: 1440, height: 900 },
+    32
+  );
+  assert.deepEqual(centered, { top: 18, left: 128, anchored: true });
+
+  // Clamps inside narrow mobile viewport
+  const clamped = computeAfterLogoButtonPosition(
+    { top: 12, right: 380, height: 32 },
+    { width: 390, height: 844 },
+    32
+  );
+  assert.equal(clamped.left, 350);
+  assert.equal(clamped.anchored, true);
+
+  // Graceful top-left fallback when theme has no visible header/logo
+  const fallback = computeAfterLogoButtonPosition(
+    null,
+    { width: 1440, height: 900 },
+    32,
+    { topPx: 12, leftPx: 12 }
+  );
+  assert.deepEqual(fallback, { top: 12, left: 12, anchored: false });
 });

@@ -137,7 +137,7 @@ export function StoreShell(props: ValdevraThemeShellProps) {
         }}
       >
         <div
-          className={`mx-auto flex w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 ${
+          className={`mx-auto flex w-full items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8 ${
             customizer.compactHeader ? 'h-14' : 'h-16'
           }`}
           style={{ maxWidth: customizer.containerWidth }}
@@ -145,7 +145,8 @@ export function StoreShell(props: ValdevraThemeShellProps) {
           {/* Brand Wordmark */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 min-w-0 shrink-0 group"
+            data-valdevra-logo="true"
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-[128px] sm:max-w-none shrink sm:shrink-0 group"
           >
             <span
               aria-hidden="true"

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  ArrowUpRight,
+  Code2,
   Database,
   ExternalLink,
   Files,
@@ -15,21 +17,79 @@ import {
   Puzzle,
   Server,
   Settings,
+  Sparkles,
   Users,
 } from '@/src/valdevra/iconsReact';
 import {
   buildProjectPublicUrl,
   defaultBlueprintRegistry,
+  type ValdevraProject,
 } from '@valdevra-cms/projects';
 import { useValdevraRouter } from '@/src/core/navigation';
 import { cmsRoutes, resolveProjectPreviewHref } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
 import { AI_WEB_BUILDER_PRO_THEME_ID } from '@/src/catalog/dashboard-themes/ai-web-builder-pro/manifest';
 import { DEFAULT_DASHBOARD_THEME_ID } from '@/src/catalog/dashboardThemesCatalog';
-import { Code2, Sparkles } from '@/src/valdevra/iconsReact';
 
 interface ProjectOverviewViewProps {
   projectId: string;
+}
+
+const MONOGRAM_TONES = [
+  'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+  'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-slate-950',
+  'bg-indigo-700 text-white dark:bg-indigo-400 dark:text-slate-950',
+  'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950',
+  'bg-amber-700 text-white dark:bg-amber-400 dark:text-slate-950',
+] as const;
+
+function getProjectMonogramTone(project: ValdevraProject): string {
+  if (project.isRootProject) return MONOGRAM_TONES[1];
+  let hash = 0;
+  for (let i = 0; i < project.slug.length; i += 1) {
+    hash = (hash * 31 + project.slug.charCodeAt(i)) >>> 0;
+  }
+  return MONOGRAM_TONES[hash % MONOGRAM_TONES.length];
+}
+
+function getProjectMonogram(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'P';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0] ?? ''}${words[1][0] ?? ''}`.toUpperCase();
+}
+
+function formatDisplayHost(project: ValdevraProject, primaryRootDomain: string): string {
+  if (project.isRootProject) return `${primaryRootDomain}/`;
+  const raw = buildProjectPublicUrl(project, primaryRootDomain);
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw.replace(/^https?:\/\//, '');
+  }
+  return `${primaryRootDomain}${raw.startsWith('/') ? raw : `/${raw}`}`;
+}
+
+function formatThemeLabel(themeId?: string): string {
+  if (!themeId) return 'Core fallback';
+  return themeId
+    .replace(/^valdevra-/, '')
+    .split('-')
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join(' ');
+}
+
+function getEnvStatusClass(status: string): string {
+  if (status === 'healthy' || status === 'succeeded') return 'text-emerald-700 dark:text-emerald-400';
+  if (status === 'degraded' || status === 'pending-external') return 'text-amber-700 dark:text-amber-400';
+  if (status === 'deploying') return 'text-indigo-700 dark:text-indigo-400';
+  if (status === 'failed') return 'text-rose-700 dark:text-rose-400';
+  return 'opacity-65';
+}
+
+function formatStatusWord(value: string): string {
+  return value
+    .split('-')
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join(' ');
 }
 
 export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
@@ -45,15 +105,21 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
   const project = (snapshot.projects ?? []).find((p) => p.id === projectId);
   if (!project) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 space-y-3">
+      <div
+        className="rounded-xl border p-8 space-y-3"
+        style={{
+          borderColor: 'var(--dash-border, #e2e8f0)',
+          backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+        }}
+      >
         <h1 className="text-lg font-bold">Project Not Found</h1>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs opacity-70">
           No project with identifier <code className="font-mono">{projectId}</code> exists.
         </p>
         <button
           type="button"
           onClick={() => router.push(cmsRoutes.projects())}
-          className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+          className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
         >
           Back to Projects
         </button>
@@ -63,7 +129,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
 
   const bucket = snapshot.projectData?.[project.id];
   const primaryRootDomain = snapshot.primaryRootDomain ?? 'domain.com';
-  const publicUrl = buildProjectPublicUrl(project, primaryRootDomain);
+  const displayHost = formatDisplayHost(project, primaryRootDomain);
   const blueprint = defaultBlueprintRegistry.get(project.blueprintId);
   const deployments = snapshot.projectDeployments?.[project.id] ?? [];
   const members = (snapshot.projectMembers ?? []).filter((m) => m.projectId === project.id);
@@ -73,26 +139,53 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
   const entryCount = bucket?.entries.length ?? 0;
   const mediaCount = bucket?.media.length ?? 0;
   const menuCount = bucket?.menus.length ?? 0;
+  const activePluginCount = bucket?.enabledPlugins.length ?? 0;
   const dnsCount = (snapshot.projectDnsRecords?.[project.id] ?? []).length;
   const backupCount = (snapshot.projectBackups?.[project.id] ?? []).length;
   const apiKeyCount = (snapshot.projectApiKeys?.[project.id] ?? []).filter((k) => !k.revokedAt).length;
-  const quickModules = [
-    { label: 'Content Studio', desc: plural(entryCount, 'entry', 'entries'), icon: Files, href: cmsRoutes.projectContent(project.id) },
-    { label: 'Media Library', desc: plural(mediaCount, 'asset'), icon: ImageIcon, href: cmsRoutes.projectMedia(project.id) },
-    { label: 'Navigation Menus', desc: plural(menuCount, 'menu'), icon: Navigation, href: cmsRoutes.projectMenus(project.id) },
-    { label: 'Themes', desc: bucket?.activeThemeId ?? 'valdevra-core-theme', icon: Palette, href: cmsRoutes.projectThemes(project.id) },
-    { label: 'Plugins', desc: `${bucket?.enabledPlugins.length ?? 0} enabled`, icon: Puzzle, href: cmsRoutes.projectPlugins(project.id) },
-    { label: 'Packages', desc: 'Repositories, installs & lockfile', icon: Package, href: cmsRoutes.projectPackages(project.id) },
-    { label: 'Multi-Database', desc: 'Providers, routing & backups', icon: Database, href: cmsRoutes.projectDatabases(project.id) },
-    { label: 'Domains', desc: `${project.domains.length} mapped`, icon: Globe, href: cmsRoutes.projectSection(project.id, 'domains') },
-    { label: 'DNS Records', desc: plural(dnsCount, 'record'), icon: Globe, href: cmsRoutes.projectSection(project.id, 'dns') },
-    { label: 'Environments', desc: `${project.environments.length} isolated`, icon: Activity, href: cmsRoutes.projectSection(project.id, 'environments') },
-    { label: 'Deployments', desc: plural(deployments.length, 'release'), icon: Server, href: cmsRoutes.projectSection(project.id, 'deployments') },
-    { label: 'API Keys', desc: `${apiKeyCount} active`, icon: Lock, href: cmsRoutes.projectSection(project.id, 'apis') },
-    { label: 'Backups', desc: plural(backupCount, 'snapshot'), icon: Database, href: cmsRoutes.projectSection(project.id, 'backups') },
-    { label: 'Monitoring', desc: `Local: ${project.health}`, icon: Activity, href: cmsRoutes.projectSection(project.id, 'monitoring') },
-    { label: 'Users & Roles', desc: plural(members.length, 'member'), icon: Users, href: cmsRoutes.projectSection(project.id, 'users') },
-    { label: 'Settings', desc: 'Config & root routing', icon: Settings, href: cmsRoutes.projectSection(project.id, 'settings') },
+  const themeLabel = formatThemeLabel(bucket?.activeThemeId);
+
+  const moduleGroups = [
+    {
+      title: 'Editorial & Appearance',
+      subtitle: 'Content, media, menus & storefront theme',
+      items: [
+        { label: 'Content Studio', meta: plural(entryCount, 'entry', 'entries'), icon: Files, href: cmsRoutes.projectContent(project.id) },
+        { label: 'Media Library', meta: plural(mediaCount, 'asset'), icon: ImageIcon, href: cmsRoutes.projectMedia(project.id) },
+        { label: 'Navigation Menus', meta: plural(menuCount, 'menu'), icon: Navigation, href: cmsRoutes.projectMenus(project.id) },
+        { label: 'Themes', meta: themeLabel, icon: Palette, href: cmsRoutes.projectThemes(project.id) },
+      ],
+    },
+    {
+      title: 'Extensions & Data',
+      subtitle: 'Plugins, packages, databases & API access',
+      items: [
+        { label: 'Plugins', meta: `${activePluginCount} enabled`, icon: Puzzle, href: cmsRoutes.projectPlugins(project.id) },
+        { label: 'Packages', meta: 'Registry & lockfile', icon: Package, href: cmsRoutes.projectPackages(project.id) },
+        { label: 'Multi-Database', meta: 'Routing & backups', icon: Database, href: cmsRoutes.projectDatabases(project.id) },
+        { label: 'API Keys', meta: `${apiKeyCount} active`, icon: Lock, href: cmsRoutes.projectSection(project.id, 'apis') },
+      ],
+    },
+    {
+      title: 'Domains & Delivery',
+      subtitle: 'Hostnames, DNS, environments & releases',
+      items: [
+        { label: 'Domains', meta: `${project.domains.length} mapped`, icon: Globe, href: cmsRoutes.projectSection(project.id, 'domains') },
+        { label: 'DNS Records', meta: plural(dnsCount, 'record'), icon: Globe, href: cmsRoutes.projectSection(project.id, 'dns') },
+        { label: 'Environments', meta: `${project.environments.length} isolated`, icon: Activity, href: cmsRoutes.projectSection(project.id, 'environments') },
+        { label: 'Deployments', meta: plural(deployments.length, 'release'), icon: Server, href: cmsRoutes.projectSection(project.id, 'deployments') },
+      ],
+    },
+    {
+      title: 'Operations & Access',
+      subtitle: 'Backups, health, team roles & configuration',
+      items: [
+        { label: 'Backups', meta: plural(backupCount, 'snapshot'), icon: Database, href: cmsRoutes.projectSection(project.id, 'backups') },
+        { label: 'Monitoring', meta: formatStatusWord(project.health), icon: Activity, href: cmsRoutes.projectSection(project.id, 'monitoring') },
+        { label: 'Users & Roles', meta: plural(members.length, 'member'), icon: Users, href: cmsRoutes.projectSection(project.id, 'users') },
+        { label: 'Settings', meta: 'Config & routing', icon: Settings, href: cmsRoutes.projectSection(project.id, 'settings') },
+      ],
+    },
   ];
 
   const enabledPluginSet = new Set(bucket?.enabledPlugins ?? []);
@@ -116,9 +209,8 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs"
           style={{
-            backgroundColor: 'var(--dash-surface)',
-            borderColor: 'var(--dash-border)',
-            color: 'var(--dash-text)',
+            backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+            borderColor: 'var(--dash-border, #e2e8f0)',
           }}
         >
           <span className="font-medium opacity-85">
@@ -128,8 +220,8 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.workspace())}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium cursor-pointer"
-              style={{ borderColor: 'var(--dash-border-strong)', color: 'var(--dash-text)' }}
+              className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-medium cursor-pointer"
+              style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
             >
               <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
               Developer Workspace
@@ -137,8 +229,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.aiBuilder())}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold cursor-pointer"
-              style={{ backgroundColor: 'var(--dash-accent)', color: 'var(--dash-accent-text)' }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 font-semibold text-white dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               AI Builder
@@ -146,340 +237,328 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.admin())}
-              className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-medium cursor-pointer"
-              style={{ borderColor: 'var(--dash-border-strong)', color: 'var(--dash-text-muted)' }}
+              className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium opacity-80 hover:opacity-100 cursor-pointer"
+              style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
             >
               Back to Studio
             </button>
           </div>
         </div>
       ) : null}
+
+      {/* Hero Project Header with Inline Hairline Summary Strip */}
       <section
-        className="rounded-2xl border p-5 sm:p-6"
+        className="overflow-hidden rounded-xl border"
         style={{
           borderColor: 'var(--dash-border, #e2e8f0)',
           backgroundColor: 'var(--dash-surface-bg, #ffffff)',
         }}
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {project.isRootProject ? (
-                <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
-                  <Lock className="h-3 w-3" />
-                  Protected Root Project
-                </span>
-              ) : (
-                <span className="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-800">
-                  {project.domainStrategy} Project
-                </span>
-              )}
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
-                {project.status}
-              </span>
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0 space-y-2">
+              <div className="flex min-w-0 items-center gap-3.5 sm:items-start sm:gap-4">
+                <div
+                  className={`flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl text-sm font-bold tracking-tight ${getProjectMonogramTone(project)}`}
+                  aria-hidden="true"
+                >
+                  {getProjectMonogram(project.name)}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                    {project.isRootProject ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                        Protected Root Project
+                      </span>
+                    ) : (
+                      <span className="font-medium capitalize opacity-75">
+                        {project.domainStrategy} Project
+                      </span>
+                    )}
+                    <span className="opacity-50" aria-hidden="true">·</span>
+                    <span className={`font-medium capitalize ${getEnvStatusClass(project.status === 'active' ? 'healthy' : project.status)}`}>
+                      {formatStatusWord(project.status)}
+                    </span>
+                  </div>
+                  <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight">{project.name}</h1>
+                </div>
+              </div>
+              <p className="max-w-2xl text-sm leading-relaxed opacity-75 sm:pl-16">{project.description}</p>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">{project.name}</h1>
-            <p className="max-w-2xl text-xs opacity-75">{project.description}</p>
-            <div className="flex flex-wrap gap-4 text-xs pt-1">
-              <span>
-                <span className="opacity-60">Public URL: </span>
-                <span className="font-mono font-semibold">{publicUrl}</span>
-              </span>
-              <span>
-                <span className="opacity-60">Blueprint: </span>
-                <span className="font-medium">{blueprint?.name ?? project.blueprintId}</span>
-              </span>
-              <span>
-                <span className="opacity-60">Isolation: </span>
-                <span className="font-medium">{project.isolationStrategy}</span>
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => router.push(resolveProjectPreviewHref(project))}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
-              style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              View Live Site
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBpName(`${project.name} Blueprint`);
-                setBpDesc(project.description);
-                setBpMsg(null);
-                setBpFormOpen((prev) => !prev);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
-              style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Save as Blueprint
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push(cmsRoutes.projectContent(project.id))}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
-            >
-              Open Content Studio
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-        {bpFormOpen && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void (async () => {
-                setBpSaving(true);
-                setBpMsg(null);
-                const res = await kernel.saveProjectAsBlueprint(project.id, {
-                  name: bpName,
-                  description: bpDesc,
-                });
-                setBpSaving(false);
-                if (!res.ok) {
-                  setBpMsg({ kind: 'err', text: res.error });
-                } else {
-                  setBpMsg({
-                    kind: 'ok',
-                    text: `Saved blueprint "${res.blueprint.name}" (${res.blueprint.id}). It is now available in the Create Project wizard.`,
-                  });
-                  setBpFormOpen(false);
-                }
-              })();
-            }}
-            className="mt-4 flex flex-col gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 sm:flex-row sm:items-end"
-          >
-            <label className="flex-1 text-xs">
-              <span className="font-semibold text-slate-700">Blueprint Name</span>
-              <input
-                required
-                value={bpName}
-                onChange={(e) => setBpName(e.target.value)}
-                placeholder="My Agency Starter"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </label>
-            <label className="flex-[2] text-xs">
-              <span className="font-semibold text-slate-700">Description</span>
-              <input
-                value={bpDesc}
-                onChange={(e) => setBpDesc(e.target.value)}
-                placeholder="Reusable theme, plugin & isolation preset"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </label>
-            <div className="flex gap-2">
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setBpFormOpen(false)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+                onClick={() => router.push(cmsRoutes.projectContent(project.id))}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 cursor-pointer"
               >
-                Cancel
+                Open Content Studio
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
-                type="submit"
-                disabled={bpSaving}
-                className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                type="button"
+                onClick={() => router.push(resolveProjectPreviewHref(project))}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
               >
-                {bpSaving ? 'Saving…' : 'Save Blueprint'}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                View Live Site
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBpName(`${project.name} Blueprint`);
+                  setBpDesc(project.description);
+                  setBpMsg(null);
+                  setBpFormOpen((prev) => !prev);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+              >
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                Save as Blueprint
               </button>
             </div>
-          </form>
-        )}
-        {bpMsg && (
-          <div
-            className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
-              bpMsg.kind === 'ok'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-rose-200 bg-rose-50 text-rose-800'
-            }`}
-          >
-            {bpMsg.text}
           </div>
-        )}
-      </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {quickModules.map((mod) => {
-          const Icon = mod.icon;
-          return (
-            <button
-              key={mod.href}
-              type="button"
-              onClick={() => router.push(mod.href)}
-              className="flex flex-col items-start gap-2 rounded-xl border p-4 text-left transition hover:border-indigo-400/70 cursor-pointer"
+          {bpFormOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void (async () => {
+                  setBpSaving(true);
+                  setBpMsg(null);
+                  const res = await kernel.saveProjectAsBlueprint(project.id, {
+                    name: bpName,
+                    description: bpDesc,
+                  });
+                  setBpSaving(false);
+                  if (!res.ok) {
+                    setBpMsg({ kind: 'err', text: res.error });
+                  } else {
+                    setBpMsg({
+                      kind: 'ok',
+                      text: `Saved blueprint "${res.blueprint.name}" (${res.blueprint.id}). It is now available in the Create Project wizard.`,
+                    });
+                    setBpFormOpen(false);
+                  }
+                })();
+              }}
+              className="mt-5 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-end"
               style={{
                 borderColor: 'var(--dash-border, #e2e8f0)',
-                backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                backgroundColor: 'var(--dash-card-bg, #f8fafc)',
               }}
             >
-              <div className="rounded-lg bg-slate-100 p-2 text-slate-700">
-                <Icon className="h-4 w-4" />
+              <label className="flex-1 text-xs">
+                <span className="font-semibold opacity-80">Blueprint name</span>
+                <input
+                  required
+                  value={bpName}
+                  onChange={(e) => setBpName(e.target.value)}
+                  placeholder="My Agency Starter"
+                  className="mt-1 w-full rounded-lg border px-3 py-2 text-xs"
+                  style={{
+                    borderColor: 'var(--dash-border, #cbd5e1)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                />
+              </label>
+              <label className="flex-[2] text-xs">
+                <span className="font-semibold opacity-80">Description</span>
+                <input
+                  value={bpDesc}
+                  onChange={(e) => setBpDesc(e.target.value)}
+                  placeholder="Reusable theme, plugin & isolation preset"
+                  className="mt-1 w-full rounded-lg border px-3 py-2 text-xs"
+                  style={{
+                    borderColor: 'var(--dash-border, #cbd5e1)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                />
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBpFormOpen(false)}
+                  className="rounded-lg border px-3.5 py-2 text-xs font-medium cursor-pointer"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bpSaving}
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
+                >
+                  {bpSaving ? 'Saving…' : 'Save Blueprint'}
+                </button>
               </div>
-              <div className="min-w-0 w-full">
-                <p className="truncate text-xs font-bold">{mod.label}</p>
-                <p className="mt-0.5 truncate text-[11px] opacity-65">{mod.desc}</p>
-              </div>
-            </button>
-          );
-        })}
+            </form>
+          )}
+          {bpMsg && (
+            <div
+              className={`mt-4 rounded-lg border px-3.5 py-2.5 text-xs ${
+                bpMsg.kind === 'ok'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
+                  : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200'
+              }`}
+            >
+              {bpMsg.text}
+            </div>
+          )}
+        </div>
+
+        {/* Hairline Metadata Bar */}
+        <div
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t px-5 py-3 text-xs sm:px-6"
+          style={{
+            borderColor: 'var(--dash-border, #e2e8f0)',
+            backgroundColor: 'var(--dash-card-bg, #f8fafc)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => router.push(resolveProjectPreviewHref(project))}
+            className="inline-flex items-center gap-1.5 font-mono font-medium hover:underline cursor-pointer"
+          >
+            <Globe className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+            {displayHost}
+            <ArrowUpRight className="h-3 w-3 opacity-55" aria-hidden="true" />
+          </button>
+          <span className="opacity-50" aria-hidden="true">·</span>
+          <span className="opacity-75">{blueprint?.name ?? project.blueprintId}</span>
+          <span className="opacity-50 hidden sm:inline" aria-hidden="true">·</span>
+          <span className="opacity-75 hidden sm:inline">{themeLabel} theme</span>
+          <span className="opacity-50 hidden md:inline" aria-hidden="true">·</span>
+          <span className="font-mono text-[11px] opacity-65 hidden md:inline">{project.isolationStrategy}</span>
+        </div>
+      </section>
+
+      {/* Single-Surface 4-Column Key Snapshot Strip */}
+      <div
+        className="grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 rounded-xl border overflow-hidden sm:divide-x divide-slate-200 dark:divide-slate-800"
+        style={{
+          borderColor: 'var(--dash-border, #e2e8f0)',
+          backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+        }}
+      >
+        {[
+          {
+            label: 'Content',
+            value: String(entryCount),
+            detail: `${plural(mediaCount, 'asset')} · ${plural(menuCount, 'menu')}`,
+            href: cmsRoutes.projectContent(project.id),
+          },
+          {
+            label: 'Active plugins',
+            value: String(activePluginCount),
+            detail: `${themeLabel} theme`,
+            href: cmsRoutes.projectPlugins(project.id),
+          },
+          {
+            label: 'Domains',
+            value: String(project.domains.length),
+            detail: plural(dnsCount, 'DNS record'),
+            href: cmsRoutes.projectSection(project.id, 'domains'),
+          },
+          {
+            label: 'Releases',
+            value: String(deployments.length),
+            detail: `${plural(project.environments.length, 'env')} · ${plural(members.length, 'member')}`,
+            href: cmsRoutes.projectSection(project.id, 'deployments'),
+          },
+        ].map((stat, idx) => (
+          <button
+            key={stat.label}
+            type="button"
+            onClick={() => router.push(stat.href)}
+            className={`group flex flex-col items-start p-4 sm:p-5 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer ${
+              idx % 2 === 1 ? 'border-l sm:border-l-0 border-slate-200 dark:border-slate-800' : ''
+            }`}
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-xs font-medium opacity-60">{stat.label}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden="true" />
+            </div>
+            <span className="mt-1.5 font-mono text-2xl font-bold tabular-nums tracking-tight">
+              {stat.value}
+            </span>
+            <span className="mt-1 truncate w-full text-[11px] opacity-60">{stat.detail}</span>
+          </button>
+        ))}
       </div>
 
-      {isolationReport && (
-        <section
-          aria-label="Project isolation summary"
-          className="rounded-xl border p-4 space-y-3"
-          style={{
-            borderColor: 'var(--dash-border, #e2e8f0)',
-            backgroundColor: 'var(--dash-surface-bg, #ffffff)',
-          }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Lock className="h-4 w-4 text-emerald-600" />
-              <h2 className="text-sm font-bold">Project Isolation &amp; Owned Extensions</h2>
+      {/* Grouped Workspace Modules (4 Clean Bento Sections) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {moduleGroups.map((group) => (
+          <section
+            key={group.title}
+            className="overflow-hidden rounded-xl border"
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+            }}
+          >
+            <div className="border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+              <h2 className="text-sm font-bold tracking-tight">{group.title}</h2>
+              <p className="mt-0.5 text-xs opacity-60">{group.subtitle}</p>
             </div>
-            <span className="font-mono text-[10px] opacity-70">
-              ID: {isolationReport.projectId} · Cache: {isolationReport.cacheNamespace}
-            </span>
-          </div>
-          <p className="text-xs opacity-75">
-            Themes, plugins, settings, plugin storage, secrets, and cache namespaces shown below belong exclusively to{' '}
-            <strong>{project.name}</strong> and never affect Valdevra Studio or other projects.
-          </p>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 text-xs">
-            <div className="rounded-lg border px-3 py-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
-              <p className="text-[10px] uppercase tracking-wider opacity-60">Active Theme</p>
-              <p className="mt-0.5 truncate font-mono font-semibold">{isolationReport.activeThemeId}</p>
-              <p className="text-[10px] opacity-60">{isolationReport.installedThemes.length} installed</p>
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              {group.items.map((mod) => {
+                const Icon = mod.icon;
+                return (
+                  <button
+                    key={mod.href}
+                    type="button"
+                    onClick={() => router.push(mod.href)}
+                    className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
+                      <span className="truncate text-sm font-medium">{mod.label}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono text-[11px] opacity-60">{mod.meta}</span>
+                      <ArrowRight className="h-3.5 w-3.5 opacity-30 transition-transform group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-            <div className="rounded-lg border px-3 py-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
-              <p className="text-[10px] uppercase tracking-wider opacity-60">Active Plugins</p>
-              <p className="mt-0.5 font-semibold">{isolationReport.activePlugins.length}</p>
-              <p className="text-[10px] opacity-60">{isolationReport.installedPlugins.length} installed</p>
-            </div>
-            <div className="rounded-lg border px-3 py-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
-              <p className="text-[10px] uppercase tracking-wider opacity-60">Inactive Plugins</p>
-              <p className="mt-0.5 font-semibold">{isolationReport.inactivePlugins.length}</p>
-              <p className="text-[10px] opacity-60">Unmounted in runtime</p>
-            </div>
-            <div className="rounded-lg border px-3 py-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
-              <p className="text-[10px] uppercase tracking-wider opacity-60">Plugin Configs</p>
-              <p className="mt-0.5 font-semibold">{isolationReport.configuredPluginCount}</p>
-              <p className="text-[10px] opacity-60">
-                {isolationReport.storagePluginCount} storage bucket{isolationReport.storagePluginCount === 1 ? '' : 's'}
-              </p>
-            </div>
-            <div className="rounded-lg border px-3 py-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
-              <p className="text-[10px] uppercase tracking-wider opacity-60">Environments</p>
-              <p className="mt-0.5 font-semibold">{isolationReport.environmentCount}</p>
-              <p className="text-[10px] opacity-60">
-                {isolationReport.publicVarCount} public var{isolationReport.publicVarCount === 1 ? '' : 's'}
-              </p>
-            </div>
-            <div className="rounded-lg border px-3 py-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
-              <p className="text-[10px] uppercase tracking-wider opacity-60">Secrets</p>
-              <p className="mt-0.5 font-semibold">{isolationReport.secretKeyCount}</p>
-              <p className="text-[10px] opacity-60">Scoped AES-256-GCM</p>
-            </div>
-          </div>
-        </section>
-      )}
+          </section>
+        ))}
+      </div>
 
-      {pluginSections.length > 0 && (
-        <section
-          className="rounded-xl border p-4 space-y-3"
-          style={{
-            borderColor: 'var(--dash-border, #e2e8f0)',
-            backgroundColor: 'var(--dash-surface-bg, #ffffff)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Puzzle className="h-4 w-4 opacity-70" />
-              <h2 className="text-sm font-bold">Plugin-Registered Sections</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push(cmsRoutes.projectPlugins(project.id))}
-              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
-            >
-              Manage Plugins
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {pluginSections.map((item) => (
-              <button
-                key={`${item.registeredBy}:${item.id}`}
-                type="button"
-                onClick={() => router.push(item.path)}
-                className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition hover:border-indigo-400/70 cursor-pointer"
-                style={{
-                  borderColor: 'var(--dash-border, #e2e8f0)',
-                  backgroundColor: 'var(--dash-card-bg, #f8fafc)',
-                }}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{item.label}</p>
-                  <p className="truncate font-mono text-[10px] opacity-60">{item.registeredBy}</p>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Environments & Latest Deployments */}
+      {/* Environments & Recent Deployments Side-by-Side Ledger */}
       <div className="grid gap-4 lg:grid-cols-2">
         <section
-          className="rounded-xl border p-4 space-y-3"
+          className="overflow-hidden rounded-xl border"
           style={{
             borderColor: 'var(--dash-border, #e2e8f0)',
             backgroundColor: 'var(--dash-surface-bg, #ffffff)',
           }}
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Environments</h2>
+          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+            <h2 className="text-sm font-bold tracking-tight">Environments</h2>
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.projectSection(project.id, 'environments'))}
-              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="text-xs font-semibold opacity-75 hover:opacity-100 hover:underline cursor-pointer"
             >
               Configure
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {project.environments.map((env) => (
-              <div
-                key={env.name}
-                className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs"
-                style={{
-                  borderColor: 'var(--dash-border, #e2e8f0)',
-                  backgroundColor: 'var(--dash-card-bg, #f8fafc)',
-                }}
-              >
+              <div key={env.name} className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
                 <div className="min-w-0">
                   <p className="font-semibold capitalize">{env.name}</p>
-                  <p className="truncate font-mono text-[10px] opacity-65">{env.domain}</p>
+                  <p className="truncate font-mono text-[11px] opacity-60">{env.domain}</p>
                 </div>
-                <span
-                  className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    env.status === 'healthy'
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                      : env.status === 'degraded'
-                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                        : env.status === 'deploying'
-                          ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {env.status}
+                <span className={`shrink-0 text-[11px] font-semibold ${getEnvStatusClass(env.status)}`}>
+                  {formatStatusWord(env.status)}
                 </span>
               </div>
             ))}
@@ -487,55 +566,39 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
         </section>
 
         <section
-          className="rounded-xl border p-4 space-y-3"
+          className="overflow-hidden rounded-xl border"
           style={{
             borderColor: 'var(--dash-border, #e2e8f0)',
             backgroundColor: 'var(--dash-surface-bg, #ffffff)',
           }}
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Activity className="h-4 w-4 opacity-70" />
-              <h2 className="text-sm font-bold">Recent Deployments</h2>
-            </div>
+          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+            <h2 className="text-sm font-bold tracking-tight">Recent Deployments</h2>
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.projectSection(project.id, 'deployments'))}
-              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="text-xs font-semibold opacity-75 hover:opacity-100 hover:underline cursor-pointer"
             >
               Deploy
             </button>
           </div>
           {deployments.length === 0 ? (
-            <p className="text-xs opacity-65">No deployments recorded yet.</p>
+            <p className="px-5 py-6 text-xs opacity-65">No deployments recorded yet.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {deployments.slice(0, 4).map((dep) => (
-                <div
-                  key={dep.id}
-                  className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs"
-                  style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
-                >
-                  <div>
+                <div key={dep.id} className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+                  <div className="min-w-0">
                     <p className="font-semibold">
-                      v{dep.version} · <span className="capitalize">{dep.environment}</span>
+                      v{dep.version} <span className="opacity-40">·</span>{' '}
+                      <span className="capitalize">{dep.environment}</span>
                     </p>
-                    <p className="font-mono text-[10px] opacity-60">
+                    <p className="truncate font-mono text-[11px] opacity-60">
                       {dep.provider} · {new Date(dep.createdAt).toLocaleString()}
                     </p>
                   </div>
-                  <span
-                    className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      dep.status === 'succeeded'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                        : dep.status === 'pending-external'
-                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                          : dep.status === 'failed'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
-                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {dep.status}
+                  <span className={`shrink-0 text-[11px] font-semibold ${getEnvStatusClass(dep.status)}`}>
+                    {formatStatusWord(dep.status)}
                   </span>
                 </div>
               ))}
@@ -543,6 +606,122 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
           )}
         </section>
       </div>
+
+      {/* Plugin-Registered Sections */}
+      {pluginSections.length > 0 && (
+        <section
+          className="overflow-hidden rounded-xl border"
+          style={{
+            borderColor: 'var(--dash-border, #e2e8f0)',
+            backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+          }}
+        >
+          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+            <h2 className="text-sm font-bold tracking-tight">Plugin-Registered Sections</h2>
+            <button
+              type="button"
+              onClick={() => router.push(cmsRoutes.projectPlugins(project.id))}
+              className="text-xs font-semibold opacity-75 hover:opacity-100 hover:underline cursor-pointer"
+            >
+              Manage Plugins
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-px bg-slate-200 dark:bg-slate-800 sm:grid-cols-2 lg:grid-cols-3">
+            {pluginSections.map((item) => (
+              <button
+                key={`${item.registeredBy}:${item.id}`}
+                type="button"
+                onClick={() => router.push(item.path)}
+                className="group flex items-center justify-between gap-2 px-5 py-3.5 text-left text-xs transition-colors hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: 'var(--dash-surface-bg, #ffffff)' }}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{item.label}</p>
+                  <p className="truncate font-mono text-[11px] opacity-55">{item.registeredBy}</p>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-90" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Flat Hairline Project Isolation Summary */}
+      {isolationReport && (
+        <section
+          aria-label="Project isolation summary"
+          className="overflow-hidden rounded-xl border"
+          style={{
+            borderColor: 'var(--dash-border, #e2e8f0)',
+            backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+          }}
+        >
+          <div
+            className="flex flex-col gap-1 border-b px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+            style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+          >
+            <div className="flex items-center gap-2">
+              <Lock className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <h2 className="text-sm font-bold tracking-tight">Project Isolation &amp; Owned Extensions</h2>
+            </div>
+            <span className="font-mono text-[11px] opacity-60">
+              {isolationReport.projectId} · {isolationReport.cacheNamespace}
+            </span>
+          </div>
+          <p className="border-b px-5 py-2.5 text-xs opacity-70" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+            Themes, plugins, settings, plugin storage, secrets, and cache namespaces belong exclusively to{' '}
+            <strong>{project.name}</strong> and never affect Valdevra Studio Pro or other projects.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
+            {[
+              {
+                label: 'Active theme',
+                value: formatThemeLabel(isolationReport.activeThemeId),
+                sub: `${isolationReport.installedThemes.length} installed`,
+                mono: false,
+              },
+              {
+                label: 'Active plugins',
+                value: String(isolationReport.activePlugins.length),
+                sub: `${isolationReport.installedPlugins.length} installed`,
+                mono: true,
+              },
+              {
+                label: 'Inactive plugins',
+                value: String(isolationReport.inactivePlugins.length),
+                sub: 'Unmounted',
+                mono: true,
+              },
+              {
+                label: 'Plugin configs',
+                value: String(isolationReport.configuredPluginCount),
+                sub: `${plural(isolationReport.storagePluginCount, 'bucket')}`,
+                mono: true,
+              },
+              {
+                label: 'Environments',
+                value: String(isolationReport.environmentCount),
+                sub: `${plural(isolationReport.publicVarCount, 'public var')}`,
+                mono: true,
+              },
+              {
+                label: 'Secrets',
+                value: String(isolationReport.secretKeyCount),
+                sub: 'AES-256-GCM',
+                mono: true,
+              },
+            ].map((cell) => (
+              <div key={cell.label} className="px-4 py-3.5">
+                <p className="text-[11px] opacity-60">{cell.label}</p>
+                <p className={`mt-1 truncate text-sm font-semibold ${cell.mono ? 'font-mono tabular-nums' : ''}`}>
+                  {cell.value}
+                </p>
+                <p className="mt-0.5 text-[11px] opacity-55">{cell.sub}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   Palette,
   Puzzle,
   Server,
+  Trash2,
 } from '@/src/valdevra/iconsReact';
 import {
   DNS_ADAPTER_REGISTRY,
@@ -55,6 +56,8 @@ export function CreateProjectWizard() {
   const [dnsProvider, setDnsProvider] = useState<DnsProviderId>('manual');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDeleteBpId, setConfirmDeleteBpId] = useState<string | null>(null);
+  const [blueprintMsg, setBlueprintMsg] = useState<string | null>(null);
 
   const customBlueprints = snapshot?.customBlueprints;
   const blueprints = useMemo(() => {
@@ -243,42 +246,115 @@ export function CreateProjectWizard() {
 
         {step === 1 ? (
           <div className="space-y-4">
-            <h2 className="text-base font-bold">2. Choose Application Blueprint</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">2. Choose Application Blueprint</h2>
+              {blueprintMsg ? (
+                <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  {blueprintMsg}
+                </span>
+              ) : null}
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {blueprints.map((bp) => (
-                <button
-                  key={bp.id}
-                  type="button"
-                  onClick={() => {
-                    setBlueprintId(bp.id);
-                    setIsolationStrategy(bp.defaultIsolation);
-                    if (themes.some((t) => t.manifest.id === bp.recommendedThemeId)) {
-                      setThemeId(bp.recommendedThemeId);
+              {blueprints.map((bp) => {
+                const isCustom = !defaultBlueprintRegistry.isBuiltin(bp.id);
+                const isSelected = blueprintId === bp.id;
+                const isConfirming = confirmDeleteBpId === bp.id;
+                return (
+                  <div
+                    key={bp.id}
+                    className={`rounded-xl border p-4 text-left transition ${
+                      isSelected
+                        ? 'border-indigo-600 bg-indigo-50/60'
+                        : 'hover:border-slate-400'
+                    }`}
+                    style={
+                      !isSelected
+                        ? { borderColor: 'var(--dash-border, #e2e8f0)' }
+                        : undefined
                     }
-                  }}
-                  className={`rounded-xl border p-4 text-left transition cursor-pointer ${
-                    blueprintId === bp.id
-                      ? 'border-indigo-600 bg-indigo-50/60'
-                      : 'hover:border-slate-400'
-                  }`}
-                  style={
-                    blueprintId !== bp.id
-                      ? { borderColor: 'var(--dash-border, #e2e8f0)' }
-                      : undefined
-                  }
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold">{bp.name}</span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                      {bp.category}
-                    </span>
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBlueprintId(bp.id);
+                        setIsolationStrategy(bp.defaultIsolation);
+                        if (themes.some((t) => t.manifest.id === bp.recommendedThemeId)) {
+                          setThemeId(bp.recommendedThemeId);
+                        }
+                      }}
+                      className="w-full text-left cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-bold">{bp.name}</span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {isCustom ? (
+                            <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-200">
+                              Custom
+                            </span>
+                          ) : null}
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                            {bp.category}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="mt-1.5 text-xs opacity-75">{bp.description}</p>
+                      <p className="mt-2 font-mono text-[10px] opacity-60">
+                        {bp.defaultPages.length} starter page(s) · {bp.defaultIsolation} · v{bp.version}
+                      </p>
+                    </button>
+                    {isCustom ? (
+                      <div
+                        className="mt-3 flex items-center justify-end gap-1.5 border-t pt-2.5"
+                        style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+                      >
+                        {isConfirming ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteBpId(null)}
+                              className="rounded-md border px-2 py-1 text-[11px] font-medium hover:bg-slate-100 cursor-pointer"
+                              style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await kernel.deleteCustomBlueprint(bp.id);
+                                setConfirmDeleteBpId(null);
+                                if (!res.ok) {
+                                  setError(res.error);
+                                  return;
+                                }
+                                if (blueprintId === bp.id) {
+                                  setBlueprintId('corporate-website');
+                                }
+                                setBlueprintMsg(`Deleted custom blueprint "${bp.name}".`);
+                              }}
+                              className="rounded-md bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 cursor-pointer"
+                            >
+                              Confirm Delete
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBlueprintMsg(null);
+                              setConfirmDeleteBpId(bp.id);
+                            }}
+                            aria-label={`Delete custom blueprint ${bp.name}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
                   </div>
-                  <p className="mt-1.5 text-xs opacity-75">{bp.description}</p>
-                  <p className="mt-2 font-mono text-[10px] opacity-60">
-                    {bp.defaultPages.length} starter page(s) · {bp.defaultIsolation} · v{bp.version}
-                  </p>
-                </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : null}

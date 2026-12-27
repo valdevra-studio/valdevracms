@@ -431,6 +431,7 @@ export function SocialApp({ config }: SocialAppProps) {
           {/* Zone 1: Brand wordmark */}
           <button
             type="button"
+            data-valdevra-logo="true"
             onClick={() => {
               setActiveHashtag(null);
               setView('feed');

@@ -254,11 +254,11 @@ export function PluginsManagerView() {
         {activeProjectId ? (
           <span>
             <strong>Project Scope:</strong> {activeScopeProject?.name ?? activeProjectId}{' '}
-            <code className="font-mono text-[11px]">({activeProjectId})</code> — Installing, activating, or configuring plugins here affects this project only and never changes Valdevra Studio or other projects.
+            <code className="font-mono text-[11px]">({activeProjectId})</code> — Installing, activating, or configuring plugins here affects this project only and never changes Valdevra Studio Pro or other projects.
           </span>
         ) : (
           <span>
-            <strong>Studio Scope:</strong> Viewing Valdevra Studio&apos;s global extension manager. To isolate plugins inside an individual project, open that project from Projects.
+            <strong>Studio Scope:</strong> Viewing Valdevra Studio Pro&apos;s global extension manager. To isolate plugins inside an individual project, open that project from Projects.
           </span>
         )}
       </div>
@@ -460,7 +460,7 @@ export function PluginsManagerView() {
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {activeProjectId
                     ? 'Extensions currently running inside this project. Manage, configure, or deactivate them directly here.'
-                    : 'Extensions currently running in Valdevra Studio. Manage, configure, or deactivate them directly here.'}
+                    : 'Extensions currently running in Valdevra Studio Pro. Manage, configure, or deactivate them directly here.'}
                 </p>
               </div>
               {statusFilter !== 'active' && activePlugins.length > 0 ? (

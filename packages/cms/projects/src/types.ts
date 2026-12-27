@@ -290,6 +290,7 @@ export interface ValdevraProjectAuditEvent {
     | 'project-member-updated'
     | 'project-api-key-updated'
     | 'project-blueprint-saved'
+    | 'project-blueprint-deleted'
     | 'project-extension-updated'
     | 'project-env-updated'
     | 'project-secret-updated';
