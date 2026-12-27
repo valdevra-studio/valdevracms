@@ -1604,6 +1604,68 @@ describe('MULTI-DATABASE restart persistence, caching, outbox & Firestore emulat
     }
   });
 
+  it('rejects unexpected or traversal Firestore document names before issuing backfill PATCH requests', async () => {
+    let patchCount = 0;
+    const emulator = http.createServer((req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      if (req.method === 'PATCH') {
+        patchCount += 1;
+        res.end(JSON.stringify({ ok: true }));
+        return;
+      }
+      if (req.method === 'GET' && req.url?.includes('/documents/posts')) {
+        res.end(
+          JSON.stringify({
+            documents: [
+              {
+                name: 'projects/other-project/databases/(default)/documents/secrets/../posts/p1',
+                fields: { title: { stringValue: 'Injected Path' } },
+              },
+            ],
+          })
+        );
+        return;
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: 'not found' }));
+    });
+    await new Promise<void>((resolve) => emulator.listen(0, '127.0.0.1', () => resolve()));
+    const port = (emulator.address() as { port: number }).port;
+    try {
+      const handle = await firestoreDatabaseProvider.createConnection({
+        id: 'fs-mig-bad-path',
+        projectId: 'project-default',
+        name: 'Firestore Bad Path',
+        providerId: FIRESTORE_PROVIDER_ID,
+        environment: 'development',
+        role: 'primary',
+        readOnly: false,
+        options: {
+          gcpProjectId: 'demo-project',
+          databaseId: '(default)',
+          useEmulator: true,
+          emulatorHost: `127.0.0.1:${port}`,
+        },
+      });
+      await expect(
+        firestoreDatabaseProvider.applyMigration!(handle, {
+          version: '004',
+          name: 'bad-path',
+          scope: 'project',
+          upStatement: JSON.stringify({
+            collection: 'posts',
+            operation: 'backfill-field',
+            defaults: { archived: false },
+          }),
+          checksum: 'bad-path',
+        })
+      ).rejects.toMatchObject({ code: 'DATA_VALIDATION_FAILURE' });
+      expect(patchCount).toBe(0);
+    } finally {
+      await new Promise<void>((resolve) => emulator.close(() => resolve()));
+    }
+  });
+
   it('isolates 3 projects: A (PG+Firestore), B (PG only), C (Firestore only)', async () => {
     const app = express();
     app.use(express.json());

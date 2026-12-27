@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_ROOT_PROJECT_ID } from '@valdevra-cms/projects';
 import { PostgresCmsRepository } from '../../server/cmsRepositories/postgresCmsRepository';
 import { FirestoreCmsRepository } from '../../server/cmsRepositories/firestoreCmsRepository';
+import { runProjectCmsSync } from '../../server/cmsRepositories/repositoryManager';
+import { getProviderManifestById, POSTGRES_PROVIDER_ID } from '../../plugins/valdevra-multi-database/core/providerCatalog';
 import type {
   CmsContentRecord,
   CmsMediaMetadataRecord,
@@ -173,6 +175,48 @@ describe('Phase 6 — Project-Scoped CMS Repositories & Dry-Run Sync', () => {
       executor: { async query() { return { rows: [] }; } },
     });
     await expect(roRepo.deleteContent('post-1')).rejects.toMatchObject({ code: 'READ_ONLY_VIOLATION' });
+
+    const corruptJsonRepo = new PostgresCmsRepository({
+      projectId: 'proj-alpha',
+      executor: {
+        async query() {
+          return {
+            rows: [
+              {
+                project_id: 'proj-alpha',
+                active_theme_id: 'valdevra-core-theme',
+                enabled_plugins: '{not-valid-json',
+                site_title: 'Alpha',
+                tagline: 'Safe',
+                updated_at: '2026-12-24T00:00:00.000Z',
+              },
+            ],
+          };
+        },
+      },
+    });
+    expect((await corruptJsonRepo.getSettings())?.enabledPlugins).toEqual([]);
+
+    const nonArrayJsonRepo = new PostgresCmsRepository({
+      projectId: 'proj-alpha',
+      executor: {
+        async query() {
+          return {
+            rows: [
+              {
+                project_id: 'proj-alpha',
+                active_theme_id: 'valdevra-core-theme',
+                enabled_plugins: '{"plugin":"not-an-array"}',
+                site_title: 'Alpha',
+                tagline: 'Safe',
+                updated_at: '2026-12-24T00:00:00.000Z',
+              },
+            ],
+          };
+        },
+      },
+    });
+    expect((await nonArrayJsonRepo.getSettings())?.enabledPlugins).toEqual([]);
   });
 
   it('FirestoreCmsRepository isolates project subcollections on loopback emulator, rejects non-loopback SSRF & prototype keys', async () => {
@@ -600,5 +644,80 @@ describe('Phase 6 — Project-Scoped CMS Repositories & Dry-Run Sync', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it('fails cms:settings dual-read verification when siteTitle, tagline, or enabledPlugins do not match after write', async () => {
+    const partialRepo: ProjectCmsRepository = {
+      ...createMemoryCmsRepo('valdevra-db-postgres', 'proj-parity'),
+      async getSettings() {
+        return {
+          projectId: 'proj-parity',
+          activeThemeId: 'valdevra-core-theme',
+          enabledPlugins: [], // dropped plugin compared to source
+          siteTitle: 'Truncated',
+          tagline: 'Root',
+          updatedAt: '2026-12-24T00:00:00.000Z',
+        };
+      },
+      async saveSettings() {
+        // simulate lossy write
+      },
+    };
+    const report = await runProjectCmsSync({
+      mode: 'apply',
+      snapshot: {
+        projectId: 'proj-parity',
+        content: [],
+        settings: {
+          projectId: 'proj-parity',
+          activeThemeId: 'valdevra-core-theme',
+          enabledPlugins: ['valdevra-core-pro'],
+          siteTitle: 'Studio Root',
+          tagline: 'Root',
+          updatedAt: '2026-12-24T00:00:00.000Z',
+        },
+        members: [],
+        media: [],
+      },
+      rules: [
+        {
+          moduleId: 'cms:settings',
+          label: 'Project Settings & Schemas',
+          connectionId: 'conn-1',
+          readReplicaConnectionId: null,
+          fallbackPolicy: 'use-primary',
+          requiredCapabilities: ['crud'],
+        },
+      ],
+      connections: [
+        {
+          id: 'conn-1',
+          projectId: 'proj-parity',
+          name: 'Parity PG',
+          providerId: POSTGRES_PROVIDER_ID,
+          environment: 'development',
+          role: 'primary',
+          isPrimary: true,
+          readOnly: false,
+          options: {},
+          hasSecretConfigured: false,
+          lastTestedAt: '2026-12-24T00:00:00.000Z',
+          health: {
+            status: 'healthy',
+            latencyMs: 1,
+            checkedAt: '2026-12-24T00:00:00.000Z',
+          },
+          circuitState: 'closed',
+          createdAt: '2026-12-24T00:00:00.000Z',
+          updatedAt: '2026-12-24T00:00:00.000Z',
+        },
+      ],
+      manifests: new Map([[POSTGRES_PROVIDER_ID, getProviderManifestById(POSTGRES_PROVIDER_ID)!]]),
+      createRepository: async () => partialRepo,
+    });
+    const settingsMod = report.modules.find((m) => m.moduleId === 'cms:settings');
+    expect(settingsMod?.status).toBe('error');
+    expect(settingsMod?.dualReadVerified).toBe(false);
+    expect(report.overallStatus).toBe('partial');
   });
 });

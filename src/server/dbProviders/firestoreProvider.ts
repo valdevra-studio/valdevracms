@@ -422,8 +422,25 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
         nextPageToken?: string;
       };
       const docs = Array.isArray(data.documents) ? data.documents : [];
+      const expectedDocPrefix = `projects/${handle.gcpProjectId}/databases/${handle.databaseId}/documents/${collection}/`;
       const pendingUpdates: Array<{ name: string; missingFields: Record<string, unknown> }> = [];
       for (const doc of docs) {
+        const docName = typeof doc.name === 'string' ? doc.name : '';
+        if (
+          !docName.startsWith(expectedDocPrefix) ||
+          docName.length <= expectedDocPrefix.length ||
+          docName.includes('..') ||
+          docName.includes('?') ||
+          docName.includes('#') ||
+          docName.includes('\\') ||
+          /[\x00-\x1f\x7f]/.test(docName)
+        ) {
+          throw new ValdevraDatabaseError(
+            'DATA_VALIDATION_FAILURE',
+            `Firestore returned an unexpected document resource path for collection "${collection}".`,
+            { providerId: this.id }
+          );
+        }
         const existingFields = doc.fields && typeof doc.fields === 'object' ? doc.fields : {};
         const missingFields: Record<string, unknown> = {};
         for (const key of defaultKeys) {
@@ -432,7 +449,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
           }
         }
         if (Object.keys(missingFields).length > 0) {
-          pendingUpdates.push({ name: doc.name, missingFields });
+          pendingUpdates.push({ name: docName, missingFields });
         }
       }
 

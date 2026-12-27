@@ -332,6 +332,16 @@ interface ScopedPlatformState {
   extensions: ExtensionConfigDeclaration[];
 }
 
+function readProfileVariables(
+  scoped: ScopedPlatformState,
+  profileId: string
+): ConfigVariableRecord[] {
+  if (!profileId || FORBIDDEN_KEYS.has(profileId)) return [];
+  if (!Object.prototype.hasOwnProperty.call(scoped.variablesByProfile, profileId)) return [];
+  const raw = scoped.variablesByProfile[profileId];
+  return Array.isArray(raw) ? raw : [];
+}
+
 interface PersistedEnvConfigV2 {
   version: 2;
   /** Backwards-compatible built-in Studio non-secret overrides. */
@@ -529,12 +539,19 @@ function sanitizeLoadedScopedState(raw: unknown): ScopedPlatformState {
   const rawVars = obj.variablesByProfile;
   for (const profile of normalizedProfiles) {
     const arr =
-      rawVars && typeof rawVars === 'object' && Array.isArray(rawVars[profile.id])
+      rawVars &&
+      typeof rawVars === 'object' &&
+      !Array.isArray(rawVars) &&
+      Object.prototype.hasOwnProperty.call(rawVars, profile.id) &&
+      Array.isArray(rawVars[profile.id])
         ? rawVars[profile.id]
         : [];
     // Never load any plaintext sensitive value from disk
     variablesByProfile[profile.id] = arr
-      .filter((v): v is ConfigVariableRecord => Boolean(v && isValidConfigVarKey(String(v.key))))
+      .filter(
+        (v): v is ConfigVariableRecord =>
+          Boolean(v && typeof v === 'object' && !Array.isArray(v) && isValidConfigVarKey(String(v.key)))
+      )
       .map((v) => {
         const sensitive = Boolean(v.sensitive || isSensitiveConfigType(v.type) || isSensitiveKeyName(v.key));
         return {
@@ -581,7 +598,12 @@ function loadPersistedConfig(filePath: string): PersistedEnvConfigV2 {
     }
 
     const scopedProjects: Record<string, ScopedPlatformState> = {};
-    if (parsed.version === 2 && parsed.scopes?.projects && typeof parsed.scopes.projects === 'object') {
+    if (
+      parsed.version === 2 &&
+      parsed.scopes?.projects &&
+      typeof parsed.scopes.projects === 'object' &&
+      !Array.isArray(parsed.scopes.projects)
+    ) {
       for (const [projectId, scopedRaw] of Object.entries(parsed.scopes.projects)) {
         if (!SAFE_PROJECT_ID.test(projectId) || FORBIDDEN_KEYS.has(projectId)) continue;
         scopedProjects[projectId] = sanitizeLoadedScopedState(scopedRaw);
@@ -932,7 +954,7 @@ export function createRuntimeEnvConfigService(
   ): ConfigVariableRecord[] => {
     const coreInv = scope === 'studio' ? getStudioInventory() : getProjectInventory(projectId || '');
     const scoped = getScopedState(scope, projectId);
-    const customVars = scoped.variablesByProfile[profileId] ?? [];
+    const customVars = readProfileVariables(scoped, profileId);
     const now = state.updatedAt;
 
     const builtinRecords: ConfigVariableRecord[] = coreInv.map((item) => ({
@@ -1164,7 +1186,7 @@ export function createRuntimeEnvConfigService(
         error: `"${key}" is a built-in variable managed from the Core Settings section.`,
       };
     }
-    const list = scoped.variablesByProfile[profileId] ?? [];
+    const list = readProfileVariables(scoped, profileId);
     if (list.some((v) => v.key === key)) {
       return {
         ok: false,
@@ -1250,7 +1272,7 @@ export function createRuntimeEnvConfigService(
     if (!profile) {
       return { ok: false, status: 404, code: 'PROFILE_NOT_FOUND', error: 'Environment profile not found.' };
     }
-    const list = scoped.variablesByProfile[profileId] ?? [];
+    const list = readProfileVariables(scoped, profileId);
     const idx = list.findIndex((v) => v.id === varId);
     if (idx === -1) {
       return { ok: false, status: 404, code: 'VARIABLE_NOT_FOUND', error: 'Variable not found.' };
@@ -1365,7 +1387,7 @@ export function createRuntimeEnvConfigService(
     if (!profile) {
       return { ok: false, status: 404, code: 'PROFILE_NOT_FOUND', error: 'Environment profile not found.' };
     }
-    const list = scoped.variablesByProfile[profileId] ?? [];
+    const list = readProfileVariables(scoped, profileId);
     const target = list.find((v) => v.id === varId);
     if (!target) {
       return { ok: false, status: 404, code: 'VARIABLE_NOT_FOUND', error: 'Variable not found.' };
@@ -1414,7 +1436,7 @@ export function createRuntimeEnvConfigService(
     if (!profile) {
       return { ok: false, status: 404, code: 'PROFILE_NOT_FOUND', error: 'Environment profile not found.' };
     }
-    const list = scoped.variablesByProfile[profileId] ?? [];
+    const list = readProfileVariables(scoped, profileId);
     const src = list.find((v) => v.id === varId);
     if (!src) {
       return { ok: false, status: 404, code: 'VARIABLE_NOT_FOUND', error: 'Variable not found.' };
@@ -1471,7 +1493,7 @@ export function createRuntimeEnvConfigService(
 
     scoped.profiles.push(record);
     const sourceVars = body.duplicateFromId
-      ? (scoped.variablesByProfile[body.duplicateFromId] ?? [])
+      ? readProfileVariables(scoped, body.duplicateFromId)
       : [];
     // Never copy secrets; only clone non-secret variables
     scoped.variablesByProfile[id] = sourceVars
@@ -1618,8 +1640,8 @@ export function createRuntimeEnvConfigService(
     const prodCheck = checkProductionGuard(dstProfile, body.confirmProduction);
     if (!prodCheck.ok) return prodCheck;
 
-    const srcVars = scoped.variablesByProfile[srcId] ?? [];
-    const dstVars = [...(scoped.variablesByProfile[dstId] ?? [])];
+    const srcVars = readProfileVariables(scoped, srcId);
+    const dstVars = [...readProfileVariables(scoped, dstId)];
     const skippedKeys: string[] = [];
     let copiedCount = 0;
     const now = new Date().toISOString();
@@ -1700,7 +1722,7 @@ export function createRuntimeEnvConfigService(
     if (!prodCheck.ok) return prodCheck;
 
     const snap = entry.rollbackSnapshot;
-    const list = [...(scoped.variablesByProfile[entry.profileId] ?? [])];
+    const list = [...readProfileVariables(scoped, entry.profileId)];
     const idx = list.findIndex((v) => v.key === snap.key);
     const now = new Date().toISOString();
 
@@ -1773,7 +1795,7 @@ export function createRuntimeEnvConfigService(
     const prodCheck = checkProductionGuard(profile, confirmProduction);
     if (!prodCheck.ok) return prodCheck;
 
-    const existing = scoped.variablesByProfile[profileId] ?? [];
+    const existing = readProfileVariables(scoped, profileId);
     const preview = previewConfigImportPayload(payload, existing, scope);
     if (!preview.valid) {
       return {
@@ -2231,7 +2253,7 @@ export function createRuntimeEnvConfigService(
         const body = (req.body ?? {}) as { payload?: unknown; profileId?: string };
         const scoped = getScopedState(scope, auth.projectId);
         const profileId = body.profileId?.trim() || scoped.activeProfileId;
-        const existing = scoped.variablesByProfile[profileId] ?? [];
+        const existing = readProfileVariables(scoped, profileId);
         const preview = previewConfigImportPayload(body.payload, existing, scope);
         sendNoStore(res, preview);
       });

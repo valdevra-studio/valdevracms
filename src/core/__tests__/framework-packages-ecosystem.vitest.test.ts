@@ -745,6 +745,36 @@ describe('Framework Packages Catalog & Closed Ecosystem Suite', () => {
       const depJson = await deprecateRes.json();
       expect(depJson.version.deprecated).toBe('Use 2.0.0 once available');
 
+      const protoPkgDepRes = await fetch(
+        `${baseUrl}/api/studio/packages/account/toString/1.0.0/deprecate`,
+        {
+          method: 'POST',
+          headers: adminHeaders,
+          body: JSON.stringify({ message: 'Should fail' }),
+        }
+      );
+      expect(protoPkgDepRes.status).toBe(404);
+
+      const protoVerDepRes = await fetch(
+        `${baseUrl}/api/studio/packages/account/${encodeURIComponent('@valdevra/cli-smoke')}/toString/deprecate`,
+        {
+          method: 'POST',
+          headers: adminHeaders,
+          body: JSON.stringify({ message: 'Should fail' }),
+        }
+      );
+      expect(protoVerDepRes.status).toBe(404);
+
+      const protoDistTagRes = await fetch(
+        `${registryUrl}/-/package/${encodeURIComponent('@valdevra/cli-smoke')}/dist-tags/next`,
+        {
+          method: 'PUT',
+          headers: adminHeaders,
+          body: JSON.stringify('constructor'),
+        }
+      );
+      expect(protoDistTagRes.status).toBe(404);
+
       const depViewOut = (
         await execFileAsync('npm', ['view', '@valdevra/cli-smoke@1.0.0', 'deprecated', '--registry', registryUrl], {
           cwd: consumerDir,
@@ -1466,6 +1496,64 @@ describe('Framework Packages Catalog & Closed Ecosystem Suite', () => {
       const projBState = await projBStateRes.json();
       expect(projBState.repositories).toHaveLength(0);
       expect(projBState.packages).toHaveLength(0);
+
+      // 6. Private package with a matching catalog canonical name cannot be installed via install-from-catalog by another user
+      const privUpload = await fetch(`${baseUrl}/api/studio/packages/account/upload`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          origin: 'framework',
+          visibility: 'private',
+          manifest: { name: '@valdevra/api-rate-limiting', version: '0.1.0' },
+          entryCode: 'export const secret = true;\n',
+        }),
+      });
+      expect(privUpload.status).toBe(201);
+
+      const memberAcctRes = await fetch(`${baseUrl}/api/studio/auth/accounts`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          userId: 'member-pkg-mgr',
+          email: 'pkgmgr@valdevra.local',
+          displayName: 'Pkg Manager',
+          password: 'pkg-manager-password-123!',
+        }),
+      });
+      expect(memberAcctRes.status).toBe(201);
+
+      const assignRes = await fetch(`${baseUrl}/api/studio/projects/${projB}/members`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ userId: 'member-pkg-mgr', roleId: 'admin' }),
+      });
+      expect(assignRes.status).toBe(200);
+
+      const memberLoginRes = await fetch(`${baseUrl}/api/studio/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'pkgmgr@valdevra.local', password: 'pkg-manager-password-123!' }),
+      });
+      expect(memberLoginRes.status).toBe(200);
+      const memberToken = (await memberLoginRes.json()).token as string;
+      const memberHeaders = {
+        Authorization: `Bearer ${memberToken}`,
+        'Content-Type': 'application/json',
+      };
+
+      const deniedInstallRes = await fetch(`${baseUrl}/api/studio/projects/${projB}/packages/install-from-catalog`, {
+        method: 'POST',
+        headers: memberHeaders,
+        body: JSON.stringify({ name: '@valdevra/api-rate-limiting' }),
+      });
+      expect(deniedInstallRes.status).toBe(403);
+      expect((await deniedInstallRes.json()).code).toBe('FORBIDDEN');
+
+      // Project B must NOT have had an @valdevra repository auto-bound on the denied request
+      const projBAfterRes = await fetch(`${baseUrl}/api/studio/projects/${projB}/packages`, { headers: memberHeaders });
+      expect(projBAfterRes.status).toBe(200);
+      const projBAfter = await projBAfterRes.json();
+      expect(projBAfter.repositories).toHaveLength(0);
     } finally {
       await stopServer(server);
     }

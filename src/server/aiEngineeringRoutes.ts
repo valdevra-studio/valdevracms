@@ -197,7 +197,13 @@ export function mountAiEngineeringRoutes(
     if (!ctx) return;
     const body = req.body as { files?: ProjectWorkspaceState['files'] } | undefined;
     const ws = readJsonSafe<ProjectWorkspaceState>(ctx.filePath);
-    const files = Array.isArray(body?.files) ? body.files : (ws?.files ?? []);
+    const rawFiles = Array.isArray(body?.files) ? body.files : (Array.isArray(ws?.files) ? ws.files : []);
+    const files = rawFiles
+      .filter(
+        (f): f is ProjectWorkspaceState['files'][number] =>
+          Boolean(f && typeof f === 'object' && typeof f.path === 'string' && typeof f.content === 'string')
+      )
+      .slice(0, 200);
     const findings = scanProjectSecurity(files);
     res.status(200).json({
       ok: true,
@@ -250,10 +256,12 @@ export function mountAiEngineeringRoutes(
       });
       return;
     }
+    const fileCount = Array.isArray(ws.files) ? ws.files.length : 0;
+    const commitCount = Array.isArray(ws.commits) ? ws.commits.length : 0;
     res.status(200).json({
       ok: true,
       command: cmd,
-      output: `project=${ctx.projectId} branch=${ws.activeBranch} files=${ws.files.length} commits=${ws.commits.length}`,
+      output: `project=${ctx.projectId} branch=${ws.activeBranch} files=${fileCount} commits=${commitCount}`,
     });
   });
 

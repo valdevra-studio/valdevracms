@@ -4,7 +4,7 @@ ValdevraCMS manages `@valdevra-cms/*` releases with strict SemVer discipline, re
 
 ## Versioning Policy
 
-- **Current Baseline:** `1.0.0` across all 19 `@valdevra-cms/*` packages; `@valdevra/{types,core,react,server,cli}` at `1.1.0`.
+- **Current Baseline:** `1.0.0` across all 20 `@valdevra-cms/*` packages; `@valdevra/{types,core,react,server,cli}` at `1.1.0`.
 - **SemVer Rules:**
   - **PATCH (`1.0.x`):** Bug fixes, security hardening, internal optimizations preserving public exports and schema compatibility.
   - **MINOR (`1.x.0`):** Backward-compatible new CMS APIs, helper utilities, or additive optional schema fields.
@@ -19,7 +19,7 @@ Run every verification gate before tagging or publishing:
 # 1. Verify topological DAG & zero circular dependencies
 npm run deps:check
 
-# 2. Build @valdevra/* framework facades + all 19 @valdevra-cms/* packages
+# 2. Build @valdevra/* framework facades + all 20 @valdevra-cms/* packages
 npm run build:packages
 
 # 3. Execute independent node:test/tsx suites inside each package

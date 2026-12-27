@@ -160,7 +160,7 @@ export function sanitizeHtml(rawHtml: string): string {
         const lowerSet = new Set(existingTokens.map((t) => t.toLowerCase()));
         if (!lowerSet.has('noopener')) existingTokens.push('noopener');
         if (!lowerSet.has('noreferrer')) existingTokens.push('noreferrer');
-        const nextAttrs = attrs.replace(relMatch[0], `rel="${existingTokens.join(' ')}"`);
+        const nextAttrs = attrs.replace(relMatch[0], () => `rel="${existingTokens.join(' ')}"`);
         return `<a${nextAttrs}>`;
       }
       return `<a${attrs} rel="noopener noreferrer">`;

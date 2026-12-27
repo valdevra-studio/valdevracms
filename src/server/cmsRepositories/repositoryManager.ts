@@ -265,7 +265,10 @@ export async function runProjectCmsSync(params: {
           await repo.saveSettings(src);
         }
         const after = await repo.getSettings();
-        const verified = !src || Boolean(after && after.activeThemeId === src.activeThemeId);
+        const afterSig = after
+          ? `${after.activeThemeId}|${after.siteTitle}|${after.tagline}|${after.enabledPlugins.join(',')}`
+          : '';
+        const verified = !src || Boolean(after && afterSig === srcSig);
         summaries.push({
           moduleId,
           providerId: resolvedConn.providerId,

@@ -756,7 +756,7 @@ export function ExtensionsHealthView({ initialTab = 'plugins' }: ExtensionsHealt
       {activeTab === 'health' ? (
         <div className="space-y-6">
           <div className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-2.5">
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 space-y-2.5">
               <h2 className="text-sm font-semibold text-slate-900">
                 Service Registry ({registeredServices.length})
               </h2>
@@ -765,36 +765,40 @@ export function ExtensionsHealthView({ initialTab = 'plugins' }: ExtensionsHealt
               ) : (
                 <ul className="space-y-1.5 text-xs">
                   {registeredServices.map((svc) => (
-                    <li key={svc.key} className="flex items-center justify-between font-mono">
-                      <span className="text-slate-900">{svc.key}</span>
-                      <span className="text-slate-500">{svc.pluginId}</span>
+                    <li key={svc.key} className="flex items-center justify-between gap-3 font-mono">
+                      <span className="min-w-0 shrink-0 truncate text-slate-900" title={svc.key}>
+                        {svc.key}
+                      </span>
+                      <span className="min-w-0 truncate text-right text-slate-500" title={svc.pluginId}>
+                        {svc.pluginId}
+                      </span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-2.5">
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 space-y-2.5">
               <h2 className="text-sm font-semibold text-slate-900">
                 Active Hook Channels ({hookSummary.actions.length + hookSummary.filters.length})
               </h2>
               <div className="space-y-1 text-xs font-mono">
                 {hookSummary.actions.map((a) => (
-                  <div key={`a:${a.name}`} className="flex items-center justify-between text-slate-700">
-                    <span>action:{a.name}</span>
-                    <span className="tabular-nums text-slate-500">{a.count}</span>
+                  <div key={`a:${a.name}`} className="flex items-center justify-between gap-3 text-slate-700">
+                    <span className="min-w-0 truncate" title={`action:${a.name}`}>action:{a.name}</span>
+                    <span className="shrink-0 tabular-nums text-slate-500">{a.count}</span>
                   </div>
                 ))}
                 {hookSummary.filters.map((f) => (
-                  <div key={`f:${f.name}`} className="flex items-center justify-between text-slate-700">
-                    <span>filter:{f.name}</span>
-                    <span className="tabular-nums text-slate-500">{f.count}</span>
+                  <div key={`f:${f.name}`} className="flex items-center justify-between gap-3 text-slate-700">
+                    <span className="min-w-0 truncate" title={`filter:${f.name}`}>filter:{f.name}</span>
+                    <span className="shrink-0 tabular-nums text-slate-500">{f.count}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-2.5">
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 space-y-2.5">
               <h2 className="text-sm font-semibold text-slate-900">
                 Plugin Storage Buckets ({storageSummary.length})
               </h2>
@@ -803,9 +807,9 @@ export function ExtensionsHealthView({ initialTab = 'plugins' }: ExtensionsHealt
               ) : (
                 <ul className="space-y-1.5 text-xs font-mono">
                   {storageSummary.map((bucket) => (
-                    <li key={bucket.pluginId} className="flex items-center justify-between text-slate-700">
-                      <span className="truncate">{bucket.pluginId}</span>
-                      <span className="text-slate-500 shrink-0">
+                    <li key={bucket.pluginId} className="flex items-center justify-between gap-3 text-slate-700">
+                      <span className="min-w-0 truncate" title={bucket.pluginId}>{bucket.pluginId}</span>
+                      <span className="shrink-0 text-slate-500">
                         v{bucket.schemaVersion} · {bucket.keys.length} key(s)
                       </span>
                     </li>

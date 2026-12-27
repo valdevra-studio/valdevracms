@@ -746,8 +746,10 @@ export class ValdevraComputeEngine {
     checksum: number;
     memoryUsedBytes: number;
   }> {
-    const size = Math.max(16, Math.min(256, Math.floor(options?.matrixSize ?? 64)));
-    const iterations = Math.max(1, Math.min(50, Math.floor(options?.iterations ?? 8)));
+    const rawSize = typeof options?.matrixSize === 'number' && Number.isFinite(options.matrixSize) ? options.matrixSize : 64;
+    const rawIterations = typeof options?.iterations === 'number' && Number.isFinite(options.iterations) ? options.iterations : 8;
+    const size = Math.max(16, Math.min(256, Math.floor(rawSize)));
+    const iterations = Math.max(1, Math.min(50, Math.floor(rawIterations)));
     const memBytes = size * size * 8 * 3;
 
     const task = await this.submit({

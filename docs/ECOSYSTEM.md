@@ -3,10 +3,10 @@
 ValdevraCMS is architected as a modular **npm workspaces monorepo** extracting every reusable CMS subsystem into independent, framework-native `@valdevra-cms/*` packages designed exclusively around **[Valdevra.js](https://github.com/valdevra-studio/valdevra.js) (`v1.1.0`)**.
 
 - **Web Application Framework:** Valdevra.js (`@valdevra/types`, `@valdevra/core`, `@valdevra/react`, `@valdevra/server`, `@valdevra/cli`) — zero Next.js, zero NestJS.
-- **Publishable CMS Scope:** `@valdevra-cms/*` (`19` independent ESM + TypeScript declaration packages under `packages/cms/*`).
+- **Publishable CMS Scope:** `@valdevra-cms/*` (`20` independent ESM + TypeScript declaration packages under `packages/cms/*`).
 - **Workspace Protocol Rule:** All packages use standard SemVer ranges (`^1.0.0` / `^1.1.0`) rather than `workspace:*` so every tarball installs cleanly from npm or standalone packs.
 
-## Package Catalog (19 Packages)
+## Package Catalog (20 Packages)
 
 ### Foundation Layer
 
@@ -25,6 +25,7 @@ ValdevraCMS is architected as a modular **npm workspaces monorepo** extracting e
 |---|---|---|
 | `@valdevra-cms/storage` | Portable `IValdevraDataAdapter` implementations (`MemoryDataAdapter`, `IndexedDBAdapter`, `JsonFileDataAdapter`) with optimistic locking & revision support | `@valdevra-cms/shared`, `@valdevra-cms/validation` |
 | `@valdevra-cms/permissions` | Capability guardrails (`assertPermission`), least-privilege RBAC role/permission resolver, and default role presets | `@valdevra-cms/shared` |
+| `@valdevra-cms/projects` | Multi-project domain types, root-project routing, isolation policies, application blueprints (`ApplicationBlueprintRegistry`), and lifecycle protection | `@valdevra-cms/shared` |
 | `@valdevra-cms/users` | Headless user registry, role assignment, status management, and profile validation | `@valdevra-cms/shared`, `@valdevra-cms/permissions`, `@valdevra-cms/storage` |
 
 ### CMS Domain Layer
@@ -53,4 +54,4 @@ The root ValdevraCMS Studio application (`src/` + `server.ts`) consumes these pa
 
 - React 19 Admin Studio UI (`src/components/admin/*`) and Frontend Storefront (`src/components/frontend/*`)
 - Frozen `@cmsvaldevra/sdk` extension contract (`src/sdk/`) re-exporting pure domain modules from `@valdevra-cms/*` alongside React UI wrappers
-- 11 built-in compliant themes (`src/themes/*`), 31 built-in catalog plugins (`src/plugins/*`), and 16 Core SDK Pro modules (`src/core-plugins/*`)
+- 13 built-in compliant themes (`src/themes/*`), 48 built-in plugin folders (`src/plugins/*`), 16 Core SDK Pro modules (`src/core-plugins/*`), and 175 inert Packages Catalog entries

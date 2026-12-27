@@ -4802,10 +4802,14 @@ test('Audit regression: all 10 built-in themes and all 10 plugins wire settings,
   assert.equal(unknownAuthor.name, 'Editorial Team');
   assert.ok(!unknownAuthor.name.includes('user-custom'));
 
-  // 5. JSON-LD serializer escapes '<' to prevent closing script tags
-  const safeJson = serializeSafeJsonLd({ headline: 'Test </script><img src=x>' });
+  // 5. JSON-LD serializer escapes '<', '>', '&', and line separators for safe inline script embedding
+  const safeJson = serializeSafeJsonLd({ headline: 'Test </script><img src=x> & \u2028\u2029' });
   assert.ok(!safeJson.includes('</script>'));
-  assert.ok(safeJson.includes('\\u003c/script>'));
+  assert.ok(safeJson.includes('\\u003c/script\\u003e'));
+  assert.ok(safeJson.includes('\\u0026'));
+  assert.ok(!safeJson.includes('\u2028'));
+  assert.ok(!safeJson.includes('\u2029'));
+  assert.equal(serializeSafeJsonLd(undefined), 'null');
 
   // 6. All 11 built-in themes pass compliance and map 100% of customizer keys into vertical sections
   const { valdevraCineReviewTheme } = await import('../../themes/valdevra-cine-review');

@@ -1394,4 +1394,38 @@ describe('Complete Project Isolation — 3 Accounts, Normalized Default Projects
       await stopServer(srv);
     }
   });
+
+  it('rejects malformed, incomplete, and unsafe-key snapshots in kernel.restoreProjectBackup', async () => {
+    const adapter = new MemoryDataAdapter();
+    const kernel = new ValdevraKernel({ adapter, disableBroadcast: true });
+    await kernel.boot();
+
+    const rootProject = kernel.getProjects()[0];
+    const validBackup = await kernel.createProjectBackup(rootProject.id, 'Valid Baseline');
+    expect(validBackup).not.toBeNull();
+
+    const state = (kernel as unknown as {
+      state: { projectBackups?: Record<string, Array<Record<string, unknown>>> };
+    }).state;
+    const list = state.projectBackups?.[rootProject.id] ?? [];
+
+    list.push(
+      { ...validBackup!, id: 'pbk-bad-shape', snapshotJson: '{"activeThemeId":"x"}' },
+      { ...validBackup!, id: 'pbk-bad-array', snapshotJson: '[]' },
+      {
+        ...validBackup!,
+        id: 'pbk-bad-proto',
+        snapshotJson: validBackup!.snapshotJson.replace(
+          '"activeThemeId":',
+          '"__proto__":{"polluted":true},"activeThemeId":'
+        ),
+      }
+    );
+
+    expect(await kernel.restoreProjectBackup(rootProject.id, 'pbk-bad-shape')).toBe(false);
+    expect(await kernel.restoreProjectBackup(rootProject.id, 'pbk-bad-array')).toBe(false);
+    expect(await kernel.restoreProjectBackup(rootProject.id, 'pbk-bad-proto')).toBe(false);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(await kernel.restoreProjectBackup(rootProject.id, validBackup!.id)).toBe(true);
+  });
 });

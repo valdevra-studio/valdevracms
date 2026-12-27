@@ -279,6 +279,28 @@ describe('Configuration Platform v2 API', () => {
       expect(labelDiff?.leftValue).toBe('Valdevra Dev');
       expect(labelDiff?.rightValue).toBe('Valdevra Prod');
 
+      // Prototype property names as profile IDs never crash compare or duplication
+      const protoCmpRes = await fetch(
+        `${running.baseUrl}/api/studio/settings/config/profiles/compare?left=__proto__&right=constructor`,
+        { headers: adminHeaders }
+      );
+      expect(protoCmpRes.status).toBe(200);
+      const protoDupRes = await fetch(`${running.baseUrl}/api/studio/settings/config/profiles`, {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ name: 'Safe Proto Check', duplicateFromId: 'toString' }),
+      });
+      expect(protoDupRes.status).toBe(201);
+      const protoDupId = ((await protoDupRes.json()) as { data: { id: string } }).data.id;
+      expect(
+        (
+          await fetch(`${running.baseUrl}/api/studio/settings/config/profiles/${protoDupId}`, {
+            method: 'DELETE',
+            headers: adminHeaders,
+          })
+        ).status
+      ).toBe(200);
+
       // Create custom profile duplicating non-secrets, rename, then delete
       const profCreate = await fetch(`${running.baseUrl}/api/studio/settings/config/profiles`, {
         method: 'POST',

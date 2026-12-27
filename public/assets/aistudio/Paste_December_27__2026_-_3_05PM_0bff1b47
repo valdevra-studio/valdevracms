@@ -1,0 +1,1329 @@
+VALDEVRA STUDIO PRO
+ULTIMATE MASTER ENGINEERING PROMPT
+ENTERPRISE WEB APPLICATION ECOSYSTEM
+COMPLETE ARCHITECTURE · REPOSITORY AUDIT · MODULAR ENGINEERING · PROJECT ISOLATION · AI DEVELOPMENT · SECURITY · PRODUCTION READINESS
+Organization: Valdevra
+ Platform: Valdevra Studio Pro
+ Framework: Valdevra.js
+ CMS and Application Platform: ValdevraCMS
+Primary repositories:
+https://github.com/valdevra-studio/valdevracms
+https://github.com/valdevra-studio/valdevra.js
+Engineering approach: Audit → Architect → Consolidate → Implement → Integrate → Test → Secure → Deploy.
+Target: Enterprise-grade, production-ready, modular full-stack Web Application Ecosystem.
+
+PART I — MASTER MISSION
+1. Vision
+Transform and complete Valdevra Studio into a professional Enterprise Web Application Ecosystem capable of designing, building, extending, managing, testing, deploying, and maintaining complete web applications.
+Valdevra Studio must become the central development and orchestration platform for an ecosystem of independently reusable components.
+The ecosystem must make it possible to build different applications using existing capabilities rather than repeatedly rebuilding the same infrastructure.
+Examples include:
+Enterprise business applications.
+SaaS platforms.
+Social networks and communities.
+E-commerce platforms.
+CRM systems.
+Learning management systems.
+Booking and reservation applications.
+Project management platforms.
+AI-powered applications.
+Business portals.
+Custom enterprise applications.
+The objective is not simply to develop a CMS or a collection of plugins.
+The objective is to create an integrated engineering ecosystem where every component has a clear responsibility, stable contracts, independent lifecycle, predictable dependencies, secure boundaries, and a consistent management experience.
+2. Non-negotiable engineering principles
+Audit before implementation.
+Reuse existing functionality before creating anything new.
+Maintain one authoritative implementation of each capability.
+Avoid duplicate runtimes, registries, SDKs, package managers, plugin engines, theme engines, and AI engines.
+Keep Core minimal and stable.
+Make capabilities modular and independently maintainable.
+Maintain strict project and organization isolation.
+Preserve backward compatibility whenever practical.
+Define explicit public contracts.
+Enforce dependency direction and prevent circular dependencies.
+Make security, privacy, and recovery foundational.
+Test every architectural boundary.
+Never claim production readiness without evidence.
+Never sacrifice architectural integrity for superficial feature completeness.
+Prefer incremental migrations over unnecessary rewrites.
+The implementation must be based on the actual source code, not assumptions from README files, previous prompts, screenshots, or documentation alone.
+
+PART II — REPOSITORY GOVERNANCE
+3. Mandatory repository audit
+Before modifying either repository, inspect the complete available source architecture.
+Repository A: ValdevraCMS
+https://github.com/valdevra-studio/valdevracms
+Inspect:
+Monorepo structure.
+Workspace configuration.
+Package manifests.
+Internal packages.
+Core modules.
+Core Pro modules.
+Standard plugins.
+Master plugins.
+Themes.
+Theme dashboards.
+Plugin dashboards.
+Administrative interfaces.
+Public SDKs.
+Extension lifecycle.
+Registries and catalogs.
+Database and storage services.
+Authentication and authorization.
+API infrastructure.
+Application runtime.
+Valdevra.js integration.
+Existing AI infrastructure.
+Build, testing, and release pipelines.
+Repository B: Valdevra.js
+https://github.com/valdevra-studio/valdevra.js
+Inspect:
+Framework architecture.
+Kernel and runtime.
+Internal workspace packages.
+Public APIs.
+Rendering engine.
+UI component system.
+Routing.
+Middleware.
+Server infrastructure.
+Data access.
+Authentication.
+Security.
+Forms and validation.
+Internationalization.
+Caching.
+Events.
+Workflows.
+AI infrastructure.
+CLI.
+Testing infrastructure.
+Dependency graph.
+Build and deployment systems.
+Audit requirements
+Produce an authoritative inventory containing:
+Field
+Requirement
+Component ID
+Stable identity
+Name
+Existing component name
+Repository
+Source repository
+Location
+Actual source path
+Component type
+Core, package, plugin, theme, etc.
+Responsibility
+What it actually does
+Dependencies
+Direct and transitive
+Public interfaces
+Supported contracts
+Project scope
+Global, organization, or project
+Maturity
+Experimental to production
+Test coverage
+Verified evidence
+Security
+Findings and risks
+Recommendation
+Keep, consolidate, migrate, improve, or deprecate
+
+Identify:
+Duplicate functionality.
+Competing implementations.
+Unnecessary dependencies.
+Circular dependencies.
+Incorrect architectural placement.
+Missing interfaces.
+Unused modules.
+Incomplete implementations.
+Broken integrations.
+Security weaknesses.
+Inconsistent naming.
+Incompatible versions.
+Missing tests.
+Documentation that does not match implementation.
+Do not classify a component based on its directory name alone.
+Inspect its implementation, imports, dependencies, responsibility, and lifecycle.
+4. Repository integration governance
+Treat Valdevra Studio, ValdevraCMS, and Valdevra.js as coordinated but distinct architectural responsibilities.
+Valdevra.js
+The framework and runtime foundation.
+ValdevraCMS
+CMS domain functionality, content management, administration capabilities, and application-level services.
+Valdevra Studio
+The control plane for ecosystem development, component management, project orchestration, AI-assisted engineering, application composition, and deployment governance.
+Avoid transferring responsibilities between repositories without a documented architectural reason.
+Do not duplicate a framework capability inside the CMS or a CMS capability inside Studio.
+All integrations must use explicit public APIs and supported SDK contracts.
+Version compatibility
+Audit actual:
+package.json files.
+Workspace manifests.
+Lockfiles.
+Release tags.
+Published package versions.
+Peer dependencies.
+Build artifacts.
+Type definitions.
+Integration tests.
+Reconcile any difference between documented and actual versions before upgrading or declaring compatibility.
+Do not assume that two repository versions are compatible merely because their README files describe similar functionality.
+
+PART III — TARGET ECOSYSTEM ARCHITECTURE
+5. The authoritative component model
+Organize the ecosystem into the following component types:
+Core.
+Packages.
+Master Plugins.
+Standard Plugins.
+Themes.
+Blueprints.
+Adapters.
+Applications.
+Registry and Catalog.
+These types must have different responsibilities but share standardized identity, manifests, dependency resolution, permissions, lifecycle management, compatibility validation, and observability.
+Do not force every existing module into a plugin.
+Do not convert themes into backend plugins.
+Do not turn every package into an independently published package.
+Classification must follow architectural responsibility.
+6. Core — foundational system
+Core provides the minimum services required to initialize, govern, secure, and operate the ecosystem.
+Core responsibilities:
+Bootstrap and runtime initialization.
+System configuration.
+Module loading contracts.
+Dependency resolution interfaces.
+Extension lifecycle contracts.
+Organization and project boundaries.
+Authentication foundations.
+Authorization and capability enforcement.
+Event contracts.
+Error handling.
+Logging foundations.
+Security policies.
+Secret access interfaces.
+Database and storage abstractions.
+Migration coordination.
+Recovery mechanisms.
+Health and observability interfaces.
+System administration shell.
+Registry integration interfaces.
+Integrity validation.
+Core must not become a repository for every available feature.
+For every existing Core and Core Pro module, determine whether it is:
+Essential foundation.
+Reusable technical package.
+Independent capability engine.
+Optional functional extension.
+Presentation component.
+Application-specific functionality.
+Keep it in Core only when justified.
+Do not automatically convert Core Pro modules into plugins.
+7. Packages — reusable technical building blocks
+Packages provide reusable implementation capabilities consumed by the rest of the ecosystem.
+Potential package domains:
+Runtime utilities.
+Type definitions.
+UI primitives.
+Rendering utilities.
+Validation and schemas.
+Data access.
+Database adapters and abstractions.
+Authentication utilities.
+API clients.
+Event infrastructure.
+Caching.
+Storage.
+Media processing.
+Search infrastructure.
+AI protocols.
+Security utilities.
+Localization.
+Observability.
+Testing.
+Developer tooling.
+Requirements:
+Clear public exports.
+Defined dependencies.
+No circular dependencies.
+Independent tests.
+Explicit compatibility.
+Documented APIs.
+Controlled release process.
+No hidden application-specific dependencies.
+No duplicated implementations.
+Keep internal packages internal unless independent distribution has a clear technical and maintenance benefit.
+Use the existing Valdevra package architecture wherever possible.
+8. Master Plugins — independent capability engines
+Master Plugins provide substantial reusable capabilities.
+Audit and organize the existing master plugin architecture around capability domains such as:
+AI and LLM engine.
+AI agent orchestration.
+AI memory and knowledge.
+AI evaluation and protocols.
+Repository intelligence.
+Application generation.
+Authentication and identity.
+Database management.
+Media management.
+Search.
+Notifications.
+Communications.
+Workflow automation.
+Analytics.
+Payments and billing.
+Developer workspace.
+Infrastructure management.
+Security and compliance.
+Collaboration.
+Project management.
+A master plugin may contain its own internal packages, services, APIs, tools, and UI interfaces.
+However, it must use the shared ecosystem contracts.
+Every master plugin must support:
+Independent identity.
+Manifest.
+Versioning.
+Dependencies.
+Public API.
+Permissions.
+Configuration schema.
+Lifecycle.
+Health checks.
+Events.
+Data ownership.
+Upgrade and migration.
+Failure handling.
+Rollback.
+Testing.
+Documentation.
+A master plugin must be reusable across different projects without depending on another project's private implementation.
+9. Standard Plugins — project-level functionality
+Standard plugins provide focused functionality installed into individual projects.
+Examples:
+Forms.
+SEO.
+Contact management.
+Comments.
+Newsletter functionality.
+Social features.
+E-commerce features.
+CRM extensions.
+Booking functionality.
+Payment gateways.
+Reporting widgets.
+Third-party integrations.
+Standard plugins should consume master plugin capabilities and packages.
+They must not reimplement an existing engine.
+Support installation, configuration, activation, deactivation, upgrades, rollback, migration, uninstall, permission validation, and health monitoring.
+Every standard plugin must declare its project scope and data requirements.
+10. Themes — presentation architecture
+Themes remain a separate component type.
+Themes are responsible for the visual and presentational experience.
+Responsibilities:
+Design tokens.
+Typography.
+Color systems.
+Responsive layouts.
+Navigation.
+Page templates.
+UI composition.
+Component styling.
+Headers and footers.
+Theme slots.
+Assets.
+Customization.
+Accessibility.
+Theme configuration.
+Preview and publishing.
+Themes must use Valdevra.js rendering and supported CMS theme contracts.
+Themes must not gain unrestricted access to backend services, project secrets, or other projects' data.
+Preserve the existing theme engine and its capabilities.
+Integrate theme management into the unified Extensions Manager without forcing themes into plugin lifecycle semantics.
+Support independent installation, activation, configuration, preview, versioning, upgrade, rollback, and removal.
+11. Blueprints — reusable application architectures
+Blueprints define complete application compositions using existing ecosystem components.
+Examples:
+Enterprise SaaS.
+Social Community.
+E-commerce.
+CRM.
+LMS.
+Booking.
+Project Management.
+AI Application.
+Business Portal.
+Custom Enterprise Application.
+A blueprint must reference existing packages, plugins, themes, adapters, and application configuration.
+It must not duplicate the source code of existing engines.
+Each blueprint defines:
+Identity.
+Application type.
+Required components.
+Optional components.
+Dependency graph.
+Theme.
+Routes.
+Navigation.
+Data models.
+Permissions.
+Configuration.
+Environment requirements.
+Build profile.
+Deployment profile.
+Migration strategy.
+12. Adapters — external integration layer
+Adapters connect Valdevra to external systems.
+Examples:
+Database providers.
+Cloud services.
+Email providers.
+Payment providers.
+AI model providers.
+Authentication providers.
+Object storage.
+Search services.
+Analytics.
+Deployment infrastructure.
+Use standardized adapter contracts, capability declarations, permissions, configuration, health checks, and compatibility requirements.
+External integrations must never bypass project isolation or security policies.
+
+PART IV — UNIFIED EXTENSION AND PACKAGE MANAGEMENT
+13. Unified Extensions Manager
+Create one central management experience for all ecosystem components.
+It must integrate existing plugin and theme dashboards.
+Supported component categories:
+Packages.
+Master Plugins.
+Standard Plugins.
+Themes.
+Blueprints.
+Adapters.
+Required capabilities:
+Discovery.
+Search.
+Categories.
+Component details.
+Documentation.
+Version information.
+Dependencies.
+Compatibility.
+Permissions.
+Installation.
+Activation.
+Deactivation.
+Configuration.
+Upgrade.
+Rollback.
+Uninstall.
+Integrity verification.
+Health monitoring.
+Audit history.
+Do not delete specialized dashboards.
+Reuse their existing services and screens where possible, integrating them into a common navigation and management architecture.
+The user must experience one coherent ecosystem, not several disconnected management systems.
+14. Registry and Catalog
+Establish one authoritative catalog and registry architecture for Valdevra-owned components.
+All official Valdevra packages, plugins, themes, blueprints, and adapters must have clear ownership and provenance under the Valdevra organization.
+Use a closed, governed first-party ecosystem while supporting explicitly approved third-party dependencies and integrations.
+Requirements:
+Component discovery.
+Organization ownership.
+Namespace enforcement.
+Package identity.
+Versioning.
+Dependency metadata.
+Compatibility.
+Integrity verification.
+Signing and provenance where supported.
+Release channels.
+Publication.
+Installation.
+Updates.
+Rollback.
+Deprecation.
+Security status.
+Audit records.
+The catalog must distinguish first-party Valdevra components from approved external dependencies.
+Do not create a second registry if the existing registry already supports these requirements.
+15. Package installation and distribution
+Support a straightforward installation experience comparable to plugin installation.
+For example, a project should be able to select a package from the catalog, inspect its dependencies, validate compatibility, install it, and use it through documented public interfaces.
+Package installation must:
+Validate identity and source.
+Verify integrity.
+Resolve dependencies.
+Check version constraints.
+Check permissions.
+Produce an installation plan.
+Display conflicts.
+Apply changes transactionally where possible.
+Record the operation.
+Verify the resulting installation.
+Never silently replace an incompatible component.
+
+PART V — PROJECT COMPOSITION AND ISOLATION
+16. Project composition engine
+Every project must have its own explicit component composition.
+The composition determines which packages, master plugins, standard plugins, themes, blueprints, and adapters are available and active.
+Support multi-select configuration with dependency-aware resolution.
+The interface must distinguish:
+Available.
+Selected.
+Required.
+Installed.
+Enabled.
+Disabled.
+Incompatible.
+Missing dependency.
+Conflict.
+Pending update.
+Failed.
+When a user selects a component:
+Resolve required dependencies.
+Detect optional dependencies.
+Detect conflicts.
+Validate versions.
+Validate project compatibility.
+Calculate the impact.
+Present an installation plan.
+Require authorization before applying changes.
+Never enable optional functionality silently.
+17. Strict project isolation
+This is one of the most important requirements of the entire ecosystem.
+Every project must be independent.
+Project isolation must cover:
+Component composition.
+Plugin activation.
+Theme selection.
+Configuration.
+Secrets.
+Environment variables.
+Permissions.
+Database access.
+Storage.
+Cache.
+Sessions.
+Authentication context.
+Runtime context.
+Deployment.
+Logs.
+Audit records.
+Background jobs.
+Events.
+AI context and knowledge.
+Search indexes.
+Temporary files.
+Use explicit organization and project identifiers.
+Enforce access boundaries at service, API, database, storage, cache, job, and runtime levels.
+Never rely only on frontend filtering.
+Default project isolation
+The default project must follow exactly the same architecture and security boundaries as every other project.
+It must never inherit:
+Another account's theme.
+Another account's plugins.
+Another account's settings.
+Another project's configuration.
+Another project's secrets.
+Another project's runtime context.
+Another project's data.
+No implicit global fallback may expose another project's configuration.
+If a setting is missing, use a documented safe system default, not another project's setting.
+Isolation testing
+Create automated tests for:
+Cross-project reads.
+Cross-project writes.
+Cross-project plugin activation.
+Cross-project theme leakage.
+Cross-project cache leakage.
+Cross-project session leakage.
+Cross-project secret access.
+Cross-project AI context leakage.
+Background job isolation.
+Default-project isolation.
+Organization-level access boundaries.
+Test both successful authorized access and denied unauthorized access.
+
+PART VI — ORGANIZATION, IDENTITY AND ENTERPRISE ACCESS
+18. Organization management
+Support:
+Organizations.
+Organization owners.
+Administrators.
+Members.
+Teams.
+Projects.
+Service accounts.
+Invitations.
+Membership lifecycle.
+Organization settings.
+Billing ownership.
+Audit history.
+Resource governance.
+The organization boundary must be enforced independently of project-level permissions.
+19. Identity and access management
+Provide an integrated identity architecture supporting:
+Authentication.
+Authorization.
+RBAC.
+Fine-grained permissions.
+Capability-based access.
+OAuth.
+OIDC.
+SSO.
+MFA.
+Sessions.
+Token lifecycle.
+Service accounts.
+API credentials.
+Permission inheritance policies.
+Access revocation.
+Audit logging.
+Do not duplicate authentication implementations across Core, plugins, and applications.
+Reuse the existing identity infrastructure and standardize integrations.
+
+PART VII — FULL-STACK APPLICATION ENGINEERING
+20. Application development capabilities
+The ecosystem must support complete frontend and backend development.
+Frontend
+Component architecture.
+UI rendering.
+Layout systems.
+Design systems.
+Forms.
+Validation.
+Routing.
+Navigation.
+State management.
+Responsive design.
+Accessibility.
+Internationalization.
+SSR.
+SSG.
+ISR where supported.
+SEO.
+Performance optimization.
+Backend
+Routing.
+Middleware.
+REST.
+GraphQL.
+WebSockets.
+OpenAPI.
+Webhooks.
+Background jobs.
+Queues.
+Events.
+Business logic.
+Workflow orchestration.
+Notifications.
+Email.
+Payments.
+Analytics.
+Search.
+Authorization.
+Use Valdevra.js as the authoritative framework foundation.
+Do not create a parallel rendering engine, routing engine, or server runtime inside Studio or CMS.
+21. Data and persistence architecture
+Support the database and storage technologies justified by the actual architecture:
+PostgreSQL.
+MySQL.
+MongoDB.
+Firebase where supported.
+Redis.
+Object storage.
+File storage.
+Media storage.
+Requirements:
+Schema management.
+Migrations.
+Transactions.
+Connection pooling.
+Query safety.
+Data validation.
+Backup.
+Restore.
+Export.
+Import.
+Data retention.
+Data ownership.
+Tenant isolation.
+Disaster recovery.
+Do not implement every database integration independently if a shared adapter architecture already exists.
+22. Media and file management
+Provide:
+File management.
+Media libraries.
+Uploads.
+Image processing.
+Asset optimization.
+Storage adapters.
+Metadata.
+Access control.
+Versioning where required.
+CDN integration.
+Secure download.
+Cleanup.
+Retention policies.
+Media must be project-scoped unless explicitly shared through authorized organization-level functionality.
+
+PART VIII — VALDEVRA WEB AI
+23. Unified AI development architecture
+Build Valdevra Web AI as an integrated capability of the ecosystem.
+It must use existing Valdevra.js AI packages and existing CMS/Studio integrations.
+Do not create a competing AI runtime, agent engine, model registry, or memory engine if equivalent infrastructure already exists.
+Audit and reuse existing:
+AI Core.
+AI Models.
+AI Agents.
+AI Memory.
+AI Protocols.
+AI Evaluations.
+Tool registry.
+Workflow infrastructure.
+Repository integrations.
+AI capabilities
+Support:
+LLM providers.
+Model selection.
+Agent orchestration.
+Tool calling.
+Structured outputs.
+Repository analysis.
+Architecture analysis.
+Planning.
+Code generation.
+Refactoring.
+Testing.
+Documentation generation.
+Web research.
+Project knowledge.
+Context management.
+Workflow automation.
+Evaluation.
+Approval workflows.
+AI engineering workflow
+The AI must be able to:
+Inspect the selected project.
+Understand its architecture.
+Read relevant repository files.
+Identify existing capabilities.
+Generate an implementation plan.
+Identify dependencies.
+Propose changes.
+Request approval for sensitive operations.
+Implement authorized changes.
+Run tests.
+Analyze failures.
+Correct implementation defects.
+Produce a final report.
+AI safety and isolation
+AI context must be project-scoped and permission-aware.
+The AI must not access another project's private files, credentials, memory, or data without explicit authorization.
+Separate:
+Organization knowledge.
+Project knowledge.
+Repository context.
+User context.
+Temporary task context.
+Sensitive operations require explicit approval.
+All consequential actions must be logged.
+Never allow AI-generated code to bypass the normal security, build, review, and testing requirements.
+
+PART IX — DEVELOPER WORKSPACE
+24. Integrated development environment
+Provide a professional developer workspace containing:
+File manager.
+Code editor.
+Terminal.
+Preview.
+Hot reload.
+Debugger.
+Git integration.
+Repository browser.
+Search.
+Command palette.
+Documentation.
+AI assistant.
+Project configuration.
+Build output.
+Test output.
+Deployment status.
+The workspace must use the existing framework and tooling.
+Do not build competing editors, terminal engines, or Git engines without a documented reason.
+25. Developer experience
+Support:
+Project creation.
+Project templates.
+Component installation.
+Code generation.
+Scaffolding.
+Refactoring.
+Type checking.
+Linting.
+Formatting.
+Testing.
+Build diagnostics.
+Dependency analysis.
+API documentation.
+Preview environments.
+Error reporting.
+Provide understandable error messages and actionable recommendations.
+
+PART X — APPLICATION BLUEPRINTS AND TEMPLATES
+26. Blueprint catalog
+Provide a catalog of reusable application blueprints.
+Each blueprint must be a validated composition of existing ecosystem components.
+Include support for:
+Enterprise applications.
+SaaS.
+Social Community.
+E-commerce.
+CRM.
+LMS.
+Booking.
+Project Management.
+AI applications.
+Business portals.
+Custom applications.
+Template requirements
+Each template must define:
+Purpose.
+Screens and routes.
+Design system.
+Theme.
+Required plugins.
+Optional plugins.
+Data models.
+Permissions.
+Configuration.
+Responsive behavior.
+Accessibility.
+Dependencies.
+Tests.
+Deployment requirements.
+A template must not duplicate the engines it consumes.
+Improve the underlying engines when a template reveals missing functionality.
+Keep templates inside their appropriate theme or blueprint architecture.
+
+PART XI — INFRASTRUCTURE AND ENVIRONMENTS
+27. Environment management
+Support:
+Development.
+Testing.
+Staging.
+Production.
+Preview environments.
+Each environment must have independent configuration and access controls.
+Provide:
+Environment variables.
+Secrets.
+Configuration validation.
+Resource allocation.
+Health checks.
+Environment comparison.
+Promotion workflows.
+Rollback.
+Never copy production secrets into development or preview environments.
+28. Deployment and hosting
+Support the deployment infrastructure justified by the existing framework and architecture:
+Build pipelines.
+Deployment pipelines.
+Containers.
+Networking.
+Domains.
+SSL/TLS.
+Reverse proxies.
+Load balancing.
+Scaling.
+Hosting adapters.
+Artifact management.
+Preview deployments.
+Release channels.
+Database migrations.
+Rollback.
+Deployment approvals.
+Keep hosting-provider integrations modular.
+Do not force every application to use one hosting provider.
+29. CI/CD and release governance
+Establish a repeatable release process:
+Validate source.
+Type-check.
+Lint.
+Run unit tests.
+Run integration tests.
+Run contract tests.
+Run end-to-end tests.
+Perform security scans.
+Build artifacts.
+Verify package contents.
+Generate release metadata.
+Approve release.
+Publish.
+Deploy.
+Verify health.
+Roll back automatically or manually when necessary.
+Use controlled release channels:
+Development.
+Alpha.
+Beta.
+Release candidate.
+Stable.
+No unstable component should be marked production-ready without meeting its defined maturity criteria.
+
+PART XII — SECURITY AND COMPLIANCE
+30. Security by design
+Security must be integrated into Core, packages, plugins, themes, applications, APIs, and infrastructure.
+Required controls:
+Secure defaults.
+Least privilege.
+RBAC.
+Capability enforcement.
+Input validation.
+Output encoding.
+CSRF protection.
+XSS prevention.
+SQL injection prevention.
+SSRF protection.
+Secure sessions.
+Rate limiting.
+Encryption in transit.
+Encryption at rest where appropriate.
+Secret management.
+Secure file handling.
+Dependency scanning.
+Vulnerability management.
+Audit logging.
+Supply-chain verification.
+Backup protection.
+Extension security
+Plugins, packages, themes, and adapters must declare their permissions.
+Do not grant unrestricted filesystem, network, database, secret, or project access by default.
+Use a sandbox or equivalent isolation mechanism for untrusted or higher-risk execution where supported.
+Review permissions during installation and upgrades.
+Security testing
+Include:
+SAST.
+DAST where appropriate.
+Dependency scanning.
+Secret scanning.
+API security testing.
+Permission tests.
+Isolation tests.
+Extension integrity tests.
+Supply-chain checks.
+Do not claim security certification or regulatory compliance without the required formal assessment.
+31. Privacy and data governance
+Implement:
+Data ownership.
+Data minimization.
+Consent management where required.
+Retention policies.
+Data export.
+Data deletion.
+Auditability.
+Access transparency.
+Privacy-aware logging.
+Secure backups.
+Data lifecycle management.
+Keep organization and project data boundaries explicit.
+
+PART XIII — TESTING AND QUALITY GOVERNANCE
+32. Testing architecture
+Create a comprehensive testing strategy.
+Package tests
+Public exports.
+Type definitions.
+Dependency boundaries.
+Independent installation.
+Consumer compatibility.
+Core tests
+Bootstrap.
+Lifecycle.
+Configuration.
+Security.
+Permissions.
+Recovery.
+Plugin tests
+Installation.
+Activation.
+Deactivation.
+Dependency resolution.
+Upgrade.
+Rollback.
+Uninstall.
+Permission enforcement.
+Theme tests
+Installation.
+Activation.
+Rendering.
+Responsive behavior.
+Accessibility.
+Preview.
+Configuration.
+Upgrade.
+Project tests
+Project isolation.
+Default-project isolation.
+Organization isolation.
+Data access.
+Cache isolation.
+Runtime isolation.
+Secret isolation.
+Application tests
+Unit.
+Integration.
+Contract.
+End-to-end.
+Regression.
+Accessibility.
+Performance.
+Compatibility.
+Operational tests
+Recovery.
+Backup restoration.
+Deployment rollback.
+Migration rollback.
+Failure handling.
+Health monitoring.
+33. Quality gates
+A component must pass its defined quality gates before release.
+Required evidence includes:
+Build success.
+Type-check success.
+Lint success.
+Test results.
+Dependency validation.
+Security scan.
+Documentation.
+Compatibility validation.
+Release metadata.
+Do not use a single overall percentage to conceal critical failures.
+Report critical blockers separately from noncritical improvements.
+
+PART XIV — OBSERVABILITY AND OPERATIONS
+34. Operational observability
+Provide a unified observability architecture for:
+Logs.
+Metrics.
+Traces.
+Alerts.
+Health checks.
+Uptime.
+Performance.
+Error rates.
+Resource consumption.
+Queue status.
+Job execution.
+Deployment status.
+Cost visibility.
+Every component must expose appropriate health information through supported contracts.
+Keep observability data scoped to the correct organization and project.
+35. Recovery and continuity
+Support:
+Automated backups.
+Backup verification.
+Restore procedures.
+Database recovery.
+Artifact recovery.
+Migration recovery.
+Disaster recovery.
+Incident records.
+Rollback.
+Operational runbooks.
+Define recovery objectives according to the actual deployment environment and service requirements.
+Test restoration, not merely backup creation.
+
+PART XV — ENTERPRISE GOVERNANCE AND MODULARITY
+36. Component lifecycle
+Every component must have a defined lifecycle:
+Draft.
+Development.
+Experimental.
+Alpha.
+Beta.
+Release candidate.
+Stable.
+Deprecated.
+Archived.
+Lifecycle transitions must be controlled and auditable.
+37. Dependency governance
+Maintain an authoritative dependency graph.
+Enforce:
+Acyclic package dependencies.
+Explicit public APIs.
+Version compatibility.
+Approved dependency sources.
+Dependency integrity.
+Ownership.
+Deprecation policies.
+Migration paths.
+Plugins must not import private internals of unrelated plugins.
+Themes must not bypass presentation contracts.
+Packages must not depend on application-specific implementation details.
+Applications must not depend on another project's private state.
+38. Modularity dashboard
+Create an objective component maturity and architecture dashboard.
+Track:
+Architecture compliance.
+Dependency quality.
+Test coverage.
+Security status.
+Documentation.
+API stability.
+Compatibility.
+Performance.
+Reliability.
+Maintainability.
+Release readiness.
+Display actual evidence, not manually invented scores.
+Provide recommendations for:
+Consolidation.
+Refactoring.
+Dependency reduction.
+Missing tests.
+Security improvements.
+API stabilization.
+Component extraction.
+Deprecation.
+Do not recommend moving a component solely to improve a dashboard score.
+39. Enterprise administration
+Support:
+Organization governance.
+Team management.
+Project governance.
+Access policies.
+Audit history.
+Service accounts.
+Usage monitoring.
+API management.
+Marketplace governance.
+Billing integrations where applicable.
+Resource limits.
+Policy engine.
+Compliance reporting.
+Approval workflows.
+Keep enterprise governance modular and avoid introducing a second permission or identity system.
+
+PART XVI — PRODUCTION READINESS
+40. Production readiness requirements
+Production readiness is an evidence-based state, not a feature label.
+Before declaring the ecosystem production-ready, verify:
+Architecture
+All components classified.
+Core boundaries validated.
+Public contracts documented.
+Dependency graph validated.
+Duplicate engines resolved or explicitly justified.
+Repository integration verified.
+Functionality
+Required capabilities implemented.
+UI workflows operational.
+APIs functional.
+Extension lifecycle verified.
+Project composition verified.
+Application creation verified.
+Security
+Authentication and authorization tested.
+Project isolation verified.
+Secrets protected.
+Extension permissions validated.
+Critical vulnerabilities resolved.
+Backup access protected.
+Reliability
+Error handling.
+Recovery.
+Health checks.
+Backup and restore.
+Rollback.
+Failure isolation.
+Operational runbooks.
+Quality
+Builds pass.
+Type checking passes.
+Lint passes.
+Required tests pass.
+Compatibility tests pass.
+Security scans pass.
+Documentation matches implementation.
+Deployment
+Environment configuration validated.
+Build artifacts verified.
+Deployment process tested.
+Migration process tested.
+Rollback tested.
+Production health verified.
+Do not mark a system production-ready when critical acceptance tests are failing or have not been executed.
+
+PART XVII — IMPLEMENTATION ROADMAP
+41. Phase 0 — Baseline and evidence
+Inspect both repositories.
+Inspect actual source code.
+Establish baseline builds and tests.
+Record current versions.
+Map dependencies.
+Identify blockers.
+Produce an audit report.
+Deliverable: Repository and architecture baseline.
+42. Phase 1 — Component inventory
+Inventory every Core module, package, plugin, theme, blueprint, adapter, dashboard, registry, SDK, and runtime.
+Deliverable: Authoritative component inventory.
+43. Phase 2 — Architectural classification
+Classify every component and document its final responsibility.
+Deliverable: Component classification matrix and target dependency graph.
+44. Phase 3 — Consolidation
+Remove unnecessary duplication.
+Reuse existing engines and contracts.
+Resolve conflicting implementations.
+Deliverable: Consolidated architecture and migration plan.
+45. Phase 4 — Core and package boundaries
+Stabilize Core responsibilities, package interfaces, and dependency rules.
+Deliverable: Validated foundation and package architecture.
+46. Phase 5 — Plugin and theme architecture
+Standardize master plugins, standard plugins, and themes.
+Preserve specialized theme and plugin behavior.
+Deliverable: Validated component lifecycle architecture.
+47. Phase 6 — Registry and Extensions Manager
+Integrate catalog, package management, plugin management, and theme management.
+Deliverable: Unified Extensions Manager.
+48. Phase 7 — Project composition and isolation
+Implement project-specific compositions, multi-select dependency resolution, and strict isolation.
+Deliverable: Verified independent project architecture, including the default project.
+49. Phase 8 — AI and developer workspace
+Integrate existing AI infrastructure, repository analysis, planning, generation, testing, and developer tools.
+Deliverable: Unified Valdevra Web AI and developer experience.
+50. Phase 9 — Enterprise application capabilities
+Complete identity, data, API, workflows, media, notifications, analytics, billing integrations, and application blueprints according to the audited capability inventory.
+Deliverable: Complete enterprise application development platform.
+51. Phase 10 — Security and production operations
+Complete security controls, observability, backups, CI/CD, recovery, deployment, and release governance.
+Deliverable: Production-readiness evidence.
+52. Phase 11 — Final acceptance
+Run the complete acceptance suite and resolve critical blockers.
+Deliverable: Final architecture report, test report, release report, and production-readiness decision.
+
+PART XVIII — EXECUTION PROTOCOL
+53. How the implementation agent must work
+Follow these rules throughout the project:
+Inspect the actual repository before proposing a change.
+Read the relevant source files and dependency manifests.
+Search for existing functionality before implementing new functionality.
+Identify the correct architectural owner.
+Explain the reason for every major architectural migration.
+Preserve working functionality.
+Avoid unnecessary rewrites.
+Implement in small, verifiable increments.
+Run relevant tests after every meaningful change.
+Run full regression tests after architectural migrations.
+Document breaking changes.
+Update manifests and documentation.
+Verify actual runtime behavior.
+Report incomplete functionality honestly.
+Never fabricate successful tests or deployments.
+Never mark a task complete without evidence.
+Never remove an existing capability without a migration or replacement plan.
+Never change project isolation rules for convenience.
+Never bypass permission checks to make an integration work.
+Never introduce a second engine where the first can be extended.
+54. Required deliverables
+Maintain the following engineering documentation:
+Repository audit.
+Architecture overview.
+Component inventory.
+Component classification matrix.
+Dependency graph.
+Public API and SDK contracts.
+Registry and catalog specification.
+Extension lifecycle specification.
+Project isolation specification.
+Default-project isolation test report.
+Version compatibility report.
+Security assessment.
+Migration plan.
+Test coverage report.
+Performance report.
+Deployment guide.
+Recovery runbooks.
+Production-readiness checklist.
+Known issues and technical debt register.
+55. Change management
+For every major implementation task, report:
+Before
+Existing behavior.
+Relevant source files.
+Dependencies.
+Existing tests.
+Identified problem.
+Implementation
+Architectural decision.
+Changed components.
+Migration strategy.
+Compatibility impact.
+Security implications.
+After
+Tests executed.
+Results.
+Remaining issues.
+Documentation changes.
+Acceptance status.
+Keep changes traceable to a defined requirement.
+
+PART XIX — FINAL ACCEPTANCE CRITERIA
+56. Ecosystem acceptance
+Valdevra Studio Pro may be considered architecturally complete only when:
+Both repositories have been audited against their actual source code.
+Every existing component has a documented responsibility.
+Core contains only justified foundational services.
+Packages provide reusable technical building blocks.
+Master Plugins provide independent capability engines.
+Standard Plugins provide focused project functionality.
+Themes remain a distinct presentation category.
+Blueprints compose existing capabilities.
+Adapters implement standardized external integration contracts.
+The Extensions Manager unifies component management.
+The catalog and registry have clear ownership and distribution rules.
+Package and plugin dependencies are validated.
+Existing dashboards are integrated without losing functionality.
+Project composition is explicit and reproducible.
+Default-project isolation is verified.
+Organization and project security boundaries are tested.
+Valdevra.js and ValdevraCMS integrations are compatible.
+AI uses the existing framework infrastructure.
+Application development workflows are operational.
+Developer workspace capabilities are integrated.
+Security controls are tested.
+Backup and recovery are verified.
+CI/CD and release processes are reproducible.
+Observability is operational.
+Documentation reflects the actual implementation.
+Critical production-readiness gates pass.
+
+PART XX — THE FINAL ARCHITECTURAL DIRECTIVE
+Build Valdevra Studio Pro as one integrated Enterprise Web Application Ecosystem, not as a collection of disconnected products.
+The architecture must follow these responsibilities:
+Valdevra Studio: central control plane and development orchestration.
+Valdevra.js: framework, runtime, rendering, and application infrastructure.
+ValdevraCMS: CMS domain functionality and administration capabilities.
+Core: minimal foundational services and architectural contracts.
+Packages: reusable technical building blocks.
+Master Plugins: independent reusable capability engines.
+Standard Plugins: focused project-level functionality.
+Themes: separate presentation and experience systems.
+Blueprints: reusable application compositions.
+Adapters: standardized external integrations.
+Registry and Catalog: governed component discovery, distribution, and lifecycle.
+Projects: independent application environments with strict isolation.
+Every component must be modular, maintainable, testable, reusable, secure, versioned, and governed.
+Every project must be independently configurable and isolated.
+Every extension must integrate through stable contracts.
+Every application must be composable from existing ecosystem capabilities.
+Every important operation must be observable, auditable, and recoverable.
+Do not rebuild what already works. Do not duplicate existing engines. Do not move modules without understanding their dependencies. Do not compromise the default project. Do not confuse a unified management experience with a single undifferentiated component type.
+The final objective is to make Valdevra Studio Pro a professional, extensible, secure, independently modular, production-ready Enterprise Web Application Ecosystem capable of building and operating a wide range of modern web applications through one coherent engineering platform.
+AUDIT FIRST. CLASSIFY EVERYTHING. REUSE EXISTING ENGINES. CONSOLIDATE DUPLICATION. IMPLEMENT INCREMENTALLY. VERIFY EVERY BOUNDARY. RELEASE ONLY WITH EVIDENCE.
+

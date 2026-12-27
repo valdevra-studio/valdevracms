@@ -35,6 +35,8 @@ test('sanitizer neutralizes XSS tags, events, and javascript URIs', () => {
   assert.ok(blankLink.includes('nofollow'));
   assert.ok(blankLink.includes('noopener'));
   assert.ok(blankLink.includes('noreferrer'));
+  const dollarRelLink = sanitizeHtml('<a href="https://example.com" target="_blank" rel="$&">ext</a>');
+  assert.equal(dollarRelLink, '<a href="https://example.com" target="_blank" rel="$& noopener noreferrer">ext</a>');
 });
 
 test('semver, slugify, escapeHtml, translator, and integrity hash behave deterministically', async () => {

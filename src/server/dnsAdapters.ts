@@ -45,12 +45,12 @@ export function getDnsAdapterStatuses(projectId?: string): DnsAdapterRuntimeStat
     },
     {
       id: 'route53',
-      configured: hasAwsKeys,
-      mode: hasAwsKeys ? 'api-configured' : 'unconfigured',
+      configured: false,
+      mode: 'unconfigured',
       requiredEnvVars: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'VALDEVRA_ROUTE53_ZONE_ID'],
       note: hasAwsKeys
-        ? 'Route 53 environment credentials detected (adapter sync not yet enabled).'
-        : 'Set AWS credentials and VALDEVRA_ROUTE53_ZONE_ID on the server.',
+        ? 'AWS Route 53 credentials detected in the server environment, but automated Route 53 API record sync is not enabled in this runtime. Use manual DNS verification or Cloudflare/DigitalOcean sync.'
+        : 'Automated Route 53 API record sync is not enabled in this runtime. Use manual DNS verification or Cloudflare/DigitalOcean sync.',
     },
     {
       id: 'digitalocean',

@@ -508,12 +508,14 @@ const CURATED_PLUGIN_CATALOG: ValdevraCatalogPluginEntry[] = [
     id: valdevraDbPostgresPlugin.manifest.id,
     category: 'Infrastructure',
     tags: ['database-provider', 'postgresql', 'sql', 'project-only', 'server-only'],
+    settingsConfig: valdevraDbPostgresPlugin.settingsConfig,
     plugin: valdevraDbPostgresPlugin,
   },
   {
     id: valdevraDbFirestorePlugin.manifest.id,
     category: 'Infrastructure',
     tags: ['database-provider', 'firestore', 'document', 'gcp', 'project-only', 'server-only'],
+    settingsConfig: valdevraDbFirestorePlugin.settingsConfig,
     plugin: valdevraDbFirestorePlugin,
   },
   {

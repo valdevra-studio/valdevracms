@@ -59,6 +59,11 @@ const SAFE_TAG_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DEFAULT_DATA_DIR = path.resolve(process.cwd(), '.valdevra-data');
 
+function getOwnRecord<T>(record: Record<string, T> | undefined, key: string): T | undefined {
+  if (!record || !key || FORBIDDEN_KEYS.has(key)) return undefined;
+  return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+}
+
 function isSafeDistTag(tag: string): boolean {
   return SAFE_TAG_RE.test(tag) && !FORBIDDEN_KEYS.has(tag);
 }
@@ -300,8 +305,17 @@ function writeJsonAtomic(filePath: string, data: unknown): void {
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpPath, filePath);
+  try {
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
+  }
 }
 
 function assertContained(rootDir: string, candidatePath: string): string {
@@ -507,7 +521,8 @@ export function mountPackageRegistryRoutes(
 
   const getPackageByNameOrKey = (nameOrKey: string): AccountPackageRecord | null => {
     const trimmed = nameOrKey.trim();
-    if (state.packages[trimmed]) return state.packages[trimmed]!;
+    const direct = getOwnRecord(state.packages, trimmed);
+    if (direct) return direct;
     const key = sanitizePackageKey(trimmed);
     for (const pkg of Object.values(state.packages)) {
       if (pkg.key === key || pkg.name === trimmed) return pkg;
@@ -522,20 +537,19 @@ export function mountPackageRegistryRoutes(
     const versions = Object.values(pkg.versions);
     if (versions.length === 0) return null;
     if (!requestedRange || requestedRange === 'latest' || requestedRange === '*') {
-      const latestTag = pkg.distTags.latest;
-      if (latestTag && pkg.versions[latestTag]) return pkg.versions[latestTag]!;
+      const latestTag = getOwnRecord(pkg.distTags, 'latest');
+      const latestVer = latestTag ? getOwnRecord(pkg.versions, latestTag) : undefined;
+      if (latestVer) return latestVer;
       return versions[versions.length - 1]!;
     }
-    if (pkg.distTags[requestedRange] && pkg.versions[pkg.distTags[requestedRange]!]) {
-      return pkg.versions[pkg.distTags[requestedRange]!]!;
-    }
-    if (pkg.versions[requestedRange]) {
-      return pkg.versions[requestedRange]!;
-    }
+    const tagged = getOwnRecord(pkg.distTags, requestedRange);
+    const taggedVer = tagged ? getOwnRecord(pkg.versions, tagged) : undefined;
+    if (taggedVer) return taggedVer;
+    const exactVer = getOwnRecord(pkg.versions, requestedRange);
+    if (exactVer) return exactVer;
     const stripped = stripVersionRangePrefix(requestedRange);
-    if (pkg.versions[stripped]) {
-      return pkg.versions[stripped]!;
-    }
+    const strippedVer = getOwnRecord(pkg.versions, stripped);
+    if (strippedVer) return strippedVer;
     return null;
   };
 
@@ -1468,7 +1482,7 @@ export function mountPackageRegistryRoutes(
     }
     if (body.distTags && typeof body.distTags === 'object' && !Array.isArray(body.distTags)) {
       for (const [tag, ver] of Object.entries(body.distTags as Record<string, unknown>)) {
-        if (isSafeDistTag(tag) && typeof ver === 'string' && pkg.versions[ver]) {
+        if (isSafeDistTag(tag) && typeof ver === 'string' && getOwnRecord(pkg.versions, ver)) {
           pkg.distTags[tag] = ver;
         }
       }
@@ -1495,7 +1509,7 @@ export function mountPackageRegistryRoutes(
       return;
     }
     const verStr = String(req.params.version);
-    const ver = pkg.versions[verStr];
+    const ver = getOwnRecord(pkg.versions, verStr);
     if (!ver) {
       res.status(404).json({ code: 'NOT_FOUND', error: `Version "${verStr}" not found.` });
       return;
@@ -1861,7 +1875,7 @@ export function mountPackageRegistryRoutes(
           return;
         }
         const versionStr = typeof req.body === 'string' ? req.body.trim().replace(/^"|"$/g, '') : String(req.body?.version ?? '').trim();
-        if (!pkg.versions[versionStr]) {
+        if (!getOwnRecord(pkg.versions, versionStr)) {
           res.status(404).json({ error: `Version "${versionStr}" does not exist.` });
           return;
         }
@@ -1924,7 +1938,7 @@ export function mountPackageRegistryRoutes(
       }
       const basePkgName = pkg.name.split('/').pop()!;
       const verStr = fileName.replace(new RegExp(`^${basePkgName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-`), '').replace(/\.tgz$/, '');
-      const ver = pkg.versions[verStr];
+      const ver = getOwnRecord(pkg.versions, verStr);
       if (!ver) {
         res.status(404).json({ error: 'Tarball version not found' });
         return;
@@ -2271,8 +2285,8 @@ export function mountPackageRegistryRoutes(
       }
       const scopeMatches = repo.scopes.some((s) => pkg.name.startsWith(`${s}/`) || s === '*');
       if (!scopeMatches && repo.scopes.length > 0) continue;
-      const latest = pkg.distTags.latest;
-      const ver = latest ? pkg.versions[latest] : Object.values(pkg.versions)[0];
+      const latest = getOwnRecord(pkg.distTags, 'latest');
+      const ver = latest ? getOwnRecord(pkg.versions, latest) : Object.values(pkg.versions)[0];
       if (!ver) continue;
       discovered += 1;
       if (!pkgMap[pkg.key]) {
@@ -2573,6 +2587,16 @@ export function mountPackageRegistryRoutes(
       return;
     }
 
+    const pkg = stored.pkg;
+    const ver = stored.version;
+    if (pkg.visibility === 'private' && !auth.isSuperAdmin && pkg.ownerId !== auth.actorId) {
+      res.status(403).json({
+        code: 'FORBIDDEN',
+        error: `You do not have permission to install private package "${pkg.name}".`,
+      });
+      return;
+    }
+
     const repoList = state.repositories[auth.projectId] ?? [];
     let repo = repoList.find(
       (r) => r.status === 'active' && (r.scopes.includes(VALDEVRA_ORGANIZATION_SCOPE) || r.scopes.includes('*'))
@@ -2605,8 +2629,6 @@ export function mountPackageRegistryRoutes(
       });
     }
 
-    const pkg = stored.pkg;
-    const ver = stored.version;
     const closure = computeDependencyClosure(
       pkg.name,
       ver.version,
@@ -2775,7 +2797,7 @@ export function mountPackageRegistryRoutes(
       res.status(403).json({ code: 'FORBIDDEN', error: 'Private package access denied.' });
       return;
     }
-    const ver = pkg.versions[snap!.version];
+    const ver = getOwnRecord(pkg.versions, snap!.version);
     if (!ver) {
       res.status(404).json({ code: 'ARTIFACT_MISSING', error: `Rollback artifact "${snap!.version}" not found.` });
       return;

@@ -685,12 +685,12 @@ test('migratePersistedState restores default roles and users when persisted arra
   assert.equal(migrated.users.length, seed.users.length);
 });
 
-test('All 32 Plugin Catalog (1 unified Core Pro + 31 plugins) and 11 Theme Catalog database entries pass SDK contract compliance', async () => {
+test('All 56 Plugin Catalog and 13 Theme Catalog database entries pass SDK contract compliance', async () => {
   const { PLUGIN_CATALOG_DATABASE } = await import('../../catalog/pluginsCatalog');
   const { THEME_CATALOG_DATABASE } = await import('../../catalog/themesCatalog');
 
-  assert.equal(PLUGIN_CATALOG_DATABASE.length, 32);
-  assert.equal(THEME_CATALOG_DATABASE.length, 11);
+  assert.equal(PLUGIN_CATALOG_DATABASE.length, 56);
+  assert.equal(THEME_CATALOG_DATABASE.length, 13);
 
   const allPluginIds = new Set(PLUGIN_CATALOG_DATABASE.map((p) => p.id));
   for (const entry of PLUGIN_CATALOG_DATABASE) {

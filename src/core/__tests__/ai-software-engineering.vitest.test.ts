@@ -434,6 +434,26 @@ describe('AI-Powered Software Engineering Builder Ecosystem', () => {
       const allowedJson = (await allowedCmd.json()) as { ok: boolean; output: string };
       expect(allowedJson.ok).toBe(true);
       expect(allowedJson.output).toContain('project=proj-a');
+
+      // Malformed file entries on /scan are filtered safely without crashing
+      const scanRes = await fetch(`${baseUrl}/api/ai-engineering/projects/proj-a/scan`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminSession.token}`,
+        },
+        body: JSON.stringify({
+          files: [
+            null,
+            { path: 'bad.ts', content: 123 },
+            { path: 'good.ts', content: 'export const ok = true;\n' },
+          ],
+        }),
+      });
+      expect(scanRes.status).toBe(200);
+      const scanJson = (await scanRes.json()) as { ok: boolean; fileCount: number };
+      expect(scanJson.ok).toBe(true);
+      expect(scanJson.fileCount).toBe(1);
     } finally {
       server.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });

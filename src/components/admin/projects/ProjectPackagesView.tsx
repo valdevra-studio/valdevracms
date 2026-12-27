@@ -699,8 +699,9 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <h3 className="text-sm font-semibold text-slate-900 truncate">{pkg.name}</h3>
-                            <p className="font-mono text-[11px] text-slate-500 truncate">
-                              {pkg.canonicalNpmName} · v{pkg.version}
+                            <p className="flex items-center gap-1 font-mono text-[11px] text-slate-500 min-w-0">
+                              <span className="truncate" title={pkg.canonicalNpmName}>{pkg.canonicalNpmName}</span>
+                              <span className="shrink-0">· v{pkg.version}</span>
                             </p>
                           </div>
                           <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">

@@ -306,6 +306,7 @@ function readStorage(projectId?: string | null): Record<string, ComponentSnapsho
     }
     const clean: Record<string, ComponentSnapshotRecord> = {};
     for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (!v || typeof v !== 'object') continue;
       const rec = v as ComponentSnapshotRecord;
       if (typeof rec.key === 'string' && typeof rec.id === 'string' && isValidSnapshotDataUrl(rec.dataUrl)) {

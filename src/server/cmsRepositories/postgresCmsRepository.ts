@@ -154,11 +154,19 @@ export class PostgresCmsRepository implements ProjectCmsRepository {
     );
     const r = res.rows[0];
     if (!r) return null;
-    const rawPlugins = Array.isArray(r.enabled_plugins)
-      ? r.enabled_plugins
-      : typeof r.enabled_plugins === 'string'
-        ? (JSON.parse(r.enabled_plugins) as unknown[])
-        : [];
+    let rawPlugins: unknown[] = [];
+    if (Array.isArray(r.enabled_plugins)) {
+      rawPlugins = r.enabled_plugins;
+    } else if (typeof r.enabled_plugins === 'string') {
+      try {
+        const parsed = JSON.parse(r.enabled_plugins) as unknown;
+        if (Array.isArray(parsed)) {
+          rawPlugins = parsed;
+        }
+      } catch {
+        rawPlugins = [];
+      }
+    }
     return {
       projectId: String(r.project_id),
       activeThemeId: String(r.active_theme_id),

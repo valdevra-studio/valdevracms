@@ -793,38 +793,46 @@ export function createStudioAuthService(options: StudioAuthOptions = {}) {
       let tokensValidAfter = existing.tokensValidAfter;
       let nextTokenVersion = existing.tokenVersion;
 
-      if (typeof req.body?.password === 'string' && req.body.password.length > 0) {
-        if (req.body.password.length < MIN_PASSWORD_LENGTH || req.body.password.length > MAX_PASSWORD_LENGTH) {
-          res.status(400).json({
-            code: 'WEAK_PASSWORD',
-            error: `Choose a password between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
-          });
-          return;
+      try {
+        if (typeof req.body?.password === 'string' && req.body.password.length > 0) {
+          if (req.body.password.length < MIN_PASSWORD_LENGTH || req.body.password.length > MAX_PASSWORD_LENGTH) {
+            res.status(400).json({
+              code: 'WEAK_PASSWORD',
+              error: `Choose a password between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters.`,
+            });
+            return;
+          }
+          nextSaltHex = crypto.randomBytes(16).toString('hex');
+          nextHashHex = await hashPasswordScrypt(req.body.password, nextSaltHex);
+          tokensValidAfter = Date.now();
+          nextTokenVersion += 1;
         }
-        nextSaltHex = crypto.randomBytes(16).toString('hex');
-        nextHashHex = await hashPasswordScrypt(req.body.password, nextSaltHex);
-        tokensValidAfter = Date.now();
-        nextTokenVersion += 1;
+        const nextDisabled = typeof req.body?.disabled === 'boolean' ? req.body.disabled : existing.disabled;
+        if (nextDisabled && !existing.disabled) {
+          tokensValidAfter = Date.now();
+          nextTokenVersion += 1;
+        }
+        const updated: StoredMemberCredential = {
+          ...existing,
+          email: nextEmail,
+          displayName: sanitizeDisplayName(req.body?.displayName, existing.displayName),
+          saltHex: nextSaltHex,
+          hashHex: nextHashHex,
+          disabled: nextDisabled,
+          tokenVersion: nextTokenVersion,
+          tokensValidAfter,
+          updatedAt: new Date().toISOString(),
+        };
+        memberAccounts = memberAccounts.map((m) => (m.userId === userId ? updated : m));
+        persistStore();
+        res.json({ account: toPublicAccount(updated) });
+      } catch (err) {
+        options.logger?.warn('Failed to update Studio member account', {
+          userId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        res.status(500).json({ code: 'ACCOUNT_SAVE_FAILED', error: 'Could not update member account.' });
       }
-      const nextDisabled = typeof req.body?.disabled === 'boolean' ? req.body.disabled : existing.disabled;
-      if (nextDisabled && !existing.disabled) {
-        tokensValidAfter = Date.now();
-        nextTokenVersion += 1;
-      }
-      const updated: StoredMemberCredential = {
-        ...existing,
-        email: nextEmail,
-        displayName: sanitizeDisplayName(req.body?.displayName, existing.displayName),
-        saltHex: nextSaltHex,
-        hashHex: nextHashHex,
-        disabled: nextDisabled,
-        tokenVersion: nextTokenVersion,
-        tokensValidAfter,
-        updatedAt: new Date().toISOString(),
-      };
-      memberAccounts = memberAccounts.map((m) => (m.userId === userId ? updated : m));
-      persistStore();
-      res.json({ account: toPublicAccount(updated) });
     });
 
     app.delete('/api/studio/auth/accounts/:userId', (req: Request, res: Response) => {

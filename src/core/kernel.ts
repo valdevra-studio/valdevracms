@@ -8444,7 +8444,37 @@ export class ValdevraKernel {
     const backup = list.find((b) => b.id === backupId);
     if (!backup) return false;
     try {
-      const parsed = JSON.parse(backup.snapshotJson) as ValdevraProjectContentState<
+      const unsafeKeys = new Set(['__proto__', 'constructor', 'prototype']);
+      const hasUnsafeKey = (val: unknown, depth = 0): boolean => {
+        if (depth > 16 || val === null || typeof val !== 'object') return false;
+        if (Array.isArray(val)) return val.some((item) => hasUnsafeKey(item, depth + 1));
+        for (const k of Object.keys(val as Record<string, unknown>)) {
+          if (unsafeKeys.has(k)) return true;
+          if (hasUnsafeKey((val as Record<string, unknown>)[k], depth + 1)) return true;
+        }
+        return false;
+      };
+      const isPlainObj = (val: unknown): val is Record<string, unknown> =>
+        Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+      const rawParsed = JSON.parse(backup.snapshotJson) as unknown;
+      if (!isPlainObj(rawParsed) || hasUnsafeKey(rawParsed)) return false;
+      if (
+        typeof rawParsed.activeThemeId !== 'string' ||
+        !rawParsed.activeThemeId.trim() ||
+        !Array.isArray(rawParsed.enabledPlugins) ||
+        !Array.isArray(rawParsed.installedPlugins) ||
+        !isPlainObj(rawParsed.siteSettings) ||
+        !Array.isArray(rawParsed.contentTypes) ||
+        !Array.isArray(rawParsed.entries) ||
+        !Array.isArray(rawParsed.media) ||
+        !Array.isArray(rawParsed.menus) ||
+        !isPlainObj(rawParsed.pluginSettings) ||
+        !isPlainObj(rawParsed.themeCustomizers) ||
+        !isPlainObj(rawParsed.themeLinkedPlugins)
+      ) {
+        return false;
+      }
+      const parsed = rawParsed as unknown as ValdevraProjectContentState<
         ValdevraSiteSettings,
         ValdevraContentTypeSchema,
         ValdevraContentEntry,

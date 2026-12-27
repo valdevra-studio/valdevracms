@@ -348,7 +348,11 @@ export function createAnthropicModel(options: AnthropicModelOptions): AiModelAda
           let args: Record<string, unknown> = {};
           if (blk.jsonRaw.trim()) {
             try {
-              args = JSON.parse(blk.jsonRaw) as Record<string, unknown>;
+              const parsed = JSON.parse(blk.jsonRaw) as unknown;
+              args =
+                parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                  ? (parsed as Record<string, unknown>)
+                  : { value: parsed };
             } catch {
               args = { _rawArguments: blk.jsonRaw };
             }

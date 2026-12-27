@@ -34,6 +34,9 @@ describe('SSRF-Safe TLS Probe & Server DNS Adapters', () => {
     'VALDEVRA_CLOUDFLARE_API_TOKEN',
     'VALDEVRA_CLOUDFLARE_ZONE_ID',
     'VALDEVRA_DIGITALOCEAN_TOKEN',
+    'AWS_ACCESS_KEY_ID',
+    'AWS_SECRET_ACCESS_KEY',
+    'VALDEVRA_ROUTE53_ZONE_ID',
   ] as const;
 
   afterEach(() => {
@@ -124,9 +127,17 @@ describe('SSRF-Safe TLS Probe & Server DNS Adapters', () => {
 
     process.env.VALDEVRA_CLOUDFLARE_API_TOKEN = 'super-secret-cf-token-value';
     process.env.VALDEVRA_CLOUDFLARE_ZONE_ID = '0123456789abcdef0123456789abcdef';
+    process.env.AWS_ACCESS_KEY_ID = 'AKIA_TEST_ONLY';
+    process.env.AWS_SECRET_ACCESS_KEY = 'super-secret-aws-value';
+    process.env.VALDEVRA_ROUTE53_ZONE_ID = 'Z0123456789ABCDEF';
     const statuses = getDnsAdapterStatuses();
     expect(statuses.find((s) => s.id === 'cloudflare')?.configured).toBe(true);
+    const route53Status = statuses.find((s) => s.id === 'route53');
+    expect(route53Status?.configured).toBe(false);
+    expect(route53Status?.mode).toBe('unconfigured');
+    expect(route53Status?.note).toMatch(/not enabled/i);
     expect(JSON.stringify(statuses)).not.toContain('super-secret-cf-token-value');
+    expect(JSON.stringify(statuses)).not.toContain('super-secret-aws-value');
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'valdevra-tls-dns-'));
     const app = express();

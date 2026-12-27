@@ -138,7 +138,8 @@ async function startServer() {
       const [, ssrBody, ssrJson] = bodyMatch;
       const injected = templateHtml.replace(
         '<div id="root"></div>',
-        `<div id="root" data-vwf-ssr="valdevra-view">${ssrBody}</div>\n    <script id="__VALDEVRA_DATA__" type="application/json">${ssrJson}</script>`
+        () =>
+          `<div id="root" data-vwf-ssr="valdevra-view">${ssrBody}</div>\n    <script id="__VALDEVRA_DATA__" type="application/json">${ssrJson}</script>`
       );
       return injected;
     } catch {
