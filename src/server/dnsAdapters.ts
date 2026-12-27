@@ -103,6 +103,7 @@ export async function pushCloudflareDnsRecord(input: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         type: input.type,
@@ -184,6 +185,7 @@ export async function pushDigitalOceanDnsRecord(input: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
+        redirect: 'error',
         signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           type: input.type,

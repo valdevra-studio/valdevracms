@@ -60,6 +60,14 @@ describe('Config Vault Crypto (AES-256-GCM)', () => {
     const tampered = { ...env1, ciphertextB64: Buffer.from('tampered').toString('base64') };
     expect(() => decryptVaultSecret(tampered, aad, { masterKey })).toThrow();
 
+    // Truncated IV or auth tag rejected (prevents GCM tag-truncation attacks)
+    expect(() =>
+      decryptVaultSecret({ ...env1, ivB64: Buffer.alloc(8).toString('base64') }, aad, { masterKey })
+    ).toThrow(/vector length/i);
+    expect(() =>
+      decryptVaultSecret({ ...env1, tagB64: Buffer.alloc(8).toString('base64') }, aad, { masterKey })
+    ).toThrow(/tag length/i);
+
     // Missing/short master key rejected
     expect(() => encryptVaultSecret('value', aad, { masterKey: 'too-short' })).toThrow();
     expect(() => encryptVaultSecret('', aad, { masterKey })).toThrow();

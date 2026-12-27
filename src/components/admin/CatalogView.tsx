@@ -599,10 +599,24 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
   if (!kernel || !snapshot) return null;
 
   const canManage = kernel.can('settings:write');
-  const userPluginIds = kernel.getUserPluginIds();
-  const hiddenPluginIds = kernel.getUserHiddenPluginIds();
-  const userThemeIds = kernel.getUserThemeIds();
   const activeProjectBucket = activeProjectId ? snapshot.projectData?.[activeProjectId] : undefined;
+  const userPluginIds = activeProjectBucket
+    ? Array.from(
+        new Set([
+          ...(activeProjectBucket.installedPlugins ?? []),
+          ...(activeProjectBucket.enabledPlugins ?? []),
+        ])
+      )
+    : kernel.getUserPluginIds();
+  const hiddenPluginIds = activeProjectId ? [] : kernel.getUserHiddenPluginIds();
+  const userThemeIds = activeProjectBucket
+    ? Array.from(
+        new Set([
+          ...(activeProjectBucket.installedThemes ?? []),
+          ...(activeProjectBucket.activeThemeId ? [activeProjectBucket.activeThemeId] : []),
+        ])
+      )
+    : kernel.getUserThemeIds();
   const enabledPluginSet = new Set(
     activeProjectBucket ? activeProjectBucket.enabledPlugins : snapshot.enabledPlugins
   );
@@ -2247,7 +2261,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           </span>
                         ) : inAccount ? (
                           <span className={isActive ? 'font-semibold text-emerald-700' : 'font-medium text-amber-700'}>
-                            In Account ({isActive ? 'Active globally' : 'Inactive'}
+                            {activeProjectId ? 'In Project' : 'In Account'} ({isActive ? (activeProjectId ? 'Active' : 'Active globally') : 'Inactive'}
                             {isHidden ? ', Hidden' : ''})
                           </span>
                         ) : (
@@ -2270,10 +2284,14 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         <button
                           type="button"
                           disabled={!canManage}
-                          aria-label={`Add ${plugin.manifest.name} to My Account`}
-                          title={`Add ${plugin.manifest.name} to My Account`}
+                          aria-label={activeProjectId ? `Install ${plugin.manifest.name} in project` : `Add ${plugin.manifest.name} to My Account`}
+                          title={activeProjectId ? `Install ${plugin.manifest.name} in this project` : `Add ${plugin.manifest.name} to My Account`}
                           onClick={async () => {
-                            await kernel.addPluginToAccount(id);
+                            if (activeProjectId) {
+                              await kernel.installPluginInProject(activeProjectId, id);
+                            } else {
+                              await kernel.addPluginToAccount(id);
+                            }
                             void autoCaptureComponentFeaturedImage(kernel, snapshotInput, { quiet: true, isAutoTrigger: true });
                           }}
                           className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
@@ -2402,30 +2420,36 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                       </button>
                       {inAccount && !entry.isCore ? (
                         <>
+                          {!activeProjectId ? (
+                            <button
+                              type="button"
+                              disabled={!canManage}
+                              aria-label={`${isHidden ? 'Show' : 'Hide'} ${plugin.manifest.name}`}
+                              onClick={() =>
+                                void (isHidden
+                                  ? kernel.unhidePluginForUser(id)
+                                  : kernel.hidePluginForUser(id))
+                              }
+                              className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                              title={isHidden ? 'Show in My Plugins' : 'Hide from My Plugins'}
+                            >
+                              {isHidden ? (
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              ) : (
+                                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             disabled={!canManage}
-                            aria-label={`${isHidden ? 'Show' : 'Hide'} ${plugin.manifest.name}`}
+                            aria-label={activeProjectId ? `Remove ${plugin.manifest.name} from project` : `Remove ${plugin.manifest.name} from account`}
+                            title={activeProjectId ? `Remove ${plugin.manifest.name} from this project` : `Remove ${plugin.manifest.name} from account`}
                             onClick={() =>
-                              void (isHidden
-                                ? kernel.unhidePluginForUser(id)
-                                : kernel.hidePluginForUser(id))
+                              void (activeProjectId
+                                ? kernel.uninstallPluginFromProject(activeProjectId, id)
+                                : kernel.removePluginFromAccount(id))
                             }
-                            className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                            title={isHidden ? 'Show in My Plugins' : 'Hide from My Plugins'}
-                          >
-                            {isHidden ? (
-                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            ) : (
-                              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!canManage}
-                            aria-label={`Remove ${plugin.manifest.name} from account`}
-                            title={`Remove ${plugin.manifest.name} from account`}
-                            onClick={() => void kernel.removePluginFromAccount(id)}
                             className="inline-flex items-center justify-center rounded-md border border-red-200 bg-white p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2584,7 +2608,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           {isActive ? (
                             <span className="font-semibold text-emerald-700">Active Theme</span>
                           ) : inAccount ? (
-                            <span className="font-medium text-slate-800">In My Account</span>
+                            <span className="font-medium text-slate-800">{activeProjectId ? 'In Project' : 'In My Account'}</span>
                           ) : (
                             'Catalog'
                           )}
@@ -2650,10 +2674,14 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         <button
                           type="button"
                           disabled={!canManage}
-                          aria-label={`Add ${theme.manifest.name} to My Account`}
-                          title={`Add ${theme.manifest.name} to My Account`}
+                          aria-label={activeProjectId ? `Install ${theme.manifest.name} in project` : `Add ${theme.manifest.name} to My Account`}
+                          title={activeProjectId ? `Install ${theme.manifest.name} in this project` : `Add ${theme.manifest.name} to My Account`}
                           onClick={async () => {
-                            await kernel.addThemeToAccount(entry.id);
+                            if (activeProjectId) {
+                              await kernel.installThemeInProject(activeProjectId, entry.id);
+                            } else {
+                              await kernel.addThemeToAccount(entry.id);
+                            }
                             void autoCaptureComponentFeaturedImage(kernel, themeSnapInput, { quiet: true, isAutoTrigger: true });
                           }}
                           className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
@@ -2737,9 +2765,13 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         <button
                           type="button"
                           disabled={!canManage}
-                          aria-label={`Remove ${theme.manifest.name} from account`}
-                          title={`Remove ${theme.manifest.name} from account`}
-                          onClick={() => void kernel.removeThemeFromAccount(entry.id)}
+                          aria-label={activeProjectId ? `Remove ${theme.manifest.name} from project` : `Remove ${theme.manifest.name} from account`}
+                          title={activeProjectId ? `Remove ${theme.manifest.name} from this project` : `Remove ${theme.manifest.name} from account`}
+                          onClick={() =>
+                            void (activeProjectId
+                              ? kernel.uninstallThemeFromProject(activeProjectId, entry.id)
+                              : kernel.removeThemeFromAccount(entry.id))
+                          }
                           className="inline-flex items-center justify-center rounded-md border border-red-200 bg-white p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2759,7 +2791,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
 
       {/* Tab 2b: Dashboard Themes Catalog */}
       {effectiveShowDashboardThemes ? (() => {
-        const installedDashIds = kernel.getUserDashboardThemeIds();
+        const installedDashIds = activeProjectId
+          ? kernel.getProjectDashboardThemeIds(activeProjectId)
+          : kernel.getUserDashboardThemeIds();
         const activeDashId = activeDashboardThemeId;
         return (
           <div className="space-y-4">
@@ -2918,7 +2952,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         {isDashActive ? (
                           <span className="font-semibold text-emerald-700">Active Dashboard</span>
                         ) : isInstalled ? (
-                          <span className="font-medium text-slate-800">Installed</span>
+                          <span className="font-medium text-slate-800">
+                            {activeProjectId ? 'In Project' : 'Installed'}
+                          </span>
                         ) : (
                           'Available'
                         )}
@@ -2963,7 +2999,11 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           disabled={!canManage}
                           title={requiredCount > 0 ? 'Install & Setup' : 'Install Theme'}
                           onClick={async () => {
-                            await kernel.addDashboardThemeToAccount(entry.id);
+                            if (activeProjectId) {
+                              await kernel.installDashboardThemeInProject(activeProjectId, entry.id);
+                            } else {
+                              await kernel.addDashboardThemeToAccount(entry.id);
+                            }
                             void autoCaptureComponentFeaturedImage(kernel, dashSnapInput, { quiet: true, isAutoTrigger: true });
                             if (dashDeps.orderedRequiredIds.length > 0) {
                               setDashApprovalModal({ theme: dt, mode: 'activate' });
@@ -3031,9 +3071,21 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         <button
                           type="button"
                           disabled={!canManage}
-                          aria-label={`Remove ${dt.manifest.name} from account`}
-                          title={`Remove ${dt.manifest.name} from account`}
-                          onClick={() => void kernel.removeDashboardThemeFromAccount(entry.id)}
+                          aria-label={
+                            activeProjectId
+                              ? `Remove ${dt.manifest.name} from project`
+                              : `Remove ${dt.manifest.name} from account`
+                          }
+                          title={
+                            activeProjectId
+                              ? `Remove ${dt.manifest.name} from this project`
+                              : `Remove ${dt.manifest.name} from account`
+                          }
+                          onClick={() =>
+                            void (activeProjectId
+                              ? kernel.uninstallDashboardThemeFromProject(activeProjectId, entry.id)
+                              : kernel.removeDashboardThemeFromAccount(entry.id))
+                          }
                           className="inline-flex shrink-0 items-center justify-center rounded-md border border-red-200 bg-white p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -3258,9 +3310,16 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                               type="button"
                               disabled={!canManage}
                               onClick={() =>
-                                void kernel.unlinkPluginFromDashboardTheme(activeDashId, id, {
-                                  deactivate: true,
-                                })
+                                void (activeProjectId
+                                  ? kernel.unlinkPluginFromDashboardThemeInProject(
+                                      activeProjectId,
+                                      activeDashId,
+                                      id,
+                                      { deactivate: true }
+                                    )
+                                  : kernel.unlinkPluginFromDashboardTheme(activeDashId, id, {
+                                      deactivate: true,
+                                    }))
                               }
                               className="inline-flex shrink-0 items-center rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-40 whitespace-nowrap cursor-pointer"
                             >
@@ -3273,7 +3332,15 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                             disabled={!canManage}
                             title={isActive ? 'Link to Dashboard' : inAccount ? 'Activate & Link' : 'Install & Link'}
                             onClick={async () => {
-                              await kernel.activatePluginFromDashboardTheme(activeDashId, id);
+                              if (activeProjectId) {
+                                await kernel.activatePluginFromDashboardThemeInProject(
+                                  activeProjectId,
+                                  activeDashId,
+                                  id
+                                );
+                              } else {
+                                await kernel.activatePluginFromDashboardTheme(activeDashId, id);
+                              }
                               void autoCaptureComponentFeaturedImage(kernel, dashPluginSnapInput, { quiet: true, isAutoTrigger: true });
                             }}
                             className="inline-flex shrink-0 items-center rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
@@ -3296,9 +3363,13 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           <button
                             type="button"
                             disabled={!canManage}
-                            aria-label={`Remove ${plugin.manifest.name} from account`}
-                            title={`Remove ${plugin.manifest.name} from account`}
-                            onClick={() => void kernel.removePluginFromAccount(id)}
+                            aria-label={activeProjectId ? `Remove ${plugin.manifest.name} from project` : `Remove ${plugin.manifest.name} from account`}
+                            title={activeProjectId ? `Remove ${plugin.manifest.name} from this project` : `Remove ${plugin.manifest.name} from account`}
+                            onClick={() =>
+                              void (activeProjectId
+                                ? kernel.uninstallPluginFromProject(activeProjectId, id)
+                                : kernel.removePluginFromAccount(id))
+                            }
                             className="inline-flex items-center justify-center rounded-md border border-red-200 bg-white p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

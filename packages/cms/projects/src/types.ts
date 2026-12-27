@@ -358,6 +358,7 @@ export interface ValdevraProjectContentState<
   themeCustomizers: Record<string, Record<string, unknown>>;
   themeLinkedPlugins: Record<string, string[]>;
   activeDashboardThemeId?: string;
+  installedDashboardThemes?: string[];
   previousDashboardThemeId?: string;
   dashboardThemeConfigs?: Record<string, Record<string, unknown>>;
   dashboardThemeLinkedPlugins?: Record<string, string[]>;

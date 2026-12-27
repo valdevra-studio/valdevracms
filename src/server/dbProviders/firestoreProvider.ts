@@ -163,6 +163,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
         method: 'POST',
         headers: { ...authHeaders(handle), 'Content-Type': 'application/json' },
         body: JSON.stringify({ pageSize: 1 }),
+        redirect: 'error',
         signal: controller.signal,
       }).finally(() => clearTimeout(timer));
 
@@ -223,6 +224,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
         method: 'POST',
         headers: { ...authHeaders(handle), 'Content-Type': 'application/json' },
         body: JSON.stringify({ pageSize: 100 }),
+        redirect: 'error',
         signal: controller.signal,
       }).finally(() => clearTimeout(timer));
 
@@ -252,6 +254,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
             const sampleRes = await fetch(sampleUrl, {
               method: 'GET',
               headers: authHeaders(handle),
+              redirect: 'error',
               signal: sampleController.signal,
             }).finally(() => clearTimeout(sampleTimer));
             if (sampleRes.ok) {
@@ -319,6 +322,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
       const res = await fetch(url, {
         method: 'GET',
         headers: authHeaders(handle),
+        redirect: 'error',
         signal: controller.signal,
       }).finally(() => clearTimeout(timer));
 
@@ -400,6 +404,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
       const listRes = await fetch(listUrl, {
         method: 'GET',
         headers: authHeaders(handle),
+        redirect: 'error',
         signal: listController.signal,
       }).finally(() => clearTimeout(listTimer));
 
@@ -475,6 +480,7 @@ export class FirestoreDatabaseProvider implements DatabaseProvider {
           method: 'PATCH',
           headers: { ...authHeaders(handle), 'Content-Type': 'application/json' },
           body: JSON.stringify({ fields: item.missingFields }),
+          redirect: 'error',
           signal: patchController.signal,
         }).finally(() => clearTimeout(patchTimer));
 

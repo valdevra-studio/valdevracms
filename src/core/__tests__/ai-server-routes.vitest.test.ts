@@ -152,11 +152,13 @@ describe('Server AI Platform Routes', () => {
       'openai',
       'OPENAI_API_KEY',
       { OPENAI_API_KEY: 'sk-mock' } as unknown as NodeJS.ProcessEnv,
-      (async () =>
-        new Response(JSON.stringify({ data: [] }), {
+      (async (_url, init) => {
+        expect(init?.redirect).toBe('error');
+        return new Response(JSON.stringify({ data: [] }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
-        })) as typeof fetch
+        });
+      }) as typeof fetch
     );
     expect(ok.configured).toBe(true);
     expect(ok.reachable).toBe(true);

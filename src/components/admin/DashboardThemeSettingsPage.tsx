@@ -109,7 +109,10 @@ export function DashboardThemeSettingsPage({
   const targetTheme = kernel.getDashboardThemeById(targetId) ?? kernel.getActiveDashboardTheme();
   const resolvedId = targetTheme.manifest.id;
   const isActive = resolvedId === activeId;
-  const isInstalled = kernel.getUserDashboardThemeIds().includes(resolvedId);
+  const installedDashIds = activeProjectId
+    ? kernel.getProjectDashboardThemeIds(activeProjectId)
+    : kernel.getUserDashboardThemeIds();
+  const isInstalled = installedDashIds.includes(resolvedId);
   const isPreviewingThis = previewDashboardThemeId === resolvedId;
 
   const linkedPluginIds = new Set(
@@ -369,9 +372,18 @@ export function DashboardThemeSettingsPage({
                   onClick={async () => {
                     setBusyPluginId(meta.pluginId);
                     try {
-                      await kernel.unlinkPluginFromDashboardTheme(resolvedId, meta.pluginId, {
-                        deactivate: true,
-                      });
+                      if (activeProjectId) {
+                        await kernel.unlinkPluginFromDashboardThemeInProject(
+                          activeProjectId,
+                          resolvedId,
+                          meta.pluginId,
+                          { deactivate: true }
+                        );
+                      } else {
+                        await kernel.unlinkPluginFromDashboardTheme(resolvedId, meta.pluginId, {
+                          deactivate: true,
+                        });
+                      }
                       if (expandedPluginId === meta.pluginId) setExpandedPluginId(null);
                     } finally {
                       setBusyPluginId(null);
@@ -389,7 +401,13 @@ export function DashboardThemeSettingsPage({
                 onClick={async () => {
                   setBusyPluginId(meta.pluginId);
                   try {
-                    const ok = await kernel.activatePluginFromDashboardTheme(resolvedId, meta.pluginId);
+                    const ok = activeProjectId
+                      ? await kernel.activatePluginFromDashboardThemeInProject(
+                          activeProjectId,
+                          resolvedId,
+                          meta.pluginId
+                        )
+                      : await kernel.activatePluginFromDashboardTheme(resolvedId, meta.pluginId);
                     if (ok && hasSettings) setExpandedPluginId(meta.pluginId);
                   } finally {
                     setBusyPluginId(null);
@@ -462,7 +480,11 @@ export function DashboardThemeSettingsPage({
             <button
               type="button"
               disabled={!canManage}
-              onClick={() => void kernel.addDashboardThemeToAccount(resolvedId)}
+              onClick={() =>
+                void (activeProjectId
+                  ? kernel.installDashboardThemeInProject(activeProjectId, resolvedId)
+                  : kernel.addDashboardThemeToAccount(resolvedId))
+              }
               className="rounded-md bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap"
             >
               Install Theme
@@ -592,7 +614,7 @@ export function DashboardThemeSettingsPage({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {allThemes.map((t) => {
               const tActive = t.manifest.id === activeId;
-              const tInstalled = kernel.getUserDashboardThemeIds().includes(t.manifest.id);
+              const tInstalled = installedDashIds.includes(t.manifest.id);
               const tSelected = t.manifest.id === resolvedId;
               return (
                 <div

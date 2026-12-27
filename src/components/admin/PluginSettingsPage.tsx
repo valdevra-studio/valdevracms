@@ -346,7 +346,9 @@ export function PluginSettingsPage({
   const catalogMeta = kernel.getCatalogPluginEntry(plugin.manifest.id);
   const isCore = Boolean(plugin.manifest.isCoreModule || catalogMeta?.isCore);
   const isActive = isCore || scopedEnabledPlugins.includes(plugin.manifest.id);
-  const isHidden = kernel.getUserHiddenPluginIds().includes(plugin.manifest.id);
+  const isHidden = activeProjectId
+    ? false
+    : kernel.getUserHiddenPluginIds().includes(plugin.manifest.id);
   const settingsConfig = kernel.getPluginSettingsConfig(plugin.manifest.id);
   const pluginValues =
     activeProjectId && projectBucket
@@ -435,11 +437,15 @@ export function PluginSettingsPage({
                 type="button"
                 disabled={!canManage}
                 onClick={async () => {
-                  await kernel.addPluginToAccount(plugin.manifest.id);
+                  if (activeProjectId) {
+                    await kernel.installPluginInProject(activeProjectId, plugin.manifest.id);
+                  } else {
+                    await kernel.addPluginToAccount(plugin.manifest.id);
+                  }
                 }}
                 className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
-                Add to My Plugins
+                {activeProjectId ? 'Add to Project' : 'Add to My Plugins'}
               </button>
             ) : !isCore ? (
               <>
@@ -468,25 +474,27 @@ export function PluginSettingsPage({
                   <Power className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isActive ? 'Deactivate' : 'Activate'}</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={!canManage}
-                  onClick={async () => {
-                    if (isHidden) {
-                      await kernel.unhidePluginForUser(plugin.manifest.id);
-                    } else {
-                      await kernel.hidePluginForUser(plugin.manifest.id);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                >
-                  {isHidden ? (
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{isHidden ? 'Show' : 'Hide'}</span>
-                </button>
+                {!activeProjectId ? (
+                  <button
+                    type="button"
+                    disabled={!canManage}
+                    onClick={async () => {
+                      if (isHidden) {
+                        await kernel.unhidePluginForUser(plugin.manifest.id);
+                      } else {
+                        await kernel.hidePluginForUser(plugin.manifest.id);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    {isHidden ? (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{isHidden ? 'Show' : 'Hide'}</span>
+                  </button>
+                ) : null}
               </>
             ) : null}
           </div>

@@ -275,6 +275,7 @@ export async function probeServerProvider(
     const res = await fetchImpl(targetUrl, {
       method: 'GET',
       headers,
+      redirect: 'error',
       signal,
     });
     await readBoundedText(res, 65_536, `${meta.name} probe response`);

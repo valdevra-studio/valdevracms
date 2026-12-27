@@ -155,7 +155,8 @@ describe('SSRF-Safe TLS Probe & Server DNS Adapters', () => {
         daysRemaining: 60,
         issuer: 'Test CA',
       }),
-      dnsFetchFn: (async (url) => {
+      dnsFetchFn: (async (url, init) => {
+        expect(init?.redirect).toBe('error');
         const target = String(url);
         if (target.includes('api.digitalocean.com')) {
           return new Response(JSON.stringify({ domain_record: { id: 987654 } }), {

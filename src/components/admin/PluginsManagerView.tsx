@@ -171,7 +171,7 @@ export function PluginsManagerView() {
           new Set([...(projectBucket.installedPlugins ?? []), ...(projectBucket.enabledPlugins ?? [])])
         )
       : kernel.getUserPluginIds();
-  const hiddenPluginIds = kernel.getUserHiddenPluginIds();
+  const hiddenPluginIds = activeProjectId ? [] : kernel.getUserHiddenPluginIds();
   const enabledPluginSet = new Set(
     activeProjectId && projectBucket ? projectBucket.enabledPlugins : snapshot.enabledPlugins
   );
@@ -698,29 +698,31 @@ export function PluginsManagerView() {
                             ) : null}
                             {!isCore ? (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={!canManage}
-                                  aria-label={`${isHidden ? 'Show' : 'Hide'} ${plugin.manifest.name}`}
-                                  onClick={() =>
-                                    void (isHidden
-                                      ? kernel.unhidePluginForUser(id)
-                                      : kernel.hidePluginForUser(id))
-                                  }
-                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap disabled:opacity-40 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                                >
-                                  {isHidden ? (
-                                    <>
-                                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                      Show
-                                    </>
-                                  ) : (
-                                    <>
-                                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                                      Hide
-                                    </>
-                                  )}
-                                </button>
+                                {!activeProjectId ? (
+                                  <button
+                                    type="button"
+                                    disabled={!canManage}
+                                    aria-label={`${isHidden ? 'Show' : 'Hide'} ${plugin.manifest.name}`}
+                                    onClick={() =>
+                                      void (isHidden
+                                        ? kernel.unhidePluginForUser(id)
+                                        : kernel.hidePluginForUser(id))
+                                    }
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap disabled:opacity-40 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                  >
+                                    {isHidden ? (
+                                      <>
+                                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Show
+                                      </>
+                                    ) : (
+                                      <>
+                                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Hide
+                                      </>
+                                    )}
+                                  </button>
+                                ) : null}
                                 <button
                                   type="button"
                                   disabled={!canManage}
@@ -908,29 +910,31 @@ export function PluginsManagerView() {
 
                         {!isCore ? (
                           <>
-                            <button
-                              type="button"
-                              disabled={!canManage}
-                              aria-label={`${isHidden ? 'Show' : 'Hide'} ${plugin.manifest.name}`}
-                              onClick={() =>
-                                void (isHidden
-                                  ? kernel.unhidePluginForUser(id)
-                                  : kernel.hidePluginForUser(id))
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap disabled:opacity-40 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                            >
-                              {isHidden ? (
-                                <>
-                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Show
-                                </>
-                              ) : (
-                                <>
-                                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Hide
-                                </>
-                              )}
-                            </button>
+                            {!activeProjectId ? (
+                              <button
+                                type="button"
+                                disabled={!canManage}
+                                aria-label={`${isHidden ? 'Show' : 'Hide'} ${plugin.manifest.name}`}
+                                onClick={() =>
+                                  void (isHidden
+                                    ? kernel.unhidePluginForUser(id)
+                                    : kernel.hidePluginForUser(id))
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap disabled:opacity-40 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                              >
+                                {isHidden ? (
+                                  <>
+                                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Show
+                                  </>
+                                ) : (
+                                  <>
+                                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Hide
+                                  </>
+                                )}
+                              </button>
+                            ) : null}
 
                             <button
                               type="button"

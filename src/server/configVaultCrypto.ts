@@ -99,7 +99,13 @@ export function decryptVaultSecret(
   const iv = Buffer.from(envelope.ivB64, 'base64');
   const tag = Buffer.from(envelope.tagB64, 'base64');
   const ciphertext = Buffer.from(envelope.ciphertextB64, 'base64');
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  if (iv.length !== 12) {
+    throw new Error('Invalid vault initialization vector length.');
+  }
+  if (tag.length !== 16) {
+    throw new Error('Invalid vault authentication tag length.');
+  }
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   decipher.setAAD(Buffer.from(expectedAadContext, 'utf8'));
   decipher.setAuthTag(tag);
   const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);

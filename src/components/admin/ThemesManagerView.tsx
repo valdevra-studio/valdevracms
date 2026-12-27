@@ -367,12 +367,20 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
           }`}
         >
           <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Dashboard Themes ({kernel.getUserDashboardThemeIds().length})</span>
+          <span>
+            Dashboard Themes (
+            {activeProjectId
+              ? kernel.getProjectDashboardThemeIds(activeProjectId).length
+              : kernel.getUserDashboardThemeIds().length}
+            )
+          </span>
         </button>
       </div>
 
       {activeTab === 'dashboard' ? (() => {
-        const installedDashIds = kernel.getUserDashboardThemeIds();
+        const installedDashIds = activeProjectId
+          ? kernel.getProjectDashboardThemeIds(activeProjectId)
+          : kernel.getUserDashboardThemeIds();
         const activeDashId = effectiveActiveDashThemeId;
         const prevDashId = effectivePrevDashThemeId;
         const canRollback = prevDashId !== activeDashId && Boolean(kernel.getDashboardThemeById(prevDashId));
@@ -737,8 +745,19 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                             <button
                               type="button"
                               disabled={!canManage}
-                              aria-label={`Remove ${dt.manifest.name}`}
-                              onClick={() => void kernel.removeDashboardThemeFromAccount(dt.manifest.id)}
+                              aria-label={
+                                activeProjectId
+                                  ? `Remove ${dt.manifest.name} from project`
+                                  : `Remove ${dt.manifest.name}`
+                              }
+                              onClick={() =>
+                                void (activeProjectId
+                                  ? kernel.uninstallDashboardThemeFromProject(
+                                      activeProjectId,
+                                      dt.manifest.id
+                                    )
+                                  : kernel.removeDashboardThemeFromAccount(dt.manifest.id))
+                              }
                               className="inline-flex items-center gap-1 rounded-lg border border-red-200/80 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40 whitespace-nowrap cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

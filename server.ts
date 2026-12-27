@@ -5,15 +5,6 @@ import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
 import { defineEnv, v } from './packages/core/src/index.ts';
 import { attachGracefulShutdown } from './packages/server/src/index.ts';
-import { createCmsValdevraServerRuntime } from './src/server/valdevraServer.ts';
-import { mountServerAiRoutes } from './src/server/aiRoutes.ts';
-import { mountStudioProjectRoutes } from './src/server/projectRoutes.ts';
-import { mountMultiDatabaseRoutes } from './src/server/multiDatabaseRoutes.ts';
-import { createStudioAuthService } from './src/server/studioAuth.ts';
-import { createRuntimeEnvConfigService, setActiveRuntimeEnvService } from './src/server/runtimeEnvConfig.ts';
-import { mountAiEngineeringRoutes } from './src/server/aiEngineeringRoutes.ts';
-import { mountWebAiRoutes } from './src/server/webAiRoutes.ts';
-import { mountPackageRegistryRoutes } from './src/server/packageRegistryRoutes.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,6 +17,36 @@ const PORT = env.PORT;
 const IS_PROD = env.NODE_ENV === 'production';
 
 async function startServer() {
+  // Plain `node server.ts` (production start) does not resolve tsconfig path aliases
+  // or extensionless/.js-mapped TS imports without registering the tsx ESM loader.
+  const isRunningUnderTsx = process.execArgv.some((arg) => arg.includes('tsx'));
+  if (!isRunningUnderTsx) {
+    const { register } = await import('tsx/esm/api');
+    register();
+  }
+
+  const [
+    { createCmsValdevraServerRuntime },
+    { mountServerAiRoutes },
+    { mountStudioProjectRoutes },
+    { mountMultiDatabaseRoutes },
+    { createStudioAuthService },
+    { createRuntimeEnvConfigService, setActiveRuntimeEnvService },
+    { mountAiEngineeringRoutes },
+    { mountWebAiRoutes },
+    { mountPackageRegistryRoutes },
+  ] = await Promise.all([
+    import('./src/server/valdevraServer.ts'),
+    import('./src/server/aiRoutes.ts'),
+    import('./src/server/projectRoutes.ts'),
+    import('./src/server/multiDatabaseRoutes.ts'),
+    import('./src/server/studioAuth.ts'),
+    import('./src/server/runtimeEnvConfig.ts'),
+    import('./src/server/aiEngineeringRoutes.ts'),
+    import('./src/server/webAiRoutes.ts'),
+    import('./src/server/packageRegistryRoutes.ts'),
+  ]);
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);

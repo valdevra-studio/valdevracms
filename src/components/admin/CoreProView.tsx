@@ -213,6 +213,10 @@ export function CoreProView({
   const canManage = kernel.can('settings:write');
   const trackedDisposals = kernel.disposal.getCount(CORE_PRO_PLUGIN_ID);
   const registeredCorePlugin = kernel.getPluginById(CORE_PRO_PLUGIN_ID) ?? coreProPlugin;
+  const scopedProjectBucket = activeProjectId ? snapshot.projectData?.[activeProjectId] : undefined;
+  const scopedEnabledPlugins = scopedProjectBucket
+    ? scopedProjectBucket.enabledPlugins
+    : snapshot.enabledPlugins;
   const activeCoreSet = new Set(snapshot.enabledCorePlugins ?? []);
   const activeCoreEntries = (snapshot.enabledCorePlugins ?? [])
     .map((pid) => kernel.getCoreCatalogEntry(pid))
@@ -383,7 +387,7 @@ export function CoreProView({
           ...snapshot.pluginCatalogIds,
           ...snapshot.externalPluginPackageIds,
         ])
-      ).filter((id) => !snapshot.enabledPlugins.includes(id));
+      ).filter((id) => !scopedEnabledPlugins.includes(id));
       if (allIds.length === 0) {
         setLastBatchSummary('All available catalog and user plugins are already active.');
         kernel.notify({
@@ -414,7 +418,7 @@ export function CoreProView({
     if (!canManage || meshBusy) return;
     setMeshBusy(true);
     try {
-      const nonCore = snapshot.enabledPlugins.filter((id) => id !== CORE_PRO_PLUGIN_ID);
+      const nonCore = scopedEnabledPlugins.filter((id) => id !== CORE_PRO_PLUGIN_ID);
       const res = await kernel.deactivatePluginsBatch(nonCore);
       setConfirmDeactivateNonCore(false);
       const summary = `Deactivated ${res.deactivated.length} non-core plugin${
@@ -449,9 +453,9 @@ export function CoreProView({
       ...snapshot.pluginCatalogIds,
       ...snapshot.externalPluginPackageIds,
     ])
-  ).filter((id) => !snapshot.enabledPlugins.includes(id)).length;
+  ).filter((id) => !scopedEnabledPlugins.includes(id)).length;
 
-  const activeNonCoreCount = snapshot.enabledPlugins.filter(
+  const activeNonCoreCount = scopedEnabledPlugins.filter(
     (id) => id !== CORE_PRO_PLUGIN_ID
   ).length;
 
@@ -2149,7 +2153,7 @@ export function CoreProView({
                       </span>{' '}
                       · Active plugins:{' '}
                       <span className="font-mono tabular-nums text-slate-900">
-                        {snapshot.enabledPlugins.length}
+                        {scopedEnabledPlugins.length}
                       </span>{' '}
                       · Core disposals:{' '}
                       <span className="font-mono tabular-nums text-slate-900">

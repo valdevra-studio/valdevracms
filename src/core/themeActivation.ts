@@ -368,7 +368,14 @@ export async function activateDashboardThemeWithDependencies(
   options?: { projectId?: string; includeOptional?: boolean; extraPluginIds?: readonly string[] }
 ): Promise<ActivateThemeWithDependenciesResult> {
   const projectId = options?.projectId;
-  if (!kernel.getUserDashboardThemeIds().includes(themeId)) {
+  if (projectId) {
+    if (!kernel.getProjectDashboardThemeIds(projectId).includes(themeId)) {
+      const added = await kernel.installDashboardThemeInProject(projectId, themeId);
+      if (!added && !kernel.getProjectDashboardThemeIds(projectId).includes(themeId)) {
+        return buildEmptyResult(false);
+      }
+    }
+  } else if (!kernel.getUserDashboardThemeIds().includes(themeId)) {
     const added = await kernel.addDashboardThemeToAccount(themeId);
     if (!added && !kernel.getUserDashboardThemeIds().includes(themeId)) {
       return buildEmptyResult(false);

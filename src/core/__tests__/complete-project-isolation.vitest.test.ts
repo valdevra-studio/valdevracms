@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { API_VERSION, type ValdevraPlugin, type ValdevraTheme } from '@cmsvaldevra/sdk';
+import { z } from '@/src/valdevra/zodCompat';
 import {
   DEFAULT_ROOT_PROJECT_ID,
   createProjectRecord,
@@ -1427,5 +1429,147 @@ describe('Complete Project Isolation — 3 Accounts, Normalized Default Projects
     expect(await kernel.restoreProjectBackup(rootProject.id, 'pbk-bad-proto')).toBe(false);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(await kernel.restoreProjectBackup(rootProject.id, validBackup!.id)).toBe(true);
+  });
+
+  it('keeps Default Project backups, installs, theme/plugin library state, and cross-tab Studio sync strictly isolated', async () => {
+    const sharedAdapter = new MemoryDataAdapter();
+    const k1 = new ValdevraKernel({ adapter: sharedAdapter, disableBroadcast: true });
+    const k2 = new ValdevraKernel({ adapter: sharedAdapter, disableBroadcast: true });
+
+    const mkPlugin = (id: string): ValdevraPlugin => ({
+      manifest: {
+        id,
+        name: `Plugin ${id}`,
+        version: '1.0.0',
+        apiVersion: API_VERSION,
+        author: 'QA',
+        description: 'Isolation test plugin',
+        permissions: [],
+      },
+      onActivate: () => {},
+    });
+
+    const mkTheme = (id: string): ValdevraTheme => {
+      const Empty = () => null;
+      return {
+        manifest: {
+          id,
+          name: `Theme ${id}`,
+          version: '1.0.0',
+          apiVersion: API_VERSION,
+          author: 'QA',
+          description: 'Isolation test theme',
+          supports: { darkMode: false, menus: ['primary'], widgetAreas: ['frontend.sidebar'] },
+        },
+        tokens: {
+          colors: {
+            background: '#ffffff',
+            surface: '#f8fafc',
+            surfaceMuted: '#f1f5f9',
+            text: '#0f172a',
+            textMuted: '#64748b',
+            border: '#e2e8f0',
+            accent: '#0f172a',
+            accentText: '#ffffff',
+          },
+          typography: { displayFont: 'sans-serif', bodyFont: 'sans-serif', monoFont: 'monospace' },
+          spacing: { containerMax: '1120px', sectionGap: '2rem' },
+          radii: { card: '0.5rem', button: '0.375rem' },
+        },
+        customizerSchema: z.object({ accentColor: z.string() }),
+        customizerDefaults: { accentColor: '#0f172a' },
+        templates: { Shell: Empty, Home: Empty, Single: Empty, Page: Empty, Archive: Empty, NotFound: Empty },
+      };
+    };
+
+    for (const k of [k1, k2]) {
+      k.registerPlugin(mkPlugin('valdevra-core-pro'));
+      k.registerPlugin(mkPlugin('dp-only-plugin'));
+      k.registerPlugin(mkPlugin('proj-linked-plugin'));
+      k.registerTheme(mkTheme('dp-theme'));
+      k.registerTheme(mkTheme('studio-theme'));
+      k.registerTheme(mkTheme('beta-theme'));
+    }
+
+    await k1.boot();
+    await k2.boot();
+    const rootId = k1.getSnapshot().rootProjectId;
+
+    // 1. Mutate Studio theme (activeProjectContextId === null), then verify creating/restoring
+    //    Default Project backup from Studio operates strictly on Default Project's bucket.
+    await k1.switchTheme('studio-theme');
+    expect(k1.getSnapshot().activeThemeId).toBe('studio-theme');
+    expect(k1.getProjectState(rootId)!.activeThemeId).not.toBe('studio-theme');
+
+    await k1.activateThemeInProject(rootId, 'dp-theme');
+    const dpBackup = await k1.createProjectBackup(rootId, 'DP Backup');
+    expect(dpBackup).not.toBeNull();
+    expect(JSON.parse(dpBackup!.snapshotJson).activeThemeId).toBe('dp-theme');
+
+    await k1.installPluginInProject(rootId, 'dp-only-plugin');
+    expect(k1.getProjectState(rootId)!.installedPlugins).toContain('dp-only-plugin');
+    expect(k1.getSnapshot().installedPlugins).not.toContain('dp-only-plugin');
+
+    // Restoring Default Project backup from Studio must NOT overwrite Studio's theme.
+    expect(await k1.restoreProjectBackup(rootId, dpBackup!.id)).toBe(true);
+    expect(k1.getSnapshot().activeThemeId).toBe('studio-theme');
+    expect(k1.getProjectState(rootId)!.activeThemeId).toBe('dp-theme');
+
+    // 2. Switching themes or activating theme/dashboard plugins inside a project must NOT pollute global account libraries.
+    const projBRes = await k1.createProject({
+      name: 'Beta Isolated',
+      slug: 'beta-isolated',
+      blueprintId: 'corporate-website',
+      domainStrategy: 'path',
+    });
+    expect(projBRes.ok).toBe(true);
+    if (!projBRes.ok) return;
+    const projB = projBRes.project.id;
+
+    // Establish explicit account libraries before entering project B
+    const acctThemesBefore = [...k1.getUserThemeIds()];
+    const acctPluginsBefore = [...k1.getUserPluginIds()];
+    expect(acctThemesBefore).not.toContain('beta-theme');
+    expect(acctPluginsBefore).not.toContain('proj-linked-plugin');
+
+    await k1.switchProjectContext(projB);
+    expect(await k1.updateProjectTheme(projB, 'beta-theme')).toBe(true);
+    expect(await k1.activatePluginFromThemeInProject(projB, 'beta-theme', 'proj-linked-plugin')).toBe(true);
+    expect(k1.getUserThemeIds()).not.toContain('beta-theme');
+    expect(k1.getUserPluginIds()).not.toContain('proj-linked-plugin');
+    expect(k1.getProjectState(projB)!.activeThemeId).toBe('beta-theme');
+    expect(k1.getProjectState(projB)!.enabledPlugins).toContain('proj-linked-plugin');
+
+    // 2b. Dashboard theme installs/switches/uninstalls inside a project must stay strictly inside that project.
+    const extraDash = k1
+      .getAllDashboardThemes()
+      .find((t) => !t.manifest.isCoreFallback && !k1.getUserDashboardThemeIds().includes(t.manifest.id));
+    if (extraDash) {
+      const dashId = extraDash.manifest.id;
+      expect(await k1.installDashboardThemeInProject(projB, dashId)).toBe(true);
+      expect(k1.getProjectDashboardThemeIds(projB)).toContain(dashId);
+      expect(k1.getProjectDashboardThemeIds(rootId)).not.toContain(dashId);
+      expect(k1.getUserDashboardThemeIds()).not.toContain(dashId);
+
+      expect(await k1.switchDashboardThemeInProject(projB, dashId)).toBe(true);
+      expect(k1.getProjectState(projB)!.activeDashboardThemeId).toBe(dashId);
+      expect(k1.getProjectState(rootId)!.activeDashboardThemeId).not.toBe(dashId);
+      expect(k1.getUserDashboardThemeIds()).not.toContain(dashId);
+
+      // Cannot uninstall active dashboard theme
+      expect(await k1.uninstallDashboardThemeFromProject(projB, dashId)).toBe(false);
+      // Roll back to core fallback, then uninstall cleanly from projB
+      expect(await k1.rollbackDashboardThemeInProject(projB)).toBe(true);
+      expect(await k1.uninstallDashboardThemeFromProject(projB, dashId)).toBe(true);
+      expect(k1.getProjectDashboardThemeIds(projB)).not.toContain(dashId);
+    }
+
+    // 3. Cross-tab reloadFromAdapter in Studio (activeProjectContextId === null) must NOT overwrite
+    //    Studio's working theme with Default Project's bucket.
+    await k2.switchTheme('studio-theme');
+    expect(k2.getSnapshot().activeProjectContextId).toBeNull();
+    const reload = (k2 as unknown as { reloadFromAdapter: () => Promise<void> }).reloadFromAdapter.bind(k2);
+    await reload();
+    expect(k2.getSnapshot().activeThemeId).toBe('studio-theme');
   });
 });

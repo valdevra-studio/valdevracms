@@ -229,8 +229,11 @@ export function FrontendRenderer() {
     : undefined;
   const isPreviewMode = Boolean(previewThemeObj);
   const projectThemeObj = kernel.getThemeById(scopedThemeId);
-  const activeTheme = previewThemeObj ?? projectThemeObj ?? kernel.getActiveTheme() ?? valdevraCoreTheme;
   const fallbackTheme = kernel.getThemeById('valdevra-core-theme') ?? valdevraCoreTheme;
+  const activeTheme =
+    previewThemeObj ??
+    projectThemeObj ??
+    (projectBucket ? fallbackTheme : (kernel.getActiveTheme() ?? valdevraCoreTheme));
   const tokenStyles = kernel.getFrontendTokenStyles(activeTheme.manifest.id);
   const customizer = scopedThemeCustomizers[activeTheme.manifest.id] ?? {};
   const isPreviewThemeActive = scopedThemeId === activeTheme.manifest.id;
@@ -245,17 +248,17 @@ export function FrontendRenderer() {
   };
   const effectiveSiteSettings = scopedSiteSettings ?? snapshot.siteSettings;
 
-  // Return to Project plugin enforcement & strict RBAC check
-  const returnToProjectInstalled =
-    snapshot.installedPlugins.includes('valdevra-return-to-project') ||
-    (projectBucket?.installedPlugins ?? []).includes('valdevra-return-to-project');
-  const returnToProjectActive =
-    snapshot.enabledPlugins.includes('valdevra-return-to-project') ||
-    (projectBucket?.enabledPlugins ?? []).includes('valdevra-return-to-project');
+  // Return to Project plugin enforcement & strict RBAC check (strictly scoped per project bucket)
+  const returnToProjectInstalled = projectBucket
+    ? (projectBucket.installedPlugins ?? []).includes('valdevra-return-to-project')
+    : snapshot.installedPlugins.includes('valdevra-return-to-project');
+  const returnToProjectActive = projectBucket
+    ? (projectBucket.enabledPlugins ?? []).includes('valdevra-return-to-project')
+    : snapshot.enabledPlugins.includes('valdevra-return-to-project');
   const returnToProjectConfig = (
-    projectBucket?.pluginSettings?.['valdevra-return-to-project'] ??
-    snapshot.pluginSettings?.['valdevra-return-to-project'] ??
-    null
+    projectBucket
+      ? (projectBucket.pluginSettings?.['valdevra-return-to-project'] ?? null)
+      : (snapshot.pluginSettings?.['valdevra-return-to-project'] ?? null)
   ) as ReturnToProjectPluginConfigInput | null;
   const activeUser = snapshot.users.find((u) => u.id === snapshot.activeUserId);
   const isPlatformSuperAdmin = activeUser?.roleId === 'role-superadmin';

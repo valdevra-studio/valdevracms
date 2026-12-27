@@ -58,6 +58,12 @@
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/manrope": "^6.0.0",
+    "@fontsource/newsreader": "^6.0.1",
+    "@fontsource/outfit": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.1",
+    "@fontsource/plus-jakarta-sans": "^6.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",

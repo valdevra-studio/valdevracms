@@ -4521,16 +4521,18 @@ export class ValdevraKernel {
         if (finalAnalysis) {
           this.lastActivationAnalysis = finalAnalysis;
         }
-        const uid = this.state.activeUserId;
-        const currentLib = this.getUserPluginIds(uid);
-        const missingFromLib = [pluginId, ...autoDepsActivated].filter(
-          (id) => !currentLib.includes(id)
-        );
-        if (missingFromLib.length > 0) {
-          this.state.userPluginLibrary = {
-            ...(this.state.userPluginLibrary ?? {}),
-            [uid]: [...currentLib, ...missingFromLib],
-          };
+        if (!this.activeProjectContextId) {
+          const uid = this.state.activeUserId;
+          const currentLib = this.getUserPluginIds(uid);
+          const missingFromLib = [pluginId, ...autoDepsActivated].filter(
+            (id) => !currentLib.includes(id)
+          );
+          if (missingFromLib.length > 0) {
+            this.state.userPluginLibrary = {
+              ...(this.state.userPluginLibrary ?? {}),
+              [uid]: [...currentLib, ...missingFromLib],
+            };
+          }
         }
         await this.persist('PLUGIN_TOGGLED', pluginId);
         for (const id of [...autoDepsActivated, pluginId]) {
@@ -4784,13 +4786,13 @@ export class ValdevraKernel {
         } else {
           autoActivatedDependencies.push(id);
         }
-        if (!libSet.has(id)) {
+        if (!this.activeProjectContextId && !libSet.has(id)) {
           libSet.add(id);
           libDirty = true;
         }
       }
 
-      if (libDirty) {
+      if (!this.activeProjectContextId && libDirty) {
         this.state.userPluginLibrary = {
           ...(this.state.userPluginLibrary ?? {}),
           [uid]: Array.from(libSet),
@@ -5128,7 +5130,10 @@ export class ValdevraKernel {
     return { updatedTheme, updatedPlugins };
   }
 
-  async switchTheme(themeId: string): Promise<boolean> {
+  async switchTheme(
+    themeId: string,
+    options?: { skipAccountLibrary?: boolean }
+  ): Promise<boolean> {
     const theme = await this.ensureThemeLoaded(themeId);
     if (!theme) {
       this.addLog('error', 'theme-engine', `Cannot switch to missing theme "${themeId}".`);
@@ -5141,13 +5146,15 @@ export class ValdevraKernel {
         ...(theme.customizerDefaults as Record<string, unknown>),
       };
     }
-    const uid = this.state.activeUserId;
-    const userThemes = this.getUserThemeIds(uid);
-    if (!userThemes.includes(themeId)) {
-      this.state.userThemeLibrary = {
-        ...(this.state.userThemeLibrary ?? {}),
-        [uid]: [...userThemes, themeId],
-      };
+    if (!options?.skipAccountLibrary) {
+      const uid = this.state.activeUserId;
+      const userThemes = this.getUserThemeIds(uid);
+      if (!userThemes.includes(themeId)) {
+        this.state.userThemeLibrary = {
+          ...(this.state.userThemeLibrary ?? {}),
+          [uid]: [...userThemes, themeId],
+        };
+      }
     }
     this.syncVwfExtensionContributions();
     this.syncActiveProjectWorkingBucket();
@@ -5313,7 +5320,10 @@ export class ValdevraKernel {
     return true;
   }
 
-  async switchDashboardTheme(themeId: string): Promise<boolean> {
+  async switchDashboardTheme(
+    themeId: string,
+    options?: { skipAccountLibrary?: boolean }
+  ): Promise<boolean> {
     if (!this.requirePermission('settings:write')) return false;
     const theme = this.getDashboardThemeById(themeId);
     if (!theme) {
@@ -5325,13 +5335,15 @@ export class ValdevraKernel {
       this.state.previousDashboardThemeId = currentId;
     }
     this.state.activeDashboardThemeId = themeId;
-    const uid = this.state.activeUserId;
-    const installed = this.getUserDashboardThemeIds(uid);
-    if (!installed.includes(themeId)) {
-      this.state.userDashboardThemeLibrary = {
-        ...(this.state.userDashboardThemeLibrary ?? {}),
-        [uid]: [...installed, themeId],
-      };
+    if (!options?.skipAccountLibrary && !this.activeProjectContextId) {
+      const uid = this.state.activeUserId;
+      const installed = this.getUserDashboardThemeIds(uid);
+      if (!installed.includes(themeId)) {
+        this.state.userDashboardThemeLibrary = {
+          ...(this.state.userDashboardThemeLibrary ?? {}),
+          [uid]: [...installed, themeId],
+        };
+      }
     }
     if (!this.state.dashboardThemeConfigs?.[themeId]) {
       this.state.dashboardThemeConfigs = {
@@ -6704,9 +6716,8 @@ export class ValdevraKernel {
       externalThemePackages: b.externalThemePackages ?? this.state.externalThemePackages ?? [],
       externalApis: b.externalApis ?? [],
     };
-    const targetProjectId =
-      this.activeProjectContextId ?? (this.state.rootProjectId ?? DEFAULT_ROOT_PROJECT_ID);
-    if (this.state.projectData && this.getProjectById(targetProjectId)) {
+    const targetProjectId = this.activeProjectContextId;
+    if (targetProjectId && this.state.projectData && this.getProjectById(targetProjectId)) {
       this.state.projectData[targetProjectId] = this.captureWorkingProjectState();
     }
     this.state.workingContextProjectId = this.activeProjectContextId ?? null;
@@ -7249,6 +7260,17 @@ export class ValdevraKernel {
       themeCustomizers: structuredClone(this.state.themeCustomizers),
       themeLinkedPlugins: structuredClone(this.state.themeLinkedPlugins ?? {}),
       activeDashboardThemeId: this.state.activeDashboardThemeId ?? DEFAULT_DASHBOARD_THEME_ID,
+      installedDashboardThemes: Array.from(
+        new Set([
+          ...(this.activeProjectContextId &&
+          this.state.projectData?.[this.activeProjectContextId]?.installedDashboardThemes
+            ? this.state.projectData[this.activeProjectContextId]!.installedDashboardThemes!
+            : []),
+          DEFAULT_DASHBOARD_THEME_ID,
+          this.state.activeDashboardThemeId ?? DEFAULT_DASHBOARD_THEME_ID,
+          ...Object.keys(this.state.dashboardThemeConfigs ?? {}),
+        ])
+      ),
       previousDashboardThemeId: this.state.previousDashboardThemeId ?? DEFAULT_DASHBOARD_THEME_ID,
       dashboardThemeConfigs: structuredClone(this.state.dashboardThemeConfigs ?? {}),
       dashboardThemeLinkedPlugins: structuredClone(this.state.dashboardThemeLinkedPlugins ?? {}),
@@ -7545,6 +7567,7 @@ export class ValdevraKernel {
       themeCustomizers: {},
       themeLinkedPlugins: {},
       activeDashboardThemeId: DEFAULT_DASHBOARD_THEME_ID,
+      installedDashboardThemes: [DEFAULT_DASHBOARD_THEME_ID],
       previousDashboardThemeId: DEFAULT_DASHBOARD_THEME_ID,
       dashboardThemeConfigs: {},
       dashboardThemeLinkedPlugins: {},
@@ -8402,9 +8425,8 @@ export class ValdevraKernel {
   ): Promise<ValdevraProjectBackup | null> {
     const target = this.getProjectById(projectId);
     if (!target) return null;
-    const activeCtx = this.activeProjectContextId ?? (this.state.rootProjectId ?? DEFAULT_ROOT_PROJECT_ID);
     const bucket =
-      activeCtx === projectId
+      this.activeProjectContextId === projectId
         ? this.captureWorkingProjectState()
         : this.state.projectData?.[projectId];
     if (!bucket) return null;
@@ -8483,9 +8505,7 @@ export class ValdevraKernel {
       >;
       this.state.projectData = this.state.projectData ?? {};
       this.state.projectData[projectId] = parsed;
-      const activeCtx =
-        this.activeProjectContextId ?? (this.state.rootProjectId ?? DEFAULT_ROOT_PROJECT_ID);
-      if (activeCtx === projectId) {
+      if (this.activeProjectContextId === projectId) {
         this.applyWorkingProjectState(parsed);
         await this.ensureThemeLoaded(parsed.activeThemeId);
       }
@@ -8515,7 +8535,7 @@ export class ValdevraKernel {
     bucket.installedThemes = Array.from(nextThemes);
     bucket.activeThemeId = themeId;
     if (this.activeProjectContextId === projectId) {
-      return this.switchTheme(themeId);
+      return this.switchTheme(themeId, { skipAccountLibrary: true });
     }
     await this.persist('THEME_CHANGED', `project:${projectId}:${themeId}`);
     this.notify({
@@ -8541,14 +8561,9 @@ export class ValdevraKernel {
       bucket.previousDashboardThemeId = currentId;
     }
     bucket.activeDashboardThemeId = themeId;
-    const uid = this.state.activeUserId;
-    const installed = this.getUserDashboardThemeIds(uid);
-    if (!installed.includes(themeId)) {
-      this.state.userDashboardThemeLibrary = {
-        ...(this.state.userDashboardThemeLibrary ?? {}),
-        [uid]: [...installed, themeId],
-      };
-    }
+    bucket.installedDashboardThemes = Array.from(
+      new Set([...(bucket.installedDashboardThemes ?? []), DEFAULT_DASHBOARD_THEME_ID, themeId])
+    );
     if (!bucket.dashboardThemeConfigs?.[themeId]) {
       bucket.dashboardThemeConfigs = {
         ...(bucket.dashboardThemeConfigs ?? {}),
@@ -8556,7 +8571,7 @@ export class ValdevraKernel {
       };
     }
     if (this.activeProjectContextId === projectId) {
-      return this.switchDashboardTheme(themeId);
+      return this.switchDashboardTheme(themeId, { skipAccountLibrary: true });
     }
     await this.persist('THEME_CHANGED', `project:${projectId}:dashboard-switch:${themeId}`);
     this.notify({
@@ -8564,6 +8579,87 @@ export class ValdevraKernel {
       description: 'Updated strictly for this project.',
       variant: 'success',
     });
+    this.emit();
+    return true;
+  }
+
+  getProjectDashboardThemeIds(projectId: string): string[] {
+    const bucket = this.state.projectData?.[projectId];
+    if (!bucket) return [DEFAULT_DASHBOARD_THEME_ID];
+    return Array.from(
+      new Set([
+        DEFAULT_DASHBOARD_THEME_ID,
+        ...(bucket.installedDashboardThemes ?? []),
+        ...(bucket.activeDashboardThemeId ? [bucket.activeDashboardThemeId] : []),
+        ...Object.keys(bucket.dashboardThemeConfigs ?? {}),
+      ])
+    ).filter((id) => Boolean(this.getDashboardThemeById(id)));
+  }
+
+  async installDashboardThemeInProject(projectId: string, themeId: string): Promise<boolean> {
+    if (!this.requirePermission('settings:write')) return false;
+    const theme = this.getDashboardThemeById(themeId);
+    if (!theme) return false;
+    const bucket = this.getMutableProjectBucket(projectId);
+    if (!bucket) return false;
+    const next = new Set(bucket.installedDashboardThemes ?? [DEFAULT_DASHBOARD_THEME_ID]);
+    next.add(DEFAULT_DASHBOARD_THEME_ID);
+    next.add(themeId);
+    bucket.installedDashboardThemes = Array.from(next);
+    if (!bucket.dashboardThemeConfigs?.[themeId]) {
+      bucket.dashboardThemeConfigs = {
+        ...(bucket.dashboardThemeConfigs ?? {}),
+        [themeId]: { ...theme.configDefaults },
+      };
+      if (this.activeProjectContextId === projectId) {
+        this.state.dashboardThemeConfigs = structuredClone(bucket.dashboardThemeConfigs);
+      }
+    }
+    this.pushProjectAudit(
+      createProjectAuditEvent({
+        action: 'project-extension-updated',
+        projectId,
+        actorId: this.state.activeUserId,
+        summary: `Installed dashboard theme "${themeId}" strictly in project "${projectId}".`,
+      })
+    );
+    await this.persist('THEME_CHANGED', `project:${projectId}:dashboard-install:${themeId}`);
+    this.emit();
+    return true;
+  }
+
+  async uninstallDashboardThemeFromProject(projectId: string, themeId: string): Promise<boolean> {
+    if (!this.requirePermission('settings:write')) return false;
+    const theme = this.getDashboardThemeById(themeId);
+    if (!theme) return false;
+    if (theme.manifest.isCoreFallback || themeId === DEFAULT_DASHBOARD_THEME_ID) return false;
+    const bucket = this.getMutableProjectBucket(projectId);
+    if (!bucket) return false;
+    if ((bucket.activeDashboardThemeId ?? DEFAULT_DASHBOARD_THEME_ID) === themeId) return false;
+    bucket.installedDashboardThemes = (bucket.installedDashboardThemes ?? []).filter((id) => id !== themeId);
+    const nextConfigs = { ...(bucket.dashboardThemeConfigs ?? {}) };
+    delete nextConfigs[themeId];
+    bucket.dashboardThemeConfigs = nextConfigs;
+    if (bucket.dashboardThemeLinkedPlugins) {
+      const nextLinks = { ...bucket.dashboardThemeLinkedPlugins };
+      delete nextLinks[themeId];
+      bucket.dashboardThemeLinkedPlugins = nextLinks;
+    }
+    if (this.activeProjectContextId === projectId) {
+      this.state.dashboardThemeConfigs = structuredClone(nextConfigs);
+      if (bucket.dashboardThemeLinkedPlugins) {
+        this.state.dashboardThemeLinkedPlugins = structuredClone(bucket.dashboardThemeLinkedPlugins);
+      }
+    }
+    this.pushProjectAudit(
+      createProjectAuditEvent({
+        action: 'project-extension-updated',
+        projectId,
+        actorId: this.state.activeUserId,
+        summary: `Removed dashboard theme "${themeId}" strictly from project "${projectId}".`,
+      })
+    );
+    await this.persist('THEME_CHANGED', `project:${projectId}:dashboard-uninstall:${themeId}`);
     this.emit();
     return true;
   }
@@ -8656,9 +8752,8 @@ export class ValdevraKernel {
     if (this.isCoreSdkPluginId(pluginId)) return false;
     const bucket = this.getMutableProjectBucket(projectId);
     if (!bucket) return false;
-    if (!this.getUserPluginIds().includes(pluginId)) {
-      await this.addPluginToAccount(pluginId);
-    }
+    const loaded = await this.ensurePluginLoaded(pluginId);
+    if (!loaded) return false;
     const enabled = bucket.enabledPlugins.includes(pluginId);
     if (!enabled) {
       const ok = await this.activatePluginInProject(projectId, pluginId);
@@ -8693,9 +8788,8 @@ export class ValdevraKernel {
     if (this.isCoreSdkPluginId(pluginId)) return false;
     const bucket = this.getMutableProjectBucket(projectId);
     if (!bucket) return false;
-    if (!this.getUserPluginIds().includes(pluginId)) {
-      await this.addPluginToAccount(pluginId);
-    }
+    const loaded = await this.ensurePluginLoaded(pluginId);
+    if (!loaded) return false;
     const enabled = bucket.enabledPlugins.includes(pluginId);
     if (!enabled) {
       const ok = await this.activatePluginInProject(projectId, pluginId);
@@ -8829,8 +8923,7 @@ export class ValdevraKernel {
     const installed = new Set(bucket.installedPlugins);
     installed.add(pluginId);
     bucket.installedPlugins = Array.from(installed);
-    const activeCtx = this.activeProjectContextId ?? (this.state.rootProjectId ?? DEFAULT_ROOT_PROJECT_ID);
-    if (activeCtx === projectId) {
+    if (this.activeProjectContextId === projectId) {
       this.state.installedPlugins = [...bucket.installedPlugins];
     }
     this.pushProjectAudit(
@@ -9085,7 +9178,7 @@ export class ValdevraKernel {
     bucket.installedThemes = Array.from(nextThemes);
     bucket.activeThemeId = themeId;
     if (this.activeProjectContextId === projectId) {
-      return this.switchTheme(themeId);
+      return this.switchTheme(themeId, { skipAccountLibrary: true });
     }
     this.pushProjectAudit(
       createProjectAuditEvent({
@@ -9329,8 +9422,6 @@ export class ValdevraKernel {
       if (this.state.projectData?.[rootId]) {
         this.applyWorkingProjectState(this.state.projectData[rootId]!);
       }
-    } else if (!activeCtx && this.state.projectData?.[rootId]) {
-      this.applyWorkingProjectState(this.state.projectData[rootId]!);
     }
 
     const themeChanged = this.state.activeThemeId !== prevThemeId;

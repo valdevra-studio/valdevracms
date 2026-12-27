@@ -305,11 +305,15 @@ export function ThemeSettingsPage({
                 type="button"
                 disabled={!canManage}
                 onClick={async () => {
-                  await kernel.addThemeToAccount(theme.manifest.id);
+                  if (activeProjectId) {
+                    await kernel.installThemeInProject(activeProjectId, theme.manifest.id);
+                  } else {
+                    await kernel.addThemeToAccount(theme.manifest.id);
+                  }
                 }}
                 className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
-                Add to My Themes
+                {activeProjectId ? 'Add to Project' : 'Add to My Themes'}
               </button>
             ) : !isActive ? (
               <button
@@ -510,7 +514,11 @@ export function ThemeSettingsPage({
           );
         }}
         onAddToAccount={async () => {
-          await kernel.addThemeToAccount(theme.manifest.id);
+          if (activeProjectId) {
+            await kernel.installThemeInProject(activeProjectId, theme.manifest.id);
+          } else {
+            await kernel.addThemeToAccount(theme.manifest.id);
+          }
         }}
         onRunSdkCheck={() => setComplianceReport(checkThemeCompliance(theme))}
       />
