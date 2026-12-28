@@ -141,6 +141,33 @@ const SETTINGS_SECTION_LABELS: Record<string, string> = {
   backup: 'Backup & Restore',
 };
 
+function formatCatalogBreadcrumb(tab: string): string {
+  switch (tab) {
+    case 'all':
+      return 'Catalog / All';
+    case 'master-plugins':
+      return 'Catalog / Master';
+    case 'framework-packages':
+      return 'Catalog / Packages';
+    case 'themes':
+      return 'Catalog / Themes';
+    case 'dashboard-themes':
+      return 'Catalog / Themes / Dashboard';
+    case 'dashboard-plugins':
+      return 'Catalog / Plugins / Dashboard';
+    case 'widgets':
+      return 'Catalog / Widgets';
+    case 'website-widgets':
+      return 'Catalog / Widgets / Website';
+    case 'dashboard-widgets':
+      return 'Catalog / Widgets / Dashboard';
+    case 'core':
+      return 'Catalog / Core';
+    default:
+      return 'Catalog / Plugins';
+  }
+}
+
 export function AdminRouter() {
   const pathname = useValdevraPathname() || '/admin';
   const search = useValdevraSearch();
@@ -460,7 +487,8 @@ export function AdminRouter() {
       }
       case 'project-catalog': {
         const proj = (snapshot?.projects ?? []).find((p) => p.id === route.projectId);
-        breadcrumb = `${proj?.name ?? route.projectId} / Catalog / ${route.tab}`;
+        const tabLabel = formatCatalogBreadcrumb(route.tab);
+        breadcrumb = `${proj?.name ?? route.projectId} / ${tabLabel}`;
         boundaryKey = `/admin/projects/${route.projectId}/catalog`;
         content = <CatalogView initialTab={route.tab} />;
         break;
@@ -592,28 +620,7 @@ export function AdminRouter() {
         break;
       }
       case 'catalog':
-        breadcrumb =
-          route.tab === 'all'
-            ? 'Catalog / All'
-            : route.tab === 'master-plugins'
-              ? 'Catalog / Master'
-              : route.tab === 'framework-packages'
-                ? 'Catalog / Packages'
-                : route.tab === 'themes'
-                ? 'Catalog / Themes'
-                : route.tab === 'dashboard-themes'
-                  ? 'Catalog / Themes / Dashboard'
-                  : route.tab === 'dashboard-plugins'
-                    ? 'Catalog / Plugins / Dashboard'
-                    : route.tab === 'widgets'
-                      ? 'Catalog / Widgets'
-                      : route.tab === 'website-widgets'
-                        ? 'Catalog / Widgets / Website'
-                        : route.tab === 'dashboard-widgets'
-                          ? 'Catalog / Widgets / Dashboard'
-                          : route.tab === 'core'
-                            ? 'Catalog / Core'
-                            : 'Catalog / Plugins';
+        breadcrumb = formatCatalogBreadcrumb(route.tab);
         content = <CatalogView initialTab={route.tab} />;
         break;
       case 'catalog-dashboard-theme': {

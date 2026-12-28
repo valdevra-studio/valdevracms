@@ -169,7 +169,7 @@ async function startServer() {
   };
 
   const shouldSsrPath = (req: Request): boolean => {
-    if (req.method !== 'GET') return false;
+    if (req.method !== 'GET' && req.method !== 'HEAD') return false;
     const p = req.path;
     if (p.startsWith('/api') || p.startsWith('/@') || p.startsWith('/src/') || p.startsWith('/node_modules/')) {
       return false;

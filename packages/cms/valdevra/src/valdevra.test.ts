@@ -118,3 +118,41 @@ test('mountCmsRoutesOnExpress registers endpoints, OpenAPI, manifest, robots.txt
 
   await runtime.stop();
 });
+
+test('createCmsValdevraRuntime keeps CORS disabled by default and honors explicit corsOrigin', async () => {
+  const defaultRuntime = createCmsValdevraRuntime({
+    kernelFactory: () => createValdevraKernel(),
+  });
+  const defaultHandler = createCmsFetchHandler(defaultRuntime);
+  const defaultRes = await defaultHandler(
+    new Request('http://localhost/api/health', {
+      headers: { Origin: 'https://untrusted.example' },
+    })
+  );
+  assert.equal(defaultRes.status, 200);
+  assert.equal(defaultRes.headers.get('access-control-allow-origin'), null);
+  assert.equal(defaultRes.headers.get('x-powered-by'), null);
+  await defaultRuntime.stop();
+
+  const corsRuntime = createCmsValdevraRuntime({
+    kernelFactory: () => createValdevraKernel(),
+    corsOrigin: 'https://studio.example',
+  });
+  const corsHandler = createCmsFetchHandler(corsRuntime);
+  const allowedRes = await corsHandler(
+    new Request('http://localhost/api/health', {
+      headers: { Origin: 'https://studio.example' },
+    })
+  );
+  assert.equal(allowedRes.status, 200);
+  assert.equal(allowedRes.headers.get('access-control-allow-origin'), 'https://studio.example');
+  const blockedRes = await corsHandler(
+    new Request('http://localhost/api/health', {
+      headers: { Origin: 'https://untrusted.example' },
+    })
+  );
+  assert.equal(blockedRes.status, 200);
+  assert.notEqual(blockedRes.headers.get('access-control-allow-origin'), '*');
+  await corsRuntime.stop();
+});
+

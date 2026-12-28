@@ -23,7 +23,7 @@ Before writing code, the repository was inspected to verify the real supported S
    - Valdevra Web AI Master Plugin: `/admin/web-ai` (`valdevra-web-ai`)
    - AI Software Engineering Master Plugin: `/admin/ai-engineering` (`valdevra-ai-software-engineering`)
    - AI Agent Platform: `/admin/ai-platform` (`valdevra-ai-agent-development-platform`)
-   - Package Registry: `/admin/packages-registry` (`valdevra-packages-registry`)
+   - Packages Catalog (`@valdevra`): `/admin/catalog/framework-packages` (migrated from retired `valdevra-packages-registry` plugin)
    - Developer API & SDK: `/admin/api/builder`
    - Catalogs: `/admin/catalog/plugins`, `/admin/catalog/dashboard-themes`, `/admin/catalog/themes`
    - Theme Settings: `/admin/dashboard-theme`, `/admin/themes/dashboard`

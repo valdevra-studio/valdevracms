@@ -1,4 +1,6 @@
-# Valdevra Packages Registry (`valdevra-packages-registry`)
+# Valdevra Packages Registry (`valdevra-packages-registry`) — Retired (Historical Reference)
+
+> **Status (2026-12-28):** The standalone `valdevra-packages-registry` plugin has been retired and its empty leftover directory removed from `src/plugins/`. Its 150 package specifications now live exclusively as inert metadata inside **Catalog → Packages (`@valdevra`)** alongside the 25 workspace packages (`175` total). See [`docs/FRAMEWORK_PACKAGES_CATALOG_MIGRATION.md`](./FRAMEWORK_PACKAGES_CATALOG_MIGRATION.md) for the active architecture.
 
 ## Overview
 **Valdevra Packages Registry** is a first-party master plugin built strictly on `@cmsvaldevra/sdk` and native Valdevra.js helpers (`@/src/valdevra/*`). It manages a catalog of **150 independent application-feature package specifications** across **14 categories (A–N)** and organizes its architecture into **34 internal Registry modules** inside one maintainable master plugin.

@@ -90,9 +90,14 @@ const PLACEMENT_OPTIONS: Array<{
   description: string;
 }> = [
   {
+    id: 'header',
+    label: 'In Theme Menu (Default)',
+    description: 'Injected inside every theme menu (desktop, mobile, and footer) for project admins.',
+  },
+  {
     id: 'after-logo',
-    label: 'Left After Logo (Default)',
-    description: 'Single icon-only button anchored on the left right after the theme logo.',
+    label: 'Left After Logo',
+    description: 'Floating icon-only button anchored on the left right after the theme logo.',
   },
   {
     id: 'top-right',
@@ -100,14 +105,9 @@ const PLACEMENT_OPTIONS: Array<{
     description: 'Floating button pinned in the top-right corner when enforcement allows.',
   },
   {
-    id: 'header',
-    label: 'Theme Header',
-    description: 'Inline inside the theme header/drawer navigation slot.',
-  },
-  {
     id: 'both',
     label: 'Both',
-    description: 'Show both the floating overlay button and inline header link.',
+    description: 'Show both the floating overlay button and in-menu dashboard link.',
   },
 ];
 

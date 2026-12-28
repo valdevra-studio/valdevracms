@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ValdevraLink as Link } from '@cmsvaldevra/sdk';
 import {
+  LayoutDashboard,
   Menu,
   Search,
   ShoppingBag,
@@ -19,10 +20,11 @@ import {
   dispatchOpenCart,
   resolveStoreCustomizer,
 } from './helpers';
+import { useThemeProjectContext } from '../../shared/projectDashboard';
 import {
-  ProjectDashboardButton,
-  useThemeProjectContext,
-} from '../../shared/projectDashboard';
+  isDashboardMenuItem,
+  sliceMenuItemsPreservingDashboard,
+} from '../../shared/projectDashboardLogic';
 
 export function StoreShell(props: ValdevraThemeShellProps) {
   const { siteSettings, menus, locale, onChangeLocale, children } = props;
@@ -163,22 +165,29 @@ export function StoreShell(props: ValdevraThemeShellProps) {
 
           {/* Desktop Navigation */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6 text-sm">
-            {fallbackLinks.slice(0, 6).map((item) => (
-              <a
-                key={item.id}
-                href={item.href}
-                onClick={(e) => {
-                  if (item.href.startsWith('/')) {
-                    e.preventDefault();
-                    navigateValdevra(item.href);
-                  }
-                }}
-                className="font-medium transition-opacity hover:opacity-100 opacity-80 whitespace-nowrap"
-                style={{ color: palette.text }}
-              >
-                {item.label}
-              </a>
-            ))}
+            {sliceMenuItemsPreservingDashboard(fallbackLinks, 6).map((item) => {
+              const isDash = isDashboardMenuItem(item);
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
+                  onClick={(e) => {
+                    if (item.href.startsWith('/')) {
+                      e.preventDefault();
+                      navigateValdevra(item.href);
+                    }
+                  }}
+                  className={`font-medium transition-opacity hover:opacity-100 whitespace-nowrap ${
+                    isDash ? 'inline-flex items-center gap-1.5 font-semibold opacity-100' : 'opacity-80'
+                  }`}
+                  style={{ color: palette.text }}
+                >
+                  {isDash ? <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
           {/* Right Utilities */}
@@ -243,11 +252,6 @@ export function StoreShell(props: ValdevraThemeShellProps) {
               ) : null}
             </button>
 
-            <ProjectDashboardButton
-              className="hidden sm:inline-flex"
-              onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-            />
-
             <button
               type="button"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -301,28 +305,33 @@ export function StoreShell(props: ValdevraThemeShellProps) {
             }}
           >
             <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">
-              {fallbackLinks.map((item) => (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  onClick={(e) => {
-                    if (item.href.startsWith('/')) {
-                      e.preventDefault();
-                      setMobileMenuOpen(false);
-                      navigateValdevra(item.href);
-                    }
-                  }}
-                  className="rounded-md px-3 py-2 text-sm font-medium"
-                  style={{ color: palette.text }}
-                >
-                  {item.label}
-                </a>
-              ))}
-              <ProjectDashboardButton
-                fullWidth
-                className="mt-1"
-                onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-              />
+              {fallbackLinks.map((item) => {
+                const isDash = isDashboardMenuItem(item);
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
+                    onClick={(e) => {
+                      if (item.href.startsWith('/')) {
+                        e.preventDefault();
+                        setMobileMenuOpen(false);
+                        navigateValdevra(item.href);
+                      }
+                    }}
+                    className={`rounded-md px-3 py-2 text-sm font-medium ${
+                      isDash ? 'flex items-center gap-2 mt-1 pt-3 border-t font-semibold rounded-none' : ''
+                    }`}
+                    style={{
+                      color: palette.text,
+                      borderColor: isDash ? palette.border : undefined,
+                    }}
+                  >
+                    {isDash ? <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+                    {item.label}
+                  </a>
+                );
+              })}
             </nav>
             {onLocaleChange ? (
               <div className="pt-2 border-t flex items-center justify-between" style={{ borderColor: palette.border }}>

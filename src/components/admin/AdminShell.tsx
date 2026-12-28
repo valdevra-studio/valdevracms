@@ -160,7 +160,8 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
   }
   if (
     pathname.startsWith('/admin/themes') ||
-    pathname.startsWith('/admin/dashboard-theme') ||
+    pathname === '/admin/dashboard-theme' ||
+    pathname.startsWith('/admin/dashboard-theme/') ||
     pathname.startsWith('/admin/menus')
   ) {
     return 'system';

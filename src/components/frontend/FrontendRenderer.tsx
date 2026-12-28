@@ -26,7 +26,10 @@ import {
 } from '@/src/themes/shared/projectDashboard';
 import {
   canUserAccessProjectDashboard,
+  getDefaultDashboardHrefForSettings,
   getProjectDashboardRoot,
+  injectDashboardMenuItem,
+  resolveEffectiveDashboardSettings,
   resolveThemeProjectHref,
   scopeMenusToProject,
   type ReturnToProjectPluginConfigInput,
@@ -262,23 +265,45 @@ export function FrontendRenderer() {
   ) as ReturnToProjectPluginConfigInput | null;
   const activeUser = snapshot.users.find((u) => u.id === snapshot.activeUserId);
   const isPlatformSuperAdmin = activeUser?.roleId === 'role-superadmin';
-  const hasWriteOrSettingsAccess =
-    kernel.can('content:write') ||
-    kernel.can('settings:read') ||
-    kernel.can('settings:write');
+  const isPlatformAdmin =
+    activeUser?.roleId === 'role-superadmin' || activeUser?.roleId === 'role-admin';
+  // Strictly require project-administration rights (excludes viewers, editors, authors).
+  const hasProjectAdminAccess = isPlatformAdmin || kernel.can('settings:write');
   const canAccessDashboard = canUserAccessProjectDashboard({
     projectId: resolvedProjectId,
     activeUserId: snapshot.activeUserId,
     isPlatformSuperAdmin,
-    hasWriteOrSettingsAccess,
+    hasWriteOrSettingsAccess: hasProjectAdminAccess,
     projectMembers: snapshot.projectMembers ?? [],
     requireDashboardPermission: returnToProjectConfig?.requireDashboardPermission ?? true,
   });
-  // Enforce on every theme when active, or when migrating legacy sessions saved
+  // Enforce across every theme menu when active, or when migrating legacy sessions saved
   // before valdevra-return-to-project shipped (unless explicitly installed & disabled).
   const enforceTopRightOverlay =
     (returnToProjectActive || !returnToProjectInstalled) &&
     returnToProjectConfig?.enforceTopRight !== false;
+  const effectiveDashboardSettings = resolveEffectiveDashboardSettings(
+    customizer,
+    returnToProjectActive ? returnToProjectConfig : null
+  );
+  const dashboardMenuHref = getDefaultDashboardHrefForSettings(
+    resolvedProjectId,
+    effectiveDashboardSettings
+  );
+  const dashboardMenuLabel =
+    effectiveDashboardSettings.showProjectName && resolvedProject?.name
+      ? `${effectiveDashboardSettings.label} · ${resolvedProject.name}`
+      : effectiveDashboardSettings.label;
+  const effectiveMenus = injectDashboardMenuItem(scopedMenus, {
+    allowed:
+      canAccessDashboard &&
+      (effectiveDashboardSettings.enabled || enforceTopRightOverlay) &&
+      (effectiveDashboardSettings.placement === 'header' ||
+        effectiveDashboardSettings.placement === 'both' ||
+        enforceTopRightOverlay),
+    label: dashboardMenuLabel,
+    href: dashboardMenuHref,
+  });
 
   if (effectiveSiteSettings.maintenanceMode) {
     return (
@@ -337,7 +362,7 @@ export function FrontendRenderer() {
     theme: activeTheme,
     customizer,
     siteSettings: effectiveSiteSettings,
-    menus: scopedMenus,
+    menus: effectiveMenus,
     entries: scopedEntries,
     entry: matchedEntry,
     contentTypes: scopedContentTypes,

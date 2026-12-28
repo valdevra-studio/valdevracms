@@ -7,7 +7,7 @@
 - **Preserves existing ValdevraCMS, Valdevra.js, `@cmsvaldevra/sdk`, and plugins** without modifying unrelated plugins' private files.
 - **Owns its specialized AI/LLM runtime contracts and CPU-first Valdevra Compute Engine** (`src/valdevra/compute.ts`, public API independent of Web AI).
 - **Zero WebGPU policy**: The Compute Engine uses a CPU-first execution backend (`cpu-native`) with no WebGPU foundation and no hidden WebGPU fallback. Unimplemented accelerators (GPU, NPU, CUDA, Metal, ROCm) are honestly reported as `unsupported`.
-- **Three-level registry**: Global Valdevra Registry (reusing `PLUGIN_CATALOG_DATABASE` + `valdevra-packages-registry`), Master Plugin Registry (`owned` vs `external` references), and Project Registry (strictly isolated per `projectId`).
+- **Three-level registry**: Global Valdevra Registry (reusing `PLUGIN_CATALOG_DATABASE` + `FRAMEWORK_PACKAGES_CATALOG` under `Catalog → Packages (@valdevra)`), Master Plugin Registry (`owned` vs `external` references), and Project Registry (strictly isolated per `projectId`).
 - **45 logical modules (Groups A–F)** packaged initially inside `valdevra-web-ai` with independent contracts, versions, dependencies, permissions, extraction readiness, and isolated error boundaries.
 
 ---
@@ -21,7 +21,7 @@ All statuses below are verified against the actual repository source tree.
 | ValdevraCMS Plugin SDK | `@cmsvaldevra/sdk` (`defineValdevraPlugin`, `definePluginSettings`, `validateExternalPlugin`, `navigateValdevra`, `API_VERSION`) | **VERIFIED EXISTING** | Used directly for manifest, settings, lifecycle, routes, menus, slots, commands, and service registration/consumption. |
 | Plugin Discovery & Catalog | `src/catalog/pluginsCatalog.tsx` (`CURATED_PLUGIN_CATALOG`, `PLUGIN_CATALOG_DATABASE`, `import.meta.glob`) | **VERIFIED EXISTING** | Curated entry added alongside automatic drop-in discovery. |
 | Master Plugin Suites | `src/catalog/masterPluginsCatalog.ts` (`MASTER_PLUGIN_CATALOG`) | **VERIFIED EXISTING** | Suite `master-valdevra-web-ai` references real existing plugin IDs. |
-| Global Package Registry | `src/plugins/valdevra-packages-registry` (`packages-registry:core`, `/admin/packages-registry`, 150 packages, 34 modules) | **VERIFIED EXISTING** | Reused as the Global Package Registry reference — NOT duplicated. |
+| Global Package Registry | `src/catalog/frameworkPackagesCatalog.ts` (`/admin/catalog/framework-packages`, 175 inert entries) | **MIGRATED (2026-12-26)** | Replaced retired `valdevra-packages-registry` plugin; reused as inert Global Package Registry metadata — NOT duplicated. |
 | AI Engineering Master | `src/plugins/valdevra-ai-software-engineering` (`ai-engineering:core`, `/admin/ai-engineering`) | **VERIFIED EXISTING** | Reused via public contract; not duplicated or modified. |
 | AI Engineering Builder | `src/plugins/valdevra-ai-software-engineering-builder` | **VERIFIED EXISTING** | Referenced as an existing factory ecosystem member. |
 | AI Agent Development Platform | `src/plugins/valdevra-ai-agent-development-platform` | **VERIFIED EXISTING** | Shared platform member for RAG/MCP/guardrails. |

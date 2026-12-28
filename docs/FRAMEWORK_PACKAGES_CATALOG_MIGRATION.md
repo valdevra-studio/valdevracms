@@ -4,6 +4,8 @@
 **Scope:** Valdevra Studio (`valdevracms` workspace + `packages/*` `valdevra.js` workspace)  
 **Priority:** Zero automatic Studio runtime impact · Independent Master Plugin Registry · Account-owned npm-compatible distribution · Strict project and Studio isolation.
 
+> **Post-Migration Update (2026-12-28):** Following completion of the migration below, the legacy standalone `valdevra-packages-registry` plugin and its `/admin/packages-registry` route were retired (empty leftover subdirectories removed from `src/plugins/` on 2026-12-28). Historical references below preserve the pre-retirement baseline record; the active package catalog is `src/catalog/frameworkPackagesCatalog.ts` (`/admin/catalog/framework-packages`, `175` inert entries).
+
 ---
 
 ## 1. Repository Verification & Honest Limitations

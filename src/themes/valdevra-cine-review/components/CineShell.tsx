@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ValdevraLink as Link } from '@cmsvaldevra/sdk';
-import { Menu, X } from '@/src/valdevra/iconsReact';
+import { LayoutDashboard, Menu, X } from '@/src/valdevra/iconsReact';
 import {
   ValdevraSlot,
   getReviewNichePreset,
@@ -14,7 +14,10 @@ import {
   resolveCineCustomizer,
   resolveThemeGradient,
 } from '../utils';
-import { ProjectDashboardButton } from '../../shared/projectDashboard';
+import {
+  isDashboardMenuItem,
+  sliceMenuItemsPreservingDashboard,
+} from '../../shared/projectDashboardLogic';
 
 function buildShellSlotContext(props: ValdevraThemeShellProps): ValdevraSlotContext {
   return {
@@ -80,7 +83,7 @@ export function CineShell(props: ValdevraThemeShellProps) {
 
   const navItems = useMemo(() => {
     const base = primaryMenu?.items ?? [];
-    if (base.length > 0) return base.slice(0, 5);
+    if (base.length > 0) return sliceMenuItemsPreservingDashboard(base, 5);
     return [
       { id: 'nav-home', label: 'Reviews', href: '/', order: 0 },
       { id: 'nav-archive', label: 'Catalog', href: '/archive/post', order: 1 },
@@ -143,12 +146,18 @@ export function CineShell(props: ValdevraThemeShellProps) {
                   key={item.id}
                   href={item.href}
                   target={item.target}
+                  data-testid={isDashboardMenuItem(item) ? 'theme-menu-dashboard-link' : undefined}
                   onClick={(e) => handleLinkClick(e, item.href, item.target)}
-                  className="relative py-1 transition-colors whitespace-nowrap shrink-0 hover:opacity-100"
+                  className={`relative py-1 transition-colors whitespace-nowrap shrink-0 hover:opacity-100 ${
+                    isDashboardMenuItem(item) ? 'inline-flex items-center gap-1.5 font-semibold' : ''
+                  }`}
                   style={{
-                    color: active ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
+                    color: active || isDashboardMenuItem(item) ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
                   }}
                 >
+                  {isDashboardMenuItem(item) ? (
+                    <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : null}
                   {item.label}
                   {active ? (
                     <span
@@ -165,17 +174,8 @@ export function CineShell(props: ValdevraThemeShellProps) {
             })}
           </nav>
 
-          {/* Zone 3: Single primary CTA action + mobile drawer button */}
-          <div className="flex items-center gap-2 shrink-0">
-            <ProjectDashboardButton
-              className="hidden sm:inline-flex"
-              labelOverride={
-                cfg.heroActionLabel && cfg.heroActionLabel !== 'Admin Studio'
-                  ? cfg.heroActionLabel
-                  : undefined
-              }
-              onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-            />
+          {/* Zone 3: Mobile drawer button */}
+          <div className="flex items-center gap-2 shrink-0 md:hidden">
             <button
               type="button"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -226,24 +226,24 @@ export function CineShell(props: ValdevraThemeShellProps) {
                 key={item.id}
                 href={item.href}
                 target={item.target}
+                data-testid={isDashboardMenuItem(item) ? 'theme-menu-dashboard-link' : undefined}
                 onClick={(e) => handleLinkClick(e, item.href, item.target)}
-                className="block py-2 text-sm font-medium"
-                style={{ color: 'var(--valdevra-text)' }}
+                className={`py-2 text-sm font-medium ${
+                  isDashboardMenuItem(item)
+                    ? 'flex items-center gap-2 mt-1 pt-3 border-t font-semibold'
+                    : 'block'
+                }`}
+                style={{
+                  color: 'var(--valdevra-text)',
+                  borderColor: isDashboardMenuItem(item) ? 'var(--valdevra-border)' : undefined,
+                }}
               >
+                {isDashboardMenuItem(item) ? (
+                  <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : null}
                 {item.label}
               </Link>
             ))}
-            <div className="pt-2 border-t" style={{ borderColor: 'var(--valdevra-border)' }}>
-              <ProjectDashboardButton
-                fullWidth
-                labelOverride={
-                  cfg.heroActionLabel && cfg.heroActionLabel !== 'Admin Studio'
-                    ? cfg.heroActionLabel
-                    : undefined
-                }
-                onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-              />
-            </div>
           </nav>
         ) : null}
       </header>

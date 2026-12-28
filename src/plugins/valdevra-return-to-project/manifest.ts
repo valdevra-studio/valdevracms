@@ -9,7 +9,7 @@ export const valdevraReturnToProjectManifest: ValdevraPluginManifest = {
   apiVersion: API_VERSION,
   author: 'Studio Valdevra',
   description:
-    'Enforces a compact top-right Return to Project Dashboard button across every frontend theme, visible strictly to users with access to the owning project dashboard, with per-theme placement, size, label, and offset settings.',
+    'Injects a Return to Project Dashboard link inside every menu across all frontend themes, visible strictly to authorized users who administrate the owning project, with per-theme label and placement settings.',
   permissions: [
     'ui:slots',
     'auth:read',

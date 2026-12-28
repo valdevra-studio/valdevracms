@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ValdevraLink as Link } from '@cmsvaldevra/sdk';
-import { Globe, Menu, X } from '@/src/valdevra/iconsReact';
+import { Globe, LayoutDashboard, Menu, X } from '@/src/valdevra/iconsReact';
 import {
   ValdevraSlot,
   type ValdevraLocale,
@@ -12,7 +12,10 @@ import {
   getPaletteOverrides,
   resolveCustomizer,
 } from '../utils';
-import { ProjectDashboardButton } from '../../shared/projectDashboard';
+import {
+  isDashboardMenuItem,
+  sliceMenuItemsPreservingDashboard,
+} from '../../shared/projectDashboardLogic';
 
 function buildSlotContext(props: ValdevraThemeShellProps): ValdevraSlotContext {
   return {
@@ -114,37 +117,36 @@ export function EditorialShell(props: ValdevraThemeShellProps) {
 
           {/* Zone 2: Clean single-line text links */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 text-sm font-medium">
-            {(primaryMenu?.items ?? []).slice(0, 5).map((item) => {
+            {sliceMenuItemsPreservingDashboard(primaryMenu?.items ?? [], 5).map((item) => {
               const active =
                 props.pathname === item.href ||
                 (item.href !== '/' && props.pathname.startsWith(item.href));
+              const isDash = isDashboardMenuItem(item);
               return (
                 <a
                   key={item.id}
                   href={props.sanitizeUrl(item.href)}
                   target={item.target === '_blank' ? '_blank' : undefined}
                   rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+                  data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
                   onClick={(e) => handleLinkClick(e, item.href, item.target)}
                   className={`whitespace-nowrap shrink-0 py-1 transition-colors hover:underline underline-offset-8 ${
-                    active ? 'underline font-semibold' : ''
-                  }`}
+                    isDash ? 'inline-flex items-center gap-1.5 font-semibold' : ''
+                  } ${active ? 'underline font-semibold' : ''}`}
                   style={{
-                    color: active ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
+                    color: active || isDash ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
                     textDecorationColor: 'var(--valdevra-accent)',
                   }}
                 >
+                  {isDash ? <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
                   {item.label}
                 </a>
               );
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
-          <div className="flex items-center gap-2 shrink-0">
-            <ProjectDashboardButton
-              className="hidden sm:inline-flex"
-              onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-            />
+          {/* Zone 3: Mobile Menu Trigger */}
+          <div className="flex items-center gap-2 shrink-0 md:hidden">
 
             <button
               type="button"
@@ -177,25 +179,28 @@ export function EditorialShell(props: ValdevraThemeShellProps) {
             }}
           >
             <nav aria-label="Mobile navigation" className="flex flex-col gap-2.5 text-sm font-medium">
-              {(primaryMenu?.items ?? []).map((item) => (
-                <a
-                  key={item.id}
-                  href={props.sanitizeUrl(item.href)}
-                  onClick={(e) => handleLinkClick(e, item.href, item.target)}
-                  className="py-1.5"
-                  style={{
-                    color:
-                      props.pathname === item.href ? 'var(--valdevra-accent)' : 'var(--valdevra-text)',
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
-              <ProjectDashboardButton
-                fullWidth
-                className="mt-1"
-                onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-              />
+              {(primaryMenu?.items ?? []).map((item) => {
+                const isDash = isDashboardMenuItem(item);
+                return (
+                  <a
+                    key={item.id}
+                    href={props.sanitizeUrl(item.href)}
+                    data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
+                    onClick={(e) => handleLinkClick(e, item.href, item.target)}
+                    className={`py-1.5 ${
+                      isDash ? 'flex items-center gap-2 mt-1 pt-3 border-t font-semibold' : ''
+                    }`}
+                    style={{
+                      color:
+                        props.pathname === item.href ? 'var(--valdevra-accent)' : 'var(--valdevra-text)',
+                      borderColor: isDash ? 'var(--valdevra-border)' : undefined,
+                    }}
+                  >
+                    {isDash ? <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+                    {item.label}
+                  </a>
+                );
+              })}
             </nav>
           </div>
         ) : null}

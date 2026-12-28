@@ -7,11 +7,8 @@ import {
   ExternalLink,
   Globe,
   Layers,
-  LayoutGrid,
-  List,
   Lock,
   Plus,
-  Rows3,
   Search,
   Settings,
   Star,
@@ -27,12 +24,13 @@ import { useValdevraRouter } from '@/src/core/navigation';
 import { cmsRoutes, resolveProjectPreviewHref } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
 import { StudioAuthPanel } from '../StudioAuthPanel';
+import { DashboardDisplayModeToggle } from '../shared/DashboardDisplayModeToggle';
+import { useDashboardDisplayMode } from '../shared/dashboardLayoutMode';
 
 interface ProjectsStudioViewProps {
   mode?: 'projects' | 'domains';
 }
 
-type ViewMode = 'grid' | 'list' | 'compact';
 type StatusFilter = 'all' | 'active' | 'paused' | 'archived';
 
 const MONOGRAM_TONES = [
@@ -99,7 +97,7 @@ function getStatusTextClass(status: ValdevraProject['status']): string {
 export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProps) {
   const router = useValdevraRouter();
   const { kernel, snapshot } = useValdevraStore();
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useDashboardDisplayMode();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -653,34 +651,7 @@ export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProp
               <option value="name">Name</option>
               <option value="created">Newest</option>
             </select>
-            <div
-              className="flex items-center gap-0.5 rounded-lg border p-0.5"
-              style={{
-                borderColor: 'var(--dash-border, #cbd5e1)',
-                backgroundColor: 'var(--dash-surface-bg, #ffffff)',
-              }}
-            >
-              {([
-                { id: 'grid', icon: LayoutGrid, label: 'Grid' },
-                { id: 'list', icon: List, label: 'List' },
-                { id: 'compact', icon: Rows3, label: 'Compact' },
-              ] as const).map(({ id, icon: Icon, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setViewMode(id)}
-                  title={label}
-                  aria-label={`${label} view`}
-                  className={`rounded-md p-1.5 transition-colors cursor-pointer ${
-                    viewMode === id
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                      : 'opacity-60 hover:opacity-100'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </button>
-              ))}
-            </div>
+            <DashboardDisplayModeToggle value={viewMode} onChange={setViewMode} />
           </div>
         ) : null}
       </div>
@@ -855,6 +826,100 @@ export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProp
             </div>
           ) : null}
         </div>
+      ) : viewMode === 'boxed' ? (
+        <div
+          data-testid="projects-studio-boxed"
+          className="overflow-hidden rounded-xl border p-4"
+          style={{
+            borderColor: 'var(--dash-border, #cbd5e1)',
+            backgroundColor: 'var(--dash-card-bg, #f8fafc)',
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((project) => {
+              const bucket = snapshot.projectData?.[project.id];
+              const displayHost = formatDisplayHost(project, primaryRootDomain);
+              const tone = getProjectTone(project);
+              return (
+                <article
+                  key={project.id}
+                  data-testid={`project-box-${project.id}`}
+                  className="flex flex-col justify-between rounded-xl border p-4 transition-colors hover:border-slate-400 dark:hover:border-slate-600"
+                  style={{
+                    borderColor: 'var(--dash-border, #cbd5e1)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${tone.bg}`}
+                        aria-hidden="true"
+                      >
+                        {getProjectMonogram(project.name)}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={project.favorite ? `Remove ${project.name} from favorites` : `Mark ${project.name} as favorite`}
+                        onClick={() => void kernel.updateProject(project.id, { favorite: !project.favorite })}
+                        className="rounded p-1 hover:bg-slate-200/70 dark:hover:bg-slate-700/60 cursor-pointer"
+                      >
+                        <Star
+                          className={`h-3.5 w-3.5 ${project.favorite ? 'text-amber-500' : 'opacity-30'}`}
+                          fill={project.favorite ? 'currentColor' : 'none'}
+                        />
+                      </button>
+                    </div>
+                    <div className="mt-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => router.push(cmsRoutes.project(project.id))}
+                        className="block w-full truncate text-left text-sm font-bold hover:underline cursor-pointer"
+                      >
+                        {project.name}
+                      </button>
+                      <p className="mt-0.5 truncate font-mono text-[11px] opacity-60">{displayHost}</p>
+                    </div>
+                    <div
+                      className="mt-3 grid grid-cols-3 gap-2 border-t pt-2.5 text-center text-[11px]"
+                      style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+                    >
+                      <div>
+                        <p className="font-mono font-bold tabular-nums">{bucket?.entries.length ?? 0}</p>
+                        <p className="opacity-55">Entries</p>
+                      </div>
+                      <div>
+                        <p className="font-mono font-bold tabular-nums">{bucket?.enabledPlugins.length ?? 0}</p>
+                        <p className="opacity-55">Plugins</p>
+                      </div>
+                      <div>
+                        <p className="font-mono font-bold tabular-nums">{project.domains.length}</p>
+                        <p className="opacity-55">Domains</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center gap-1.5 border-t pt-2.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+                    <button
+                      type="button"
+                      onClick={() => router.push(cmsRoutes.project(project.id))}
+                      className="flex-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
+                    >
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.push(resolveProjectPreviewHref(project))}
+                      className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                      style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                    >
+                      Preview
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
       ) : (
         <div
           className="overflow-x-auto rounded-xl border"
@@ -869,7 +934,7 @@ export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProp
                 <th className="px-4 py-3">Project</th>
                 <th className="px-4 py-3">Domain / Route</th>
                 <th className="px-4 py-3">Status</th>
-                {viewMode === 'list' ? (
+                {viewMode === 'line' ? (
                   <>
                     <th className="px-4 py-3 text-right">Entries</th>
                     <th className="px-4 py-3 text-right">Plugins</th>
@@ -932,7 +997,7 @@ export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProp
                     <td className={`px-4 py-3.5 font-medium ${getStatusTextClass(project.status)}`}>
                       {formatStatusLabel(project.status)}
                     </td>
-                    {viewMode === 'list' ? (
+                    {viewMode === 'line' ? (
                       <>
                         <td className="px-4 py-3.5 text-right font-mono tabular-nums">
                           {bucket?.entries.length ?? 0}

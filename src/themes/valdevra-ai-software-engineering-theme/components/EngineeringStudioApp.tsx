@@ -258,6 +258,15 @@ export function EngineeringStudioApp({ config }: { config: AiEngThemeCustomizer 
           </button>
         );
       })}
+      {projectCtx.canAccessDashboard && projectCtx.settings.enabled ? (
+        <div className="pt-2 mt-2 border-t border-slate-500/20">
+          <ProjectDashboardButton
+            compact
+            fullWidth
+            onClickBeforeNavigate={() => setMobileNavOpen(false)}
+          />
+        </div>
+      ) : null}
     </nav>
   );
 
@@ -272,7 +281,6 @@ export function EngineeringStudioApp({ config }: { config: AiEngThemeCustomizer 
         <div className="flex-1 overflow-y-auto">{navList}</div>
         <div className={`p-3 border-t ${palette.sidebar} text-[11px] ${palette.subtleText} space-y-2`}>
           <p className="font-mono">{snap.capabilities.filter((c) => c.available).length}/{snap.capabilities.length} modules live</p>
-          <ProjectDashboardButton compact fullWidth />
         </div>
       </aside>
 
@@ -290,11 +298,6 @@ export function EngineeringStudioApp({ config }: { config: AiEngThemeCustomizer 
             <div className="flex-1 overflow-y-auto">{navList}</div>
             <div className={`p-3 border-t ${palette.sidebar} text-[11px] ${palette.subtleText} space-y-2`}>
               <p className="font-mono">{snap.capabilities.filter((c) => c.available).length}/{snap.capabilities.length} modules live</p>
-              <ProjectDashboardButton
-                compact
-                fullWidth
-                onClickBeforeNavigate={() => setMobileNavOpen(false)}
-              />
             </div>
           </aside>
         </div>
@@ -333,7 +336,6 @@ export function EngineeringStudioApp({ config }: { config: AiEngThemeCustomizer 
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <ProjectDashboardButton compact className="hidden sm:inline-flex" />
             <button
               type="button"
               onClick={() => {

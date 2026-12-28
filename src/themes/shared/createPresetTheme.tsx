@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ValdevraLink as Link } from '@cmsvaldevra/sdk';
 import { z } from '@/src/valdevra/zodCompat';
-import { ArrowLeft, ArrowRight, Globe, ImageOff, Menu, Search, X } from '@/src/valdevra/iconsReact';
+import { ArrowLeft, ArrowRight, Globe, ImageOff, LayoutDashboard, Menu, Search, X } from '@/src/valdevra/iconsReact';
 import {
   ThemeBlockRenderer,
   ValdevraSlot,
@@ -18,7 +18,10 @@ import {
   type ValdevraThemeTemplates,
   type ValdevraThemeTokens,
 } from '@cmsvaldevra/sdk';
-import { ProjectDashboardButton } from './projectDashboard';
+import {
+  isDashboardMenuItem,
+  sliceMenuItemsPreservingDashboard,
+} from './projectDashboardLogic';
 
 function PresetCoverImage({
   src,
@@ -132,33 +135,39 @@ export function createPresetThemeTemplates(config: PresetThemeTemplatesConfig): 
             </Link>
 
             <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6 text-sm font-medium">
-              {(primaryMenu?.items ?? []).slice(0, 5).map((item) => (
-                <a
-                  key={item.id}
-                  href={props.sanitizeUrl(item.href)}
-                  target={item.target === '_blank' ? '_blank' : undefined}
-                  rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
-                  onClick={(e) => {
-                    if (item.href.startsWith('/') && item.target !== '_blank') {
-                      e.preventDefault();
-                      onNavigate(item.href);
-                    }
-                  }}
-                  className="whitespace-nowrap shrink-0 hover:underline underline-offset-4"
-                  style={{
-                    color: props.pathname === item.href ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
+              {sliceMenuItemsPreservingDashboard(primaryMenu?.items ?? [], 5).map((item) => {
+                const isDash = isDashboardMenuItem(item);
+                return (
+                  <a
+                    key={item.id}
+                    href={props.sanitizeUrl(item.href)}
+                    target={item.target === '_blank' ? '_blank' : undefined}
+                    rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+                    data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
+                    onClick={(e) => {
+                      if (item.href.startsWith('/') && item.target !== '_blank') {
+                        e.preventDefault();
+                        onNavigate(item.href);
+                      }
+                    }}
+                    className={`whitespace-nowrap shrink-0 hover:underline underline-offset-4 ${
+                      isDash ? 'inline-flex items-center gap-1.5 font-semibold' : ''
+                    }`}
+                    style={{
+                      color:
+                        props.pathname === item.href || isDash
+                          ? 'var(--valdevra-text)'
+                          : 'var(--valdevra-text-muted)',
+                    }}
+                  >
+                    {isDash ? <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                    {item.label}
+                  </a>
+                );
+              })}
             </nav>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <ProjectDashboardButton
-                className="hidden sm:inline-flex"
-                onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-              />
+            <div className="flex items-center gap-2 shrink-0 md:hidden">
               <button
                 type="button"
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -188,32 +197,35 @@ export function createPresetThemeTemplates(config: PresetThemeTemplatesConfig): 
                 backgroundColor: 'var(--valdevra-surface)',
               }}
             >
-              {(primaryMenu?.items ?? []).map((item) => (
-                <a
-                  key={item.id}
-                  href={props.sanitizeUrl(item.href)}
-                  target={item.target === '_blank' ? '_blank' : undefined}
-                  rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
-                  onClick={(e) => {
-                    if (item.href.startsWith('/') && item.target !== '_blank') {
-                      e.preventDefault();
-                      setMobileMenuOpen(false);
-                      onNavigate(item.href);
-                    }
-                  }}
-                  className="py-1"
-                  style={{
-                    color: props.pathname === item.href ? 'var(--valdevra-accent)' : 'var(--valdevra-text)',
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
-              <ProjectDashboardButton
-                fullWidth
-                className="mt-1"
-                onClickBeforeNavigate={() => setMobileMenuOpen(false)}
-              />
+              {(primaryMenu?.items ?? []).map((item) => {
+                const isDash = isDashboardMenuItem(item);
+                return (
+                  <a
+                    key={item.id}
+                    href={props.sanitizeUrl(item.href)}
+                    target={item.target === '_blank' ? '_blank' : undefined}
+                    rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+                    data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
+                    onClick={(e) => {
+                      if (item.href.startsWith('/') && item.target !== '_blank') {
+                        e.preventDefault();
+                        setMobileMenuOpen(false);
+                        onNavigate(item.href);
+                      }
+                    }}
+                    className={`py-1 ${
+                      isDash ? 'flex items-center gap-2 mt-1 pt-3 border-t font-semibold' : ''
+                    }`}
+                    style={{
+                      color: props.pathname === item.href ? 'var(--valdevra-accent)' : 'var(--valdevra-text)',
+                      borderColor: isDash ? 'var(--valdevra-border)' : undefined,
+                    }}
+                  >
+                    {isDash ? <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+                    {item.label}
+                  </a>
+                );
+              })}
             </nav>
           ) : null}
           <ValdevraSlot

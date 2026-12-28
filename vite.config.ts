@@ -76,6 +76,21 @@ export default defineConfig(({ command }) => {
                 priority: 15,
               },
               {
+                name: 'cms-plugins-ai-platform',
+                test: /[/\\]src[/\\]plugins[/\\]valdevra-ai-agent-development-platform[/\\]/,
+                priority: 14,
+              },
+              {
+                name: 'cms-plugins-ai-suites',
+                test: /[/\\]src[/\\]plugins[/\\](?:valdevra-web-ai|valdevra-ai-software-engineering|valdevra-ai-software-engineering-builder)[/\\]/,
+                priority: 13,
+              },
+              {
+                name: 'cms-plugins-masters',
+                test: /[/\\]src[/\\]plugins[/\\](?:valdevra-multi-database|valdevra-social-master)[/\\]/,
+                priority: 12,
+              },
+              {
                 name: 'cms-plugins',
                 test: /[/\\]src[/\\](?:plugins|core-plugins)[/\\]/,
                 priority: 10,

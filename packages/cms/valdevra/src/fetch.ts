@@ -169,6 +169,7 @@ export function createCmsFetchHandler(
 
       const upstream = await baseHandler(request);
       const mergedHeaders = new Headers(upstream.headers);
+      mergedHeaders.delete('x-powered-by');
       for (const [k, val] of Object.entries(pipelineResult.response.headers)) {
         if (!mergedHeaders.has(k)) {
           mergedHeaders.set(k, val);

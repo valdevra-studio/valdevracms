@@ -7,6 +7,7 @@ import {
   Check,
   Compass,
   Layers,
+  LayoutDashboard,
   MessageSquare,
   Palette,
   Plus,
@@ -463,12 +464,11 @@ export function SocialApp({ config }: SocialAppProps) {
                 </button>
               );
             })}
+            <ProjectDashboardButton compact />
           </nav>
 
-          {/* Zone 3: Dashboard link, preset picker, and primary action */}
+          {/* Zone 3: Preset picker and primary action */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <ProjectDashboardButton compact className="hidden sm:inline-flex" />
-            <ProjectDashboardButton iconOnly className="inline-flex sm:hidden" />
 
             <div className="relative" ref={popoverRef}>
               <button
@@ -1219,6 +1219,22 @@ export function SocialApp({ config }: SocialAppProps) {
               </button>
             );
           })}
+        {projectCtx.canAccessDashboard && projectCtx.settings.enabled ? (
+          <a
+            href={projectCtx.dashboardHref}
+            aria-label="Return to project dashboard"
+            data-testid="theme-menu-dashboard-link"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              projectCtx.navigateToProject(projectCtx.dashboardHref);
+            }}
+            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-[var(--sn-ink)] cursor-pointer"
+          >
+            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+            {themeSettings.mobileNavLabels ? <span>Dashboard</span> : null}
+          </a>
+        ) : null}
       </nav>
 
       {/* New Post Modal */}

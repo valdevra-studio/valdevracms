@@ -30,6 +30,8 @@ import { cmsRoutes, resolveProjectPreviewHref } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
 import { AI_WEB_BUILDER_PRO_THEME_ID } from '@/src/catalog/dashboard-themes/ai-web-builder-pro/manifest';
 import { DEFAULT_DASHBOARD_THEME_ID } from '@/src/catalog/dashboardThemesCatalog';
+import { DashboardDisplayModeToggle } from '../shared/DashboardDisplayModeToggle';
+import { useDashboardDisplayMode } from '../shared/dashboardLayoutMode';
 
 interface ProjectOverviewViewProps {
   projectId: string;
@@ -100,6 +102,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
   const [bpDesc, setBpDesc] = useState('');
   const [bpMsg, setBpMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [bpSaving, setBpSaving] = useState(false);
+  const [displayMode, setDisplayMode] = useDashboardDisplayMode();
   if (!kernel || !snapshot) return null;
 
   const project = (snapshot.projects ?? []).find((p) => p.id === projectId);
@@ -319,6 +322,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
                 <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                 Save as Blueprint
               </button>
+              <DashboardDisplayModeToggle value={displayMode} onChange={setDisplayMode} />
             </div>
           </div>
 
@@ -436,15 +440,9 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
         </div>
       </section>
 
-      {/* Single-Surface 4-Column Key Snapshot Strip */}
-      <div
-        className="grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 rounded-xl border overflow-hidden sm:divide-x divide-slate-200 dark:divide-slate-800"
-        style={{
-          borderColor: 'var(--dash-border, #e2e8f0)',
-          backgroundColor: 'var(--dash-surface-bg, #ffffff)',
-        }}
-      >
-        {[
+      {/* Key Snapshot Strip */}
+      {(() => {
+        const snapshotStats = [
           {
             label: 'Content',
             value: String(entryCount),
@@ -469,29 +467,124 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             detail: `${plural(project.environments.length, 'env')} · ${plural(members.length, 'member')}`,
             href: cmsRoutes.projectSection(project.id, 'deployments'),
           },
-        ].map((stat, idx) => (
-          <button
-            key={stat.label}
-            type="button"
-            onClick={() => router.push(stat.href)}
-            className={`group flex flex-col items-start p-4 sm:p-5 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer ${
-              idx % 2 === 1 ? 'border-l sm:border-l-0 border-slate-200 dark:border-slate-800' : ''
-            }`}
-          >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="text-xs font-medium opacity-60">{stat.label}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden="true" />
-            </div>
-            <span className="mt-1.5 font-mono text-2xl font-bold tabular-nums tracking-tight">
-              {stat.value}
-            </span>
-            <span className="mt-1 truncate w-full text-[11px] opacity-60">{stat.detail}</span>
-          </button>
-        ))}
-      </div>
+        ];
 
-      {/* Grouped Workspace Modules (4 Clean Bento Sections) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        if (displayMode === 'line') {
+          return (
+            <div
+              data-testid="project-overview-stats"
+              data-display-mode={displayMode}
+              className="overflow-hidden rounded-xl border divide-y divide-slate-200 dark:divide-slate-800"
+              style={{
+                borderColor: 'var(--dash-border, #e2e8f0)',
+                backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+              }}
+            >
+              {snapshotStats.map((stat) => (
+                <button
+                  key={stat.label}
+                  type="button"
+                  onClick={() => router.push(stat.href)}
+                  className="group flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer"
+                >
+                  <div className="min-w-0 flex items-center gap-3">
+                    <span className="text-sm font-medium">{stat.label}</span>
+                    <span className="hidden sm:inline truncate text-xs opacity-55">{stat.detail}</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-base font-bold tabular-nums">{stat.value}</span>
+                    <ArrowRight className="h-3.5 w-3.5 opacity-35 transition-transform group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          );
+        }
+
+        if (displayMode === 'boxed') {
+          return (
+            <div
+              data-testid="project-overview-stats"
+              data-display-mode={displayMode}
+              className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+            >
+              {snapshotStats.map((stat) => (
+                <button
+                  key={stat.label}
+                  type="button"
+                  onClick={() => router.push(stat.href)}
+                  className="group flex flex-col items-start justify-between rounded-xl border p-4 text-left transition-colors hover:border-slate-400 dark:hover:border-slate-600 cursor-pointer"
+                  style={{
+                    borderColor: 'var(--dash-border, #cbd5e1)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider opacity-60">
+                      {stat.label}
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 opacity-40 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+                  </div>
+                  <span className="mt-2.5 font-mono text-2xl font-bold tabular-nums tracking-tight">
+                    {stat.value}
+                  </span>
+                  <span
+                    className="mt-2.5 w-full truncate border-t pt-2 text-[11px] opacity-65"
+                    style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+                  >
+                    {stat.detail}
+                  </span>
+                </button>
+              ))}
+            </div>
+          );
+        }
+
+        return (
+          <div
+            data-testid="project-overview-stats"
+            data-display-mode={displayMode}
+            className="grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 rounded-xl border overflow-hidden sm:divide-x divide-slate-200 dark:divide-slate-800"
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+            }}
+          >
+            {snapshotStats.map((stat, idx) => (
+              <button
+                key={stat.label}
+                type="button"
+                onClick={() => router.push(stat.href)}
+                className={`group flex flex-col items-start p-4 sm:p-5 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer ${
+                  idx % 2 === 1 ? 'border-l sm:border-l-0 border-slate-200 dark:border-slate-800' : ''
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-xs font-medium opacity-60">{stat.label}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden="true" />
+                </div>
+                <span className="mt-1.5 font-mono text-2xl font-bold tabular-nums tracking-tight">
+                  {stat.value}
+                </span>
+                <span className="mt-1 truncate w-full text-[11px] opacity-60">{stat.detail}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+
+      {/* Grouped Workspace Modules (Grid / Line / Boxed) */}
+      <div
+        data-testid="project-overview-sections"
+        data-display-mode={displayMode}
+        className={
+          displayMode === 'line'
+            ? 'space-y-3'
+            : displayMode === 'boxed'
+              ? 'space-y-4'
+              : 'grid grid-cols-1 gap-4 lg:grid-cols-2'
+        }
+      >
         {moduleGroups.map((group) => (
           <section
             key={group.title}
@@ -501,38 +594,107 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
               backgroundColor: 'var(--dash-surface-bg, #ffffff)',
             }}
           >
-            <div className="border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+            <div
+              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b px-5 py-3.5"
+              style={{
+                borderColor: 'var(--dash-border, #e2e8f0)',
+                backgroundColor:
+                  displayMode === 'boxed' ? 'var(--dash-card-bg, #f8fafc)' : undefined,
+              }}
+            >
               <h2 className="text-sm font-bold tracking-tight">{group.title}</h2>
-              <p className="mt-0.5 text-xs opacity-60">{group.subtitle}</p>
+              <p className="text-xs opacity-60">{group.subtitle}</p>
             </div>
-            <div className="divide-y divide-slate-200 dark:divide-slate-800">
-              {group.items.map((mod) => {
-                const Icon = mod.icon;
-                return (
-                  <button
-                    key={mod.href}
-                    type="button"
-                    onClick={() => router.push(mod.href)}
-                    className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <Icon className="h-4 w-4 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
-                      <span className="truncate text-sm font-medium">{mod.label}</span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono text-[11px] opacity-60">{mod.meta}</span>
-                      <ArrowRight className="h-3.5 w-3.5 opacity-30 transition-transform group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+
+            {displayMode === 'line' ? (
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                {group.items.map((mod) => {
+                  const Icon = mod.icon;
+                  return (
+                    <button
+                      key={mod.href}
+                      type="button"
+                      onClick={() => router.push(mod.href)}
+                      className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Icon className="h-4 w-4 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
+                        <span className="truncate text-sm font-medium">{mod.label}</span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="font-mono text-[11px] opacity-60">{mod.meta}</span>
+                        <ArrowRight className="h-3.5 w-3.5 opacity-30 transition-transform group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : displayMode === 'boxed' ? (
+              <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                {group.items.map((mod) => {
+                  const Icon = mod.icon;
+                  return (
+                    <button
+                      key={mod.href}
+                      type="button"
+                      onClick={() => router.push(mod.href)}
+                      className="group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors hover:border-slate-400 dark:hover:border-slate-600 cursor-pointer"
+                      style={{
+                        borderColor: 'var(--dash-border, #cbd5e1)',
+                        backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+                          style={{
+                            borderColor: 'var(--dash-border, #e2e8f0)',
+                            backgroundColor: 'var(--dash-card-bg, #f8fafc)',
+                          }}
+                        >
+                          <Icon className="h-4 w-4 opacity-75 group-hover:opacity-100" aria-hidden="true" />
+                        </div>
+                        <ArrowUpRight className="h-3.5 w-3.5 opacity-30 transition-opacity group-hover:opacity-90" aria-hidden="true" />
+                      </div>
+                      <div className="mt-3.5 min-w-0">
+                        <p className="truncate text-sm font-semibold">{mod.label}</p>
+                        <p className="mt-0.5 truncate font-mono text-[11px] opacity-60">{mod.meta}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-px bg-slate-200 dark:bg-slate-800 sm:grid-cols-2">
+                {group.items.map((mod) => {
+                  const Icon = mod.icon;
+                  return (
+                    <button
+                      key={mod.href}
+                      type="button"
+                      onClick={() => router.push(mod.href)}
+                      className="group flex items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/40 cursor-pointer"
+                      style={{ backgroundColor: 'var(--dash-surface-bg, #ffffff)' }}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Icon className="h-4 w-4 shrink-0 opacity-65 group-hover:opacity-100" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{mod.label}</p>
+                          <p className="truncate font-mono text-[11px] opacity-60">{mod.meta}</p>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-30 transition-transform group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
         ))}
       </div>
 
-      {/* Environments & Recent Deployments Side-by-Side Ledger */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* Environments & Recent Deployments */}
+      <div className={displayMode === 'line' ? 'space-y-3' : 'grid gap-4 lg:grid-cols-2'}>
         <section
           className="overflow-hidden rounded-xl border"
           style={{
@@ -540,7 +702,14 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             backgroundColor: 'var(--dash-surface-bg, #ffffff)',
           }}
         >
-          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+          <div
+            className="flex items-center justify-between border-b px-5 py-3.5"
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor:
+                displayMode === 'boxed' ? 'var(--dash-card-bg, #f8fafc)' : undefined,
+            }}
+          >
             <h2 className="text-sm font-bold tracking-tight">Environments</h2>
             <button
               type="button"
@@ -550,19 +719,39 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
               Configure
             </button>
           </div>
-          <div className="divide-y divide-slate-200 dark:divide-slate-800">
-            {project.environments.map((env) => (
-              <div key={env.name} className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
-                <div className="min-w-0">
-                  <p className="font-semibold capitalize">{env.name}</p>
-                  <p className="truncate font-mono text-[11px] opacity-60">{env.domain}</p>
+          {displayMode === 'boxed' ? (
+            <div className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2">
+              {project.environments.map((env) => (
+                <div
+                  key={env.name}
+                  className="rounded-lg border p-3.5 text-xs"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold capitalize">{env.name}</p>
+                    <span className={`shrink-0 text-[11px] font-semibold ${getEnvStatusClass(env.status)}`}>
+                      {formatStatusWord(env.status)}
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate font-mono text-[11px] opacity-60">{env.domain}</p>
                 </div>
-                <span className={`shrink-0 text-[11px] font-semibold ${getEnvStatusClass(env.status)}`}>
-                  {formatStatusWord(env.status)}
-                </span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              {project.environments.map((env) => (
+                <div key={env.name} className="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold capitalize">{env.name}</p>
+                    <p className="truncate font-mono text-[11px] opacity-60">{env.domain}</p>
+                  </div>
+                  <span className={`shrink-0 text-[11px] font-semibold ${getEnvStatusClass(env.status)}`}>
+                    {formatStatusWord(env.status)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section
@@ -572,7 +761,14 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             backgroundColor: 'var(--dash-surface-bg, #ffffff)',
           }}
         >
-          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+          <div
+            className="flex items-center justify-between border-b px-5 py-3.5"
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor:
+                displayMode === 'boxed' ? 'var(--dash-card-bg, #f8fafc)' : undefined,
+            }}
+          >
             <h2 className="text-sm font-bold tracking-tight">Recent Deployments</h2>
             <button
               type="button"
@@ -584,6 +780,29 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
           </div>
           {deployments.length === 0 ? (
             <p className="px-5 py-6 text-xs opacity-65">No deployments recorded yet.</p>
+          ) : displayMode === 'boxed' ? (
+            <div className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2">
+              {deployments.slice(0, 4).map((dep) => (
+                <div
+                  key={dep.id}
+                  className="rounded-lg border p-3.5 text-xs"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold">
+                      v{dep.version} <span className="opacity-40">·</span>{' '}
+                      <span className="capitalize">{dep.environment}</span>
+                    </p>
+                    <span className={`shrink-0 text-[11px] font-semibold ${getEnvStatusClass(dep.status)}`}>
+                      {formatStatusWord(dep.status)}
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate font-mono text-[11px] opacity-60">
+                    {dep.provider} · {new Date(dep.createdAt).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {deployments.slice(0, 4).map((dep) => (
@@ -616,7 +835,14 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             backgroundColor: 'var(--dash-surface-bg, #ffffff)',
           }}
         >
-          <div className="flex items-center justify-between border-b px-5 py-3.5" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+          <div
+            className="flex items-center justify-between border-b px-5 py-3.5"
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor:
+                displayMode === 'boxed' ? 'var(--dash-card-bg, #f8fafc)' : undefined,
+            }}
+          >
             <h2 className="text-sm font-bold tracking-tight">Plugin-Registered Sections</h2>
             <button
               type="button"
@@ -626,23 +852,65 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
               Manage Plugins
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-px bg-slate-200 dark:bg-slate-800 sm:grid-cols-2 lg:grid-cols-3">
-            {pluginSections.map((item) => (
-              <button
-                key={`${item.registeredBy}:${item.id}`}
-                type="button"
-                onClick={() => router.push(item.path)}
-                className="group flex items-center justify-between gap-2 px-5 py-3.5 text-left text-xs transition-colors hover:opacity-90 cursor-pointer"
-                style={{ backgroundColor: 'var(--dash-surface-bg, #ffffff)' }}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{item.label}</p>
-                  <p className="truncate font-mono text-[11px] opacity-55">{item.registeredBy}</p>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-90" />
-              </button>
-            ))}
-          </div>
+          {displayMode === 'line' ? (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              {pluginSections.map((item) => (
+                <button
+                  key={`${item.registeredBy}:${item.id}`}
+                  type="button"
+                  onClick={() => router.push(item.path)}
+                  className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left text-xs transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/35 cursor-pointer"
+                >
+                  <div className="min-w-0 flex items-center gap-3">
+                    <span className="truncate font-semibold">{item.label}</span>
+                    <span className="hidden sm:inline truncate font-mono text-[11px] opacity-55">
+                      {item.registeredBy}
+                    </span>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-90" />
+                </button>
+              ))}
+            </div>
+          ) : displayMode === 'boxed' ? (
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              {pluginSections.map((item) => (
+                <button
+                  key={`${item.registeredBy}:${item.id}`}
+                  type="button"
+                  onClick={() => router.push(item.path)}
+                  className="group flex flex-col justify-between rounded-lg border p-3.5 text-left text-xs transition-colors hover:border-slate-400 dark:hover:border-slate-600 cursor-pointer"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="truncate font-semibold">{item.label}</p>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-35 group-hover:opacity-90" />
+                  </div>
+                  <p className="mt-2 truncate font-mono text-[11px] opacity-55">{item.registeredBy}</p>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+              {pluginSections.map((item) => (
+                <button
+                  key={`${item.registeredBy}:${item.id}`}
+                  type="button"
+                  onClick={() => router.push(item.path)}
+                  className="group flex items-center justify-between gap-2 rounded-lg border px-4 py-3 text-left text-xs transition-colors hover:border-slate-400 dark:hover:border-slate-600 cursor-pointer"
+                  style={{
+                    borderColor: 'var(--dash-border, #e2e8f0)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{item.label}</p>
+                    <p className="truncate font-mono text-[11px] opacity-55">{item.registeredBy}</p>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-90" />
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -658,7 +926,11 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
         >
           <div
             className="flex flex-col gap-1 border-b px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-            style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor:
+                displayMode === 'boxed' ? 'var(--dash-card-bg, #f8fafc)' : undefined,
+            }}
           >
             <div className="flex items-center gap-2">
               <Lock className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
@@ -672,8 +944,8 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             Themes, plugins, settings, plugin storage, secrets, and cache namespaces belong exclusively to{' '}
             <strong>{project.name}</strong> and never affect Valdevra Studio Pro or other projects.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
-            {[
+          {(() => {
+            const cells = [
               {
                 label: 'Active theme',
                 value: formatThemeLabel(isolationReport.activeThemeId),
@@ -710,16 +982,60 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
                 sub: 'AES-256-GCM',
                 mono: true,
               },
-            ].map((cell) => (
-              <div key={cell.label} className="px-4 py-3.5">
-                <p className="text-[11px] opacity-60">{cell.label}</p>
-                <p className={`mt-1 truncate text-sm font-semibold ${cell.mono ? 'font-mono tabular-nums' : ''}`}>
-                  {cell.value}
-                </p>
-                <p className="mt-0.5 text-[11px] opacity-55">{cell.sub}</p>
+            ];
+
+            if (displayMode === 'line') {
+              return (
+                <div className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                  {cells.map((cell) => (
+                    <div key={cell.label} className="flex items-center justify-between gap-4 px-5 py-2.5">
+                      <span className="opacity-65">{cell.label}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`truncate font-semibold ${cell.mono ? 'font-mono tabular-nums' : ''}`}>
+                          {cell.value}
+                        </span>
+                        <span className="hidden sm:inline text-[11px] opacity-55">· {cell.sub}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            }
+
+            if (displayMode === 'boxed') {
+              return (
+                <div className="grid grid-cols-2 gap-2.5 p-4 text-xs sm:grid-cols-3 lg:grid-cols-6">
+                  {cells.map((cell) => (
+                    <div
+                      key={cell.label}
+                      className="rounded-lg border p-3"
+                      style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                    >
+                      <p className="text-[11px] opacity-60">{cell.label}</p>
+                      <p className={`mt-1 truncate text-sm font-semibold ${cell.mono ? 'font-mono tabular-nums' : ''}`}>
+                        {cell.value}
+                      </p>
+                      <p className="mt-0.5 text-[11px] opacity-55">{cell.sub}</p>
+                    </div>
+                  ))}
+                </div>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
+                {cells.map((cell) => (
+                  <div key={cell.label} className="px-4 py-3.5">
+                    <p className="text-[11px] opacity-60">{cell.label}</p>
+                    <p className={`mt-1 truncate text-sm font-semibold ${cell.mono ? 'font-mono tabular-nums' : ''}`}>
+                      {cell.value}
+                    </p>
+                    <p className="mt-0.5 text-[11px] opacity-55">{cell.sub}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </section>
       )}
     </div>

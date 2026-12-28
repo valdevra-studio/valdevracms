@@ -36,6 +36,8 @@ import { useValdevraRouter } from '@/src/core/navigation';
 import { cmsRoutes } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
 import { AdaptiveDashboardWidget } from './widgets/AdaptiveDashboardWidgets';
+import { DashboardDisplayModeToggle } from './shared/DashboardDisplayModeToggle';
+import { useDashboardDisplayMode } from './shared/dashboardLayoutMode';
 
 function formatBytes(bytes: number): string {
   if (bytes <= 0) return '0 B';
@@ -49,6 +51,7 @@ export function DashboardView() {
   const { kernel, snapshot, previewDashboardThemeId } = useValdevraStore();
   const [editingLayout, setEditingLayout] = useState(false);
   const [styleRefreshKey, setStyleRefreshKey] = useState(0);
+  const [displayMode, setDisplayMode] = useDashboardDisplayMode();
 
   if (!kernel || !snapshot) return null;
 
@@ -582,6 +585,7 @@ export function DashboardView() {
             <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
             Customize Theme
           </button>
+          <DashboardDisplayModeToggle value={displayMode} onChange={setDisplayMode} />
         </div>
       </div>
 
@@ -702,17 +706,39 @@ export function DashboardView() {
         </div>
       ) : null}
 
-      {/* Dynamic Configurable Widget Grid */}
-      <div className="grid grid-cols-1 gap-[var(--admin-gap)] lg:grid-cols-2">
+      {/* Dynamic Configurable Widget Grid (Grid / Line / Boxed) */}
+      <div
+        data-testid="dashboard-widgets-container"
+        data-display-mode={displayMode}
+        className={
+          displayMode === 'line'
+            ? 'grid grid-cols-1 gap-3'
+            : displayMode === 'boxed'
+              ? 'grid grid-cols-1 gap-4 md:grid-cols-2'
+              : 'grid grid-cols-1 gap-[var(--admin-gap)] lg:grid-cols-2'
+        }
+      >
         {visibleWidgets.map((item, idx) => {
           const rendered = renderWidget(item.id);
           if (!rendered && !editingLayout) return null;
           const desc = findDashboardWidgetDescriptor(item.id);
+          const colSpanClass =
+            displayMode === 'line'
+              ? ''
+              : item.size === 'full'
+                ? displayMode === 'boxed'
+                  ? 'md:col-span-2'
+                  : 'lg:col-span-2'
+                : '';
+          const boxedFrameClass =
+            displayMode === 'boxed'
+              ? 'rounded-xl border border-slate-300 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-900/40'
+              : '';
           return (
             <div
               key={item.id}
               data-dashboard-widget={item.id}
-              className={`${item.size === 'full' ? 'lg:col-span-2' : ''} min-w-0 space-y-2`}
+              className={`${colSpanClass} ${boxedFrameClass} min-w-0 space-y-2`}
             >
               {editingLayout && canCustomize ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-1.5 text-xs">

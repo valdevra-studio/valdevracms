@@ -51,6 +51,8 @@ export interface CreateCmsValdevraRuntimeOptions {
   baseUrl?: string;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
+  /** Optional CORS origin allowlist. Omitted or false keeps APIs same-origin (no wildcard *). */
+  corsOrigin?: string | string[] | false;
 }
 
 export interface CmsValdevraRuntime {
@@ -202,8 +204,11 @@ export function createCmsValdevraRuntime(
 
   const pipeline = createPipeline()
     .use(requestId())
-    .use(securityHeaders({ frameOptions: 'SAMEORIGIN' }))
-    .use(cors())
+    .use(securityHeaders({ frameOptions: 'SAMEORIGIN', hidePoweredBy: true }));
+  if (options.corsOrigin !== undefined && options.corsOrigin !== false) {
+    pipeline.use(cors({ origin: options.corsOrigin }));
+  }
+  pipeline
     .use(
       rateLimit({
         windowMs: options.rateLimitWindowMs ?? 60_000,

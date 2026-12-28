@@ -109,6 +109,13 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<ServerAp
 }
 
 export function fetchServerAiStatus(): Promise<ServerApiResult<ServerAiStatusPayload>> {
+  if (!getStudioAuthHeaders().Authorization) {
+    return Promise.resolve({
+      ok: false,
+      status: 401,
+      error: 'Studio authentication required. Sign in to view live AI runtime status.',
+    });
+  }
   return requestJson<ServerAiStatusPayload>('/api/ai/status');
 }
 

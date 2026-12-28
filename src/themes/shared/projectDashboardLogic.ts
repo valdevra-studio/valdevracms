@@ -4,6 +4,7 @@
  */
 
 export const PROJECT_DASHBOARD_SETTINGS_KEY = '__projectDashboard' as const;
+export const PROJECT_DASHBOARD_MENU_ITEM_ID = '__valdevra-project-dashboard' as const;
 
 export type ThemeDashboardTargetSection =
   | 'overview'
@@ -13,7 +14,7 @@ export type ThemeDashboardTargetSection =
   | 'settings';
 
 export type ThemeDashboardButtonVariant = 'outline' | 'solid' | 'subtle';
-export type ThemeDashboardButtonPlacement = 'after-logo' | 'top-right' | 'header' | 'both';
+export type ThemeDashboardButtonPlacement = 'header' | 'after-logo' | 'top-right' | 'both';
 export type ThemeDashboardButtonSize = 'xs' | 'sm' | 'md';
 
 export interface ThemeProjectDashboardSettings {
@@ -35,9 +36,9 @@ export const DEFAULT_THEME_PROJECT_DASHBOARD_SETTINGS: ThemeProjectDashboardSett
   targetSection: 'overview',
   showProjectName: false,
   variant: 'outline',
-  placement: 'after-logo',
+  placement: 'header',
   size: 'sm',
-  iconOnly: true,
+  iconOnly: false,
   offsetTopPx: 12,
   offsetRightPx: 12,
 };
@@ -307,14 +308,14 @@ export function resolveEffectiveDashboardSettings(
   });
 
   if (pluginConfig?.enforceTopRight) {
-    // Global enforcement guarantees EVERY theme shows the single icon-only
-    // Return to Project Dashboard button on the left right after the logo,
-    // even if the theme does not declare or place the button itself.
+    // Global enforcement guarantees EVERY theme places the Return to Project
+    // Dashboard link inside its menu (not floating over the logo), even if the
+    // theme does not declare or render <ProjectDashboardButton /> itself.
     return {
       ...resolved,
       enabled: true,
-      iconOnly: true,
-      placement: 'after-logo',
+      iconOnly: false,
+      placement: 'header',
     };
   }
   return resolved;
@@ -362,19 +363,46 @@ export function computeAfterLogoButtonPosition(
   };
 }
 
+const PROJECT_ADMIN_ROLE_IDS = new Set([
+  'owner',
+  'admin',
+  'role-superadmin',
+  'role-admin',
+  'project-owner',
+  'project-admin',
+]);
+
+const PROJECT_ADMIN_PERMISSIONS = new Set([
+  '*',
+  'settings:read',
+  'settings:write',
+  'projects:settings:read',
+  'projects:settings:write',
+  'projects:users:manage',
+  'projects:root:manage',
+]);
+
 /**
  * Pure RBAC guard deciding whether the current user is allowed to see the
- * "Return to Project Dashboard" button on a frontend theme.
+ * "Return to Project Dashboard" menu link on a frontend theme.
  *
- * Anonymous users and read-only non-members are denied by default so the button
- * is exposed strictly to users with rights to open that project's dashboard.
+ * Strictly restricted to authorized users who administrate the owning project:
+ * - Anonymous / signed-out visitors: denied.
+ * - Read-only viewers, editors, authors, or non-admin project members: denied.
+ * - Platform SuperAdmins / Admins (with settings:write): allowed.
+ * - Project members with `owner`/`admin` role or explicit admin custom permissions: allowed.
  */
 export function canUserAccessProjectDashboard(options: {
   projectId: string | undefined | null;
   activeUserId: string | undefined | null;
   isPlatformSuperAdmin: boolean;
   hasWriteOrSettingsAccess: boolean;
-  projectMembers?: ReadonlyArray<{ projectId: string; userId: string; roleId: string }>;
+  projectMembers?: ReadonlyArray<{
+    projectId: string;
+    userId: string;
+    roleId: string;
+    customPermissions?: ReadonlyArray<string>;
+  }>;
   requireDashboardPermission?: boolean;
 }): boolean {
   const userId = (options.activeUserId ?? '').trim();
@@ -383,18 +411,28 @@ export function canUserAccessProjectDashboard(options: {
   // If the plugin explicitly disabled strict RBAC, any signed-in user may see it.
   if (options.requireDashboardPermission === false) return true;
 
-  // Platform superadmins always have access to every project dashboard.
+  // Platform superadmins always administrate every project.
   if (options.isPlatformSuperAdmin) return true;
 
   const projectId = (options.projectId ?? '').trim();
   if (projectId && Array.isArray(options.projectMembers)) {
-    const isExplicitMember = options.projectMembers.some(
+    const member = options.projectMembers.find(
       (m) => m.projectId === projectId && m.userId === userId
     );
-    if (isExplicitMember) return true;
+    if (member) {
+      if (PROJECT_ADMIN_ROLE_IDS.has(member.roleId)) {
+        return true;
+      }
+      if (
+        Array.isArray(member.customPermissions) &&
+        member.customPermissions.some((perm: string) => PROJECT_ADMIN_PERMISSIONS.has(perm))
+      ) {
+        return true;
+      }
+    }
   }
 
-  // Non-member fallback: require write or settings access (excludes read-only viewers).
+  // Global admin fallback (caller passes platform admin / settings:write access only).
   return options.hasWriteOrSettingsAccess;
 }
 
@@ -448,3 +486,103 @@ export function scopeMenusToProject<
     ),
   }));
 }
+
+export interface DashboardMenuItemLike {
+  id: string;
+  label: string;
+  href: string;
+  order?: number;
+}
+
+export function isDashboardMenuItem(item: { id?: string; href?: string }): boolean {
+  if (item.id === PROJECT_DASHBOARD_MENU_ITEM_ID) return true;
+  return false;
+}
+
+function isAdminHref(href: unknown): boolean {
+  if (typeof href !== 'string') return false;
+  const trimmed = href.trim();
+  return (
+    trimmed === '/admin' ||
+    trimmed.startsWith('/admin/') ||
+    trimmed.startsWith('/admin?') ||
+    trimmed.startsWith('/admin#')
+  );
+}
+
+/**
+ * Ensures the "Return to Project Dashboard" item is present inside EVERY menu
+ * across all themes when `allowed` is true — even for themes that do not render
+ * `<ProjectDashboardButton />` themselves.
+ *
+ * When `allowed` is false (anonymous users, viewers, editors, or non-admin
+ * members), strips the synthetic dashboard item and any `/admin` links so
+ * unauthorized visitors never see administrative navigation entries.
+ */
+export function injectDashboardMenuItem<
+  TItem extends DashboardMenuItemLike,
+  TMenu extends { id: string; name: string; location: string; items: TItem[]; updatedAt: string },
+>(
+  menus: ReadonlyArray<TMenu>,
+  options: {
+    allowed: boolean;
+    label: string;
+    href: string;
+  }
+): TMenu[] {
+  if (!options.allowed) {
+    return menus.map((menu) => ({
+      ...menu,
+      items: menu.items.filter(
+        (item) => item.id !== PROJECT_DASHBOARD_MENU_ITEM_ID && !isAdminHref(item.href)
+      ),
+    }));
+  }
+
+  const label = options.label.trim() || 'Dashboard';
+  const href = options.href.trim() || '/admin/projects/project-default';
+  const dashboardItem = {
+    id: PROJECT_DASHBOARD_MENU_ITEM_ID,
+    label,
+    href,
+    order: 9999,
+  } as TItem;
+
+  if (menus.length === 0) {
+    return [
+      {
+        id: 'menu-primary-auto',
+        name: 'Primary Menu',
+        location: 'primary',
+        items: [dashboardItem],
+        updatedAt: new Date(0).toISOString(),
+      } as TMenu,
+    ];
+  }
+
+  return menus.map((menu) => {
+    const cleaned = menu.items.filter((item) => item.id !== PROJECT_DASHBOARD_MENU_ITEM_ID);
+    const alreadyLinksToSameHref = cleaned.some((item) => item.href === href);
+    if (alreadyLinksToSameHref) {
+      return { ...menu, items: cleaned };
+    }
+    return {
+      ...menu,
+      items: [...cleaned, dashboardItem],
+    };
+  });
+}
+
+/**
+ * Slices regular menu items to `maxRegularItems` for compact desktop nav bars
+ * while ALWAYS preserving the injected Project Dashboard menu item at the end.
+ */
+export function sliceMenuItemsPreservingDashboard<TItem extends { id: string; href?: string }>(
+  items: ReadonlyArray<TItem>,
+  maxRegularItems: number
+): TItem[] {
+  const regular = items.filter((item) => !isDashboardMenuItem(item));
+  const dashboard = items.filter((item) => isDashboardMenuItem(item));
+  return [...regular.slice(0, maxRegularItems), ...dashboard];
+}
+

@@ -1282,7 +1282,7 @@ export function renderComponentSnapshotDataUrl(
   const canvas = document.createElement('canvas');
   canvas.width = SNAPSHOT_WIDTH;
   canvas.height = SNAPSHOT_HEIGHT;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
   const palette = resolveDefaultPalette(input);
@@ -1334,7 +1334,7 @@ export function renderComponentSnapshotDataUrl(
 }
 
 function isCanvasMostlyUniform(canvas: HTMLCanvasElement): boolean {
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return true;
   const w = canvas.width;
   const h = canvas.height;

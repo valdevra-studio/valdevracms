@@ -2,16 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_THEME_PROJECT_DASHBOARD_SETTINGS,
+  PROJECT_DASHBOARD_MENU_ITEM_ID,
   PROJECT_DASHBOARD_SETTINGS_KEY,
   canUserAccessProjectDashboard,
   computeAfterLogoButtonPosition,
   getDefaultDashboardHrefForSettings,
   getProjectDashboardRoot,
+  injectDashboardMenuItem,
   mergeThemeProjectDashboardSettings,
   resolveEffectiveDashboardSettings,
   resolveThemeProjectDashboardSettings,
   resolveThemeProjectHref,
   scopeMenusToProject,
+  sliceMenuItemsPreservingDashboard,
 } from './projectDashboardLogic';
 
 test('getProjectDashboardRoot always returns canonical project route', () => {
@@ -177,10 +180,21 @@ test('scopeMenusToProject rewrites /admin menu links without altering site links
   );
 });
 
-test('canUserAccessProjectDashboard strictly gates button visibility to authorized users', () => {
-  const members = [{ projectId: 'proj-a', userId: 'u-viewer', roleId: 'viewer' }];
+test('canUserAccessProjectDashboard strictly gates menu link visibility to project administrators', () => {
+  const members = [
+    { projectId: 'proj-a', userId: 'u-viewer', roleId: 'viewer' },
+    { projectId: 'proj-a', userId: 'u-editor', roleId: 'editor' },
+    { projectId: 'proj-a', userId: 'u-owner', roleId: 'owner' },
+    { projectId: 'proj-a', userId: 'u-admin', roleId: 'admin' },
+    {
+      projectId: 'proj-a',
+      userId: 'u-delegated',
+      roleId: 'contributor',
+      customPermissions: ['projects:settings:write'],
+    },
+  ];
 
-  // Anonymous / signed-out visitors never see the button
+  // Anonymous / signed-out visitors never see the link
   assert.equal(
     canUserAccessProjectDashboard({
       projectId: 'proj-a',
@@ -196,7 +210,7 @@ test('canUserAccessProjectDashboard strictly gates button visibility to authoriz
   assert.equal(
     canUserAccessProjectDashboard({
       projectId: 'proj-a',
-      activeUserId: 'u-admin',
+      activeUserId: 'u-super',
       isPlatformSuperAdmin: true,
       hasWriteOrSettingsAccess: false,
       projectMembers: [],
@@ -204,7 +218,7 @@ test('canUserAccessProjectDashboard strictly gates button visibility to authoriz
     true
   );
 
-  // Explicit member of this project sees it
+  // Viewer and editor members of a project do NOT administrate it -> denied
   assert.equal(
     canUserAccessProjectDashboard({
       projectId: 'proj-a',
@@ -213,14 +227,12 @@ test('canUserAccessProjectDashboard strictly gates button visibility to authoriz
       hasWriteOrSettingsAccess: false,
       projectMembers: members,
     }),
-    true
+    false
   );
-
-  // Same viewer on a DIFFERENT project without membership or write rights is denied
   assert.equal(
     canUserAccessProjectDashboard({
-      projectId: 'proj-b',
-      activeUserId: 'u-viewer',
+      projectId: 'proj-a',
+      activeUserId: 'u-editor',
       isPlatformSuperAdmin: false,
       hasWriteOrSettingsAccess: false,
       projectMembers: members,
@@ -228,11 +240,55 @@ test('canUserAccessProjectDashboard strictly gates button visibility to authoriz
     false
   );
 
-  // Editor with write/settings access sees it
+  // Project owner, project admin, and delegated settings-admin member -> allowed
+  assert.equal(
+    canUserAccessProjectDashboard({
+      projectId: 'proj-a',
+      activeUserId: 'u-owner',
+      isPlatformSuperAdmin: false,
+      hasWriteOrSettingsAccess: false,
+      projectMembers: members,
+    }),
+    true
+  );
+  assert.equal(
+    canUserAccessProjectDashboard({
+      projectId: 'proj-a',
+      activeUserId: 'u-admin',
+      isPlatformSuperAdmin: false,
+      hasWriteOrSettingsAccess: false,
+      projectMembers: members,
+    }),
+    true
+  );
+  assert.equal(
+    canUserAccessProjectDashboard({
+      projectId: 'proj-a',
+      activeUserId: 'u-delegated',
+      isPlatformSuperAdmin: false,
+      hasWriteOrSettingsAccess: false,
+      projectMembers: members,
+    }),
+    true
+  );
+
+  // Owner of proj-a does NOT automatically get dashboard link on proj-b
   assert.equal(
     canUserAccessProjectDashboard({
       projectId: 'proj-b',
-      activeUserId: 'u-editor',
+      activeUserId: 'u-owner',
+      isPlatformSuperAdmin: false,
+      hasWriteOrSettingsAccess: false,
+      projectMembers: members,
+    }),
+    false
+  );
+
+  // Global platform admin with settings:write access -> allowed
+  assert.equal(
+    canUserAccessProjectDashboard({
+      projectId: 'proj-b',
+      activeUserId: 'u-platform-admin',
       isPlatformSuperAdmin: false,
       hasWriteOrSettingsAccess: true,
       projectMembers: [],
@@ -241,19 +297,18 @@ test('canUserAccessProjectDashboard strictly gates button visibility to authoriz
   );
 });
 
-test('resolveEffectiveDashboardSettings enforces icon-only after-logo placement across all themes', () => {
+test('resolveEffectiveDashboardSettings enforces in-menu placement across all themes', () => {
   const customizer = {
     [PROJECT_DASHBOARD_SETTINGS_KEY]: {
       enabled: false,
       label: 'Custom Back',
-      placement: 'header',
-      iconOnly: false,
+      placement: 'after-logo',
+      iconOnly: true,
       size: 'md',
     },
   };
 
-  // When enforceTopRight is active, EVERY theme shows the icon-only button on the left
-  // right after the logo (themes cannot hide it or force text labels while enforced).
+  // When enforceTopRight is active, EVERY theme places the readable link inside its menu
   const allowed = resolveEffectiveDashboardSettings(customizer, {
     enforceTopRight: true,
     allowThemeOverrides: true,
@@ -262,8 +317,8 @@ test('resolveEffectiveDashboardSettings enforces icon-only after-logo placement 
   });
   assert.equal(allowed.enabled, true);
   assert.equal(allowed.label, 'Custom Back');
-  assert.equal(allowed.placement, 'after-logo');
-  assert.equal(allowed.iconOnly, true);
+  assert.equal(allowed.placement, 'header');
+  assert.equal(allowed.iconOnly, false);
   assert.equal(allowed.size, 'md');
 
   // When enforcement is disabled, theme overrides including enabled: false are honored.
@@ -274,10 +329,10 @@ test('resolveEffectiveDashboardSettings enforces icon-only after-logo placement 
     defaultSize: 'xs',
   });
   assert.equal(unenforced.enabled, false);
-  assert.equal(unenforced.placement, 'header');
-  assert.equal(unenforced.iconOnly, false);
+  assert.equal(unenforced.placement, 'after-logo');
+  assert.equal(unenforced.iconOnly, true);
 
-  // When overrides are locked, plugin defaults and enforced icon-only after-logo win.
+  // When overrides are locked, plugin defaults and enforced in-menu placement win.
   const locked = resolveEffectiveDashboardSettings(customizer, {
     enforceTopRight: true,
     allowThemeOverrides: false,
@@ -288,13 +343,99 @@ test('resolveEffectiveDashboardSettings enforces icon-only after-logo placement 
     defaultOffsetRightPx: 24,
   });
   assert.equal(locked.label, 'Plugin Back');
-  assert.equal(locked.placement, 'after-logo');
-  assert.equal(locked.iconOnly, true);
+  assert.equal(locked.placement, 'header');
+  assert.equal(locked.iconOnly, false);
   assert.equal(locked.enabled, true);
   assert.equal(locked.size, 'xs');
   assert.equal(locked.variant, 'solid');
   assert.equal(locked.offsetTopPx, 20);
   assert.equal(locked.offsetRightPx, 24);
+});
+
+test('injectDashboardMenuItem adds to every menu when allowed and strips admin links when denied', () => {
+  const menus = [
+    {
+      id: 'primary',
+      name: 'Primary',
+      location: 'primary',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      items: [
+        { id: 'home', label: 'Home', href: '/', order: 0 },
+        { id: 'admin-legacy', label: 'Old Admin', href: '/admin', order: 1 },
+      ],
+    },
+    {
+      id: 'footer',
+      name: 'Footer',
+      location: 'footer',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      items: [{ id: 'about', label: 'About', href: '/about', order: 0 }],
+    },
+  ];
+
+  const authorized = injectDashboardMenuItem(menus, {
+    allowed: true,
+    label: 'Dashboard',
+    href: '/admin/projects/proj-a',
+  });
+  assert.equal(authorized.length, 2);
+  assert.equal(authorized[0].items.at(-1)?.id, PROJECT_DASHBOARD_MENU_ITEM_ID);
+  assert.equal(authorized[0].items.at(-1)?.href, '/admin/projects/proj-a');
+  assert.equal(authorized[1].items.at(-1)?.id, PROJECT_DASHBOARD_MENU_ITEM_ID);
+
+  // Deduplicates when called twice or when link already points to the dashboard href
+  const deduped = injectDashboardMenuItem(authorized, {
+    allowed: true,
+    label: 'Dashboard',
+    href: '/admin/projects/proj-a',
+  });
+  assert.equal(
+    deduped[0].items.filter((i) => i.id === PROJECT_DASHBOARD_MENU_ITEM_ID).length,
+    1
+  );
+
+  // Creates a primary menu automatically if the theme has zero configured menus
+  const emptyMenus: typeof menus = [];
+  const emptyInjected = injectDashboardMenuItem(emptyMenus, {
+    allowed: true,
+    label: 'Dashboard',
+    href: '/admin/projects/proj-a',
+  });
+  assert.equal(emptyInjected.length, 1);
+  assert.equal(emptyInjected[0].items[0].id, PROJECT_DASHBOARD_MENU_ITEM_ID);
+
+  // Unauthorized users get zero dashboard or /admin links in ANY menu
+  const denied = injectDashboardMenuItem(authorized, {
+    allowed: false,
+    label: 'Dashboard',
+    href: '/admin/projects/proj-a',
+  });
+  assert.deepEqual(
+    denied[0].items.map((i) => i.id),
+    ['home']
+  );
+  assert.deepEqual(
+    denied[1].items.map((i) => i.id),
+    ['about']
+  );
+});
+
+test('sliceMenuItemsPreservingDashboard keeps Dashboard link even when menu exceeds maxRegularItems', () => {
+  const items = [
+    { id: '1', label: 'A', href: '/a' },
+    { id: '2', label: 'B', href: '/b' },
+    { id: '3', label: 'C', href: '/c' },
+    { id: '4', label: 'D', href: '/d' },
+    { id: '5', label: 'E', href: '/e' },
+    { id: '6', label: 'F', href: '/f' },
+    { id: PROJECT_DASHBOARD_MENU_ITEM_ID, label: 'Dashboard', href: '/admin/projects/proj-a' },
+  ];
+  const sliced = sliceMenuItemsPreservingDashboard(items, 5);
+  assert.equal(sliced.length, 6);
+  assert.deepEqual(
+    sliced.map((i) => i.id),
+    ['1', '2', '3', '4', '5', PROJECT_DASHBOARD_MENU_ITEM_ID]
+  );
 });
 
 test('computeAfterLogoButtonPosition anchors immediately after the logo and clamps to viewport', () => {
