@@ -148,7 +148,19 @@ export function PluginsManagerView() {
     navigateWithValdevra(qs ? `${base}?${qs}` : base, { replace: true });
   };
 
-  const catalogEntries = useMemo(() => (kernel ? kernel.getPluginCatalog() : []), [kernel]);
+  const catalogEntries = useMemo(
+    () =>
+      kernel
+        ? kernel
+            .getPluginCatalog()
+            .filter(
+              (entry) =>
+                entry.id !== AI_PLATFORM_PLUGIN_ID &&
+                entry.id !== SOCIAL_MASTER_PLUGIN_ID
+            )
+        : [],
+    [kernel]
+  );
   const snapshots = useComponentSnapshots();
   const aiController =
     kernel && snapshot?.enabledPlugins.includes(AI_PLATFORM_PLUGIN_ID)
@@ -946,8 +958,12 @@ export function PluginsManagerView() {
                                   return;
                                 }
                                 void (activeProjectId
-                                  ? kernel.activatePluginInProject(activeProjectId, id)
-                                  : kernel.activatePlugin(id));
+                                  ? kernel.activatePluginInProject(activeProjectId, id, {
+                                      linkToActiveTheme: !isDashboardPluginId(id),
+                                    })
+                                  : kernel.activatePlugin(id, {
+                                      linkToActiveTheme: !isDashboardPluginId(id),
+                                    }));
                               }}
                               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap disabled:opacity-40 cursor-pointer"
                             >
@@ -1053,8 +1069,12 @@ export function PluginsManagerView() {
                   const targetId = consentTarget.manifest.id;
                   setConsentTarget(null);
                   void (activeProjectId
-                    ? kernel.activatePluginInProject(activeProjectId, targetId)
-                    : kernel.activatePlugin(targetId));
+                    ? kernel.activatePluginInProject(activeProjectId, targetId, {
+                        linkToActiveTheme: !isDashboardPluginId(targetId),
+                      })
+                    : kernel.activatePlugin(targetId, {
+                        linkToActiveTheme: !isDashboardPluginId(targetId),
+                      }));
                 }}
                 className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
               >

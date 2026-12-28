@@ -106,7 +106,9 @@ export function AiPlatformMasterCard({
           message: 'Deactivated Valdevra AI Agent Development Platform. All internal module configs and data are preserved.',
         });
       } else {
-        const ok = await kernel.activatePlugin(AI_PLATFORM_PLUGIN_ID);
+        const ok = await kernel.activatePlugin(AI_PLATFORM_PLUGIN_ID, {
+          linkToActiveTheme: true,
+        });
         if (ok) {
           setExpanded(true);
           setFeedback({

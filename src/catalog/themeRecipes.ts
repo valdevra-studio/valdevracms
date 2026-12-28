@@ -50,6 +50,11 @@ export interface ThemePluginRecipe {
    * from `MASTER_PLUGIN_CATALOG` (expanded to their default-enabled members).
    */
   requiredMasterPlugins?: readonly string[];
+  /**
+   * Tags that identify compatible plugins available for activation inside this
+   * theme's dashboard/settings view.
+   */
+  tags?: readonly string[];
   plugins: readonly ThemeRecommendedPluginSpec[];
   demoLabel: string;
   demoDescription: string;
@@ -232,6 +237,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Complete StoreValdevra Pro Plugin Stack',
     summary:
       'Install and activate dependency plugins directly inside StoreValdevra Pro to unlock shopping cart checkout, review scorecards, video walkthroughs, partner price comparisons, specs matrices, and promo bars — all managed live inside Theme Settings.',
+    tags: ['store', 'ecommerce', 'cart', 'checkout', 'review', 'video', 'affiliate', 'pricing', 'promo', 'conversion', 'trust', 'seo', 'support', 'gdpr', 'coupons'],
     plugins: [
       {
         id: 'valdevra-commerce-pro',
@@ -465,6 +471,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'CineReview Pro Dependency & Companion Plugins',
     summary:
       'Power review scorecards, video embeds, affiliate comparisons, specs matrices, and reading progress through modular plugins synced live inside Theme Settings.',
+    tags: ['review', 'video', 'affiliate', 'ratings', 'scorecard', 'comparison', 'deals', 'reading-time', 'toc', 'social', 'seo', 'schema.org', 'banner'],
     plugins: [
       {
         id: 'valdevra-review-score',
@@ -689,6 +696,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     summary:
       'Pairs the pure presentation social theme with the Valdevra Social Network Master plugin (22 independent specialist modules, 10 network presets, setup wizard, messaging, stories, communities, events, and moderation).',
     requiredMasterPlugins: ['valdevra-social-master'],
+    tags: ['social', 'network', 'community', 'messaging', 'stories', 'events', 'moderation', 'sharing', 'seo', 'testimonials'],
     plugins: [
       {
         id: 'valdevra-social-master',
@@ -915,6 +923,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
       'valdevra-ai-software-engineering',
       'valdevra-ai-agent-development-platform',
     ],
+    tags: ['ai-engineering', 'ai', 'agents', 'codegen', 'developer-tools', 'devtools', 'testing', 'debugging', 'ui-studio', 'database', 'seo'],
     plugins: [
       {
         id: 'valdevra-ai-software-engineering',
@@ -1002,6 +1011,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Recommended Editorial Publishing Plugins',
     summary:
       'Keep the monograph theme focused on typography and layout while adding reading progress, author spotlights, outlines, newsletters, and SEO from modular plugins.',
+    tags: ['editorial', 'reading-time', 'author', 'toc', 'newsletter', 'social', 'seo', 'schema.org', 'banner'],
     plugins: [
       {
         id: 'valdevra-reading-time',
@@ -1162,6 +1172,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Lightweight Companion Plugins',
     summary:
       'Minimal runs cleanly with zero plugins, or pair it with reader essentials for a crisp publishing blog.',
+    tags: ['editorial', 'reading-time', 'author', 'newsletter', 'social', 'seo'],
     plugins: [
       { id: 'valdevra-reading-time', role: 'optional', reason: 'Reading time estimates and progress bar.' },
       { id: 'valdevra-author-bio', role: 'optional', reason: 'Author attribution box beneath posts.' },
@@ -1237,6 +1248,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Atelier & Agency Plugins',
     summary:
       'Pair warm serif typography with client testimonials, team profiles, consultation booking, and lead capture.',
+    tags: ['editorial', 'author', 'reading-time', 'testimonials', 'contact', 'leads', 'booking', 'team', 'seo'],
     plugins: [
       { id: 'valdevra-reading-time', role: 'required', reason: 'Reading estimates for long monographs.' },
       { id: 'valdevra-author-bio', role: 'optional', reason: 'Creator signature card below essays.' },
@@ -1319,6 +1331,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Dark-Mode Creator Plugins',
     summary:
       'Enhance Midnight Ink with structured outlines, embedded videos, scorecards, and newsletter capture.',
+    tags: ['editorial', 'reading-time', 'toc', 'review', 'video', 'newsletter', 'social', 'schema.org'],
     plugins: [
       { id: 'valdevra-reading-time', role: 'required', reason: 'Reading estimates and thin scroll bar.' },
       { id: 'valdevra-table-of-contents', role: 'required', reason: 'Sidebar outline for technical deep dives.' },
@@ -1404,6 +1417,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Documentation & SaaS Plugins',
     summary:
       'Transform Nordic Slate from a clean docs portal into a complete SaaS product and knowledge-base site.',
+    tags: ['saas', 'faq', 'knowledge-base', 'toc', 'pricing', 'testimonials', 'contact', 'trust', 'gdpr', 'seo'],
     plugins: [
       { id: 'valdevra-table-of-contents', role: 'required', reason: 'Sidebar outline for documentation pages.' },
       { id: 'valdevra-faq-accordion', role: 'required', reason: 'Searchable FAQ and support accordions.' },
@@ -1494,6 +1508,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Obsidian Launch & Media Plugins',
     summary:
       'Keep Obsidian razor-minimal with zero plugins, or arm it for product launches, trailers, and live support.',
+    tags: ['launch', 'video', 'banner', 'countdown', 'pricing', 'support', 'gdpr', 'social', 'seo'],
     plugins: [
       { id: 'valdevra-video-studio', role: 'required', reason: 'Embedded product demos and trailers.' },
       { id: 'valdevra-social-share', role: 'optional', reason: 'Quick share controls.' },
@@ -1573,6 +1588,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Swiss Studio & Consulting Plugins',
     summary:
       'Add directory cards, consultation booking, quote estimators, and opening hours to the Swiss grid.',
+    tags: ['team', 'contact', 'leads', 'booking', 'quote', 'invoice', 'hours', 'reading-time', 'seo', 'schema.org'],
     plugins: [
       { id: 'valdevra-reading-time', role: 'required', reason: 'Reading estimates for essays.' },
       { id: 'valdevra-team-directory', role: 'required', reason: 'Filterable team directory.' },
@@ -1656,6 +1672,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Newsroom & Review Press Plugins',
     summary:
       'Scale Vermilion Press from a daily briefing sheet to a sponsored review newsroom.',
+    tags: ['editorial', 'reading-time', 'author', 'newsletter', 'review', 'affiliate', 'comparison', 'banner', 'social', 'seo', 'schema.org'],
     plugins: [
       { id: 'valdevra-reading-time', role: 'required', reason: 'Reading time and scroll progress bar.' },
       { id: 'valdevra-author-bio', role: 'required', reason: 'Journalist attribution card.' },
@@ -1746,6 +1763,7 @@ export const THEME_PLUGIN_RECIPES: Readonly<Record<string, ThemePluginRecipe>> =
     headline: 'Core Fallback Companion Plugins',
     summary:
       'Use Core Fallback cleanly with zero plugins, or add baseline SEO, reading pace, and compliance helpers.',
+    tags: ['seo', 'reading-time', 'gdpr', 'accessibility', 'compliance'],
     plugins: [
       { id: 'valdevra-seo-pro', role: 'optional', reason: 'Standard meta tags and OpenGraph previews.' },
       { id: 'valdevra-reading-time', role: 'optional', reason: 'Estimated reading time indicator.' },
@@ -2029,3 +2047,230 @@ export function resolvePresetPluginStatus(
     ready: missingIds.length === 0,
   };
 }
+
+const NON_MATCHING_THEME_TAGS = new Set([
+  'flagship',
+  '6-slots',
+  'dark-mode',
+  'light',
+  'fallback',
+  'safe-mode',
+  'auto-discovered',
+  'sdk',
+  'paper',
+  'slate',
+  'crimson',
+  'indigo',
+  'sharp',
+  'warm',
+  'clean',
+  'contrast',
+  'monochrome',
+  'gradient',
+  'posters',
+  'swiss',
+  'serif',
+  'minimal',
+]);
+
+export interface ThemeDeclaredPluginIds {
+  requiredIds: string[];
+  optionalIds: string[];
+  allDeclaredIds: string[];
+}
+
+export function getThemeDeclaredPluginIds(themeId: string): ThemeDeclaredPluginIds {
+  const recipe = getThemeRecipe(themeId);
+  const requiredIds = getRequiredPluginIdsForTheme(themeId);
+  const requiredSet = new Set(requiredIds);
+  const optionalIds = recipe
+    ? recipe.plugins
+        .map((p) => p.id)
+        .filter((id) => !requiredSet.has(id))
+    : [];
+  const allDeclaredIds = Array.from(new Set([...requiredIds, ...optionalIds]));
+  return { requiredIds, optionalIds, allDeclaredIds };
+}
+
+/**
+ * Resolves the exact default enabled + theme-linked plugins for a theme.
+ * Guarantees that no undeclared plugin is activated by default.
+ */
+export function resolveDefaultEnabledPluginsForTheme(
+  themeId: string,
+  explicitPluginIds: readonly string[] = []
+): { enabledPlugins: string[]; linkedPlugins: string[] } {
+  const { requiredIds } = getThemeDeclaredPluginIds(themeId);
+  const explicitNonCore = explicitPluginIds.filter(
+    (id) => Boolean(id) && id !== 'valdevra-core-pro'
+  );
+  const linkedPlugins = Array.from(new Set([...requiredIds, ...explicitNonCore]));
+  const enabledPlugins = Array.from(new Set(['valdevra-core-pro', ...linkedPlugins]));
+  return { enabledPlugins, linkedPlugins };
+}
+
+export function getThemePluginTags(
+  themeId: string,
+  extraCatalogTags: readonly string[] = []
+): string[] {
+  const recipe = getThemeRecipe(themeId);
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of [...(recipe?.tags ?? []), ...extraCatalogTags]) {
+    const tag = raw.trim().toLowerCase();
+    if (!tag || NON_MATCHING_THEME_TAGS.has(tag) || seen.has(tag)) continue;
+    seen.add(tag);
+    result.push(tag);
+  }
+  return result;
+}
+
+export interface TagFilterableCatalogPlugin {
+  id: string;
+  category: string;
+  tags: readonly string[];
+  isCore?: boolean;
+  name?: string;
+  description?: string;
+}
+
+export interface ThemeTagPluginMatch<T extends TagFilterableCatalogPlugin> {
+  entry: T;
+  role: 'required' | 'optional' | 'manual';
+  isDeclared: boolean;
+  isLinked: boolean;
+  isEnabled: boolean;
+  matchedThemeTags: string[];
+  matchesTheme: boolean;
+}
+
+export interface ThemeTagPluginFilterResult<T extends TagFilterableCatalogPlugin> {
+  themeTags: string[];
+  availableTags: Array<{ tag: string; count: number; isThemeTag: boolean }>;
+  items: ThemeTagPluginMatch<T>[];
+  themeCompatibleCount: number;
+  linkedCount: number;
+}
+
+/**
+ * Pure tag-based plugin matcher and filter for a theme dashboard/settings hub.
+ * Surfaces plugins declared by the theme and plugins whose tags match the theme,
+ * while supporting filtering by any specific tag or search query.
+ */
+export function filterPluginsForThemeByTags<T extends TagFilterableCatalogPlugin>(
+  catalog: readonly T[],
+  options: {
+    themeId: string;
+    themeCatalogTags?: readonly string[];
+    selectedTag?: string;
+    query?: string;
+    linkedIds?: readonly string[];
+    enabledIds?: readonly string[];
+    scope?: 'theme-tags' | 'all' | 'linked' | 'declared';
+  }
+): ThemeTagPluginFilterResult<T> {
+  const { requiredIds, optionalIds } = getThemeDeclaredPluginIds(options.themeId);
+  const requiredSet = new Set(requiredIds);
+  const optionalSet = new Set(optionalIds);
+  const enabledSet = new Set(options.enabledIds ?? []);
+  const linkedSet = new Set(
+    (options.linkedIds ?? []).filter((id) => enabledSet.has(id))
+  );
+  const themeTags = getThemePluginTags(options.themeId, options.themeCatalogTags);
+  const themeTagSet = new Set(themeTags);
+
+  const installable = catalog.filter(
+    (entry) => !entry.isCore && entry.id !== 'valdevra-core-pro'
+  );
+
+  const enriched: ThemeTagPluginMatch<T>[] = installable.map((entry) => {
+    const entryTags = entry.tags.map((t) => t.trim().toLowerCase());
+    const matchedThemeTags = entryTags.filter((t) => themeTagSet.has(t));
+    const isRequired = requiredSet.has(entry.id);
+    const isOptional = optionalSet.has(entry.id);
+    const isDeclared = isRequired || isOptional;
+    const isLinked = linkedSet.has(entry.id);
+    const isEnabled = enabledSet.has(entry.id);
+
+    return {
+      entry,
+      role: isRequired ? 'required' : isOptional ? 'optional' : 'manual',
+      isDeclared,
+      isLinked,
+      isEnabled,
+      matchedThemeTags,
+      matchesTheme: isDeclared || matchedThemeTags.length > 0,
+    };
+  });
+
+  // Compute tag counts across the full installable catalog (theme tags sorted first)
+  const tagCounts = new Map<string, number>();
+  for (const item of enriched) {
+    const uniqueTags = new Set(item.entry.tags.map((t) => t.trim().toLowerCase()).filter(Boolean));
+    for (const tag of uniqueTags) {
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    }
+  }
+  const availableTags = Array.from(tagCounts.entries())
+    .map(([tag, count]) => ({ tag, count, isThemeTag: themeTagSet.has(tag) }))
+    .sort((a, b) => {
+      if (a.isThemeTag !== b.isThemeTag) return a.isThemeTag ? -1 : 1;
+      if (b.count !== a.count) return b.count - a.count;
+      return a.tag.localeCompare(b.tag);
+    });
+
+  const normalizedTag = (options.selectedTag ?? '').trim().toLowerCase();
+  const normalizedQuery = (options.query ?? '').trim().toLowerCase();
+  const scope = options.scope ?? 'theme-tags';
+
+  const items = enriched
+    .filter((item) => {
+      if (scope === 'linked' && !item.isLinked) return false;
+      if (scope === 'declared' && !item.isDeclared) return false;
+      if (scope === 'theme-tags' && !item.matchesTheme && !item.isLinked) return false;
+
+      if (normalizedTag && normalizedTag !== 'all') {
+        const hasTag = item.entry.tags.some(
+          (t) => t.trim().toLowerCase() === normalizedTag
+        );
+        if (!hasTag) return false;
+      }
+
+      if (!normalizedQuery) return true;
+      const haystack = [
+        item.entry.id,
+        item.entry.name ?? '',
+        item.entry.description ?? '',
+        item.entry.category,
+        ...item.entry.tags,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    })
+    .sort((a, b) => {
+      const rank = (x: ThemeTagPluginMatch<T>) => {
+        if (x.role === 'required') return 0;
+        if (x.role === 'optional') return 1;
+        if (x.isLinked) return 2;
+        if (x.matchedThemeTags.length > 0) return 3;
+        return 4;
+      };
+      const diff = rank(a) - rank(b);
+      if (diff !== 0) return diff;
+      if (b.matchedThemeTags.length !== a.matchedThemeTags.length) {
+        return b.matchedThemeTags.length - a.matchedThemeTags.length;
+      }
+      return (a.entry.name ?? a.entry.id).localeCompare(b.entry.name ?? b.entry.id);
+    });
+
+  return {
+    themeTags,
+    availableTags,
+    items,
+    themeCompatibleCount: enriched.filter((i) => i.matchesTheme).length,
+    linkedCount: enriched.filter((i) => i.isLinked).length,
+  };
+}
+

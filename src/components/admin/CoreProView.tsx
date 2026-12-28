@@ -38,6 +38,7 @@ import {
   Zap,
 } from '@/src/valdevra/iconsReact';
 import { API_VERSION, type ValdevraComplianceReport, type VwfHealthReport } from '@cmsvaldevra/sdk';
+import { isDashboardPluginId } from '@/src/catalog/dashboardPluginsCatalog';
 import { checkPluginCompliance } from '@/src/core/compliance';
 import type { CoreConflictAuditReport } from '@/src/core/coreConflictGuard';
 import { navigateWithValdevra, useValdevraSearch } from '@/src/core/navigation';
@@ -1840,7 +1841,9 @@ export function CoreProView({
                                       type="button"
                                       disabled={!canManage}
                                       onClick={() => {
-                                        void kernel.activatePlugin(node.pluginId);
+                                        void kernel.activatePlugin(node.pluginId, {
+                                          linkToActiveTheme: !isDashboardPluginId(node.pluginId),
+                                        });
                                         setMeshRefreshEpoch((prev) => prev + 1);
                                       }}
                                       className="font-medium text-slate-900 underline underline-offset-2 disabled:opacity-40"

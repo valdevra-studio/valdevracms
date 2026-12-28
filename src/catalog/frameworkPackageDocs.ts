@@ -447,7 +447,14 @@ export function buildFrameworkPackageDocs(
     { id: `${pkg.id}-isolation`, label: 'Project-scoped repository & isolation verified', done: true },
   ];
 
-  const cleanRegistry = registryUrl.replace(/\/+$/, '');
+  const trimmedRegistry = registryUrl.trim().replace(/\/+$/, '');
+  const fallbackOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost:3000';
+  const cleanRegistry = /^https?:\/\//i.test(trimmedRegistry)
+    ? trimmedRegistry
+    : `${fallbackOrigin}${trimmedRegistry.startsWith('/') ? '' : '/'}${trimmedRegistry || 'api/studio/npm'}`;
   const npmrcSnippet = `${pkg.scope}:registry=${cleanRegistry}/\nalways-auth=true`;
   const installNpm = `npm install ${pkg.npmName}@${pkg.version}`;
   const installPnpm = `pnpm add ${pkg.npmName}@${pkg.version}`;

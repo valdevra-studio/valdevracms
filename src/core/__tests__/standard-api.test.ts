@@ -5799,14 +5799,14 @@ test('58. Core Catalog & 16 Core SDK Pro plugins pass SDK contracts, folder/sour
   assert.equal(kernel.getPluginCatalog().length, 56);
   assert.equal(kernel.getCorePluginCatalog().length, 16);
   assert.deepEqual(kernel.getSnapshot().enabledCorePlugins, []);
-  assert.equal(kernel.getSnapshot().enabledPlugins.length, 8);
+  assert.equal(kernel.getSnapshot().enabledPlugins.length, 3);
 
   const batch = await kernel.activateCorePluginsBatch(CORE_PLUGIN_CATALOG_DATABASE.map((c) => c.id));
   assert.equal(batch.activated.length, 16);
   assert.deepEqual(batch.failed, []);
   assert.equal(kernel.getSnapshot().enabledCorePlugins.length, 16);
   // Core SDK plugin activations remain cleanly isolated from theme-linked & regular plugin lists
-  assert.equal(kernel.getSnapshot().enabledPlugins.length, 8);
+  assert.equal(kernel.getSnapshot().enabledPlugins.length, 3);
 
   const i18nSvc = kernel.getRegisteredService<{ getFallbackChain?: (req: string) => string[] }>('core:i18n-matrix');
   assert.ok(i18nSvc?.getFallbackChain);

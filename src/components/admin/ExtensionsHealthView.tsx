@@ -28,6 +28,7 @@ import { checkPluginCompliance, checkThemeCompliance } from '@/src/core/complian
 import { navigateWithValdevra } from '@/src/core/navigation';
 import { cmsRoutes } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
+import { isDashboardPluginId } from '@/src/catalog/dashboardPluginsCatalog';
 import { activateThemeWithDependencies } from '@/src/core/themeActivation';
 
 type TabId = 'plugins' | 'themes' | 'compliance' | 'health';
@@ -255,7 +256,9 @@ export function ExtensionsHealthView({ initialTab = 'plugins' }: ExtensionsHealt
                       onClick={() =>
                         void (enabled
                           ? kernel.deactivatePlugin(plugin.manifest.id)
-                          : kernel.activatePlugin(plugin.manifest.id))
+                          : kernel.activatePlugin(plugin.manifest.id, {
+                              linkToActiveTheme: !isDashboardPluginId(plugin.manifest.id),
+                            }))
                       }
                       className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap disabled:opacity-40 ${
                         enabled

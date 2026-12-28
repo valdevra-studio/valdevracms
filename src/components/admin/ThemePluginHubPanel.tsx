@@ -20,6 +20,7 @@ import {
 import { safeParseSettingsSchema, type ValdevraTheme } from '@cmsvaldevra/sdk';
 import {
   BUSINESS_PLUGIN_BUNDLES,
+  filterPluginsForThemeByTags,
   getRequiredPluginIdsForTheme,
   getThemeRecipe,
   isMasterPluginId,
@@ -29,39 +30,52 @@ import { SchemaFieldControl, inspectZodObject } from './SchemaForm';
 import { buildPluginSettingsSections, partitionAdvancedKeys } from './extensionSettingsSections';
 import { SocialMasterModuleTabsPanel } from './SocialMasterModuleTabsPanel';
 
-type HubStatusFilter = 'all' | 'linked' | 'available' | 'global';
+type HubStatusFilter = 'theme-tags' | 'linked' | 'declared' | 'all';
 
 interface ThemePluginHubPanelProps {
   theme: ValdevraTheme;
   canManage: boolean;
+  requestedTag?: string | null;
   onJumpToSection: (sectionId: string) => void;
 }
 
 export function ThemePluginHubPanel({
   theme,
   canManage,
+  requestedTag,
   onJumpToSection,
 }: ThemePluginHubPanelProps) {
   const { kernel, snapshot, activeProjectId } = useValdevraStore();
   const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [statusFilter, setStatusFilter] = useState<HubStatusFilter>('all');
+  const [selectedTag, setSelectedTag] = useState(requestedTag || 'all');
+  const [prevRequestedTag, setPrevRequestedTag] = useState(requestedTag);
+  const [showAllTags, setShowAllTags] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<HubStatusFilter>('theme-tags');
+
+  if (requestedTag !== prevRequestedTag) {
+    setPrevRequestedTag(requestedTag);
+    if (requestedTag) {
+      setSelectedTag(requestedTag);
+      if (requestedTag !== 'all') {
+        setStatusFilter('theme-tags');
+      }
+    }
+  }
   const [busyId, setBusyId] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState<string | null>(null);
 
   const catalog = useMemo(() => (kernel ? kernel.getPluginCatalog() : []), [kernel]);
   const installableCatalog = useMemo(
-    () => catalog.filter((entry) => !entry.isCore && entry.id !== 'valdevra-core-pro'),
+    () =>
+      catalog
+        .filter((entry) => !entry.isCore && entry.id !== 'valdevra-core-pro')
+        .map((entry) => ({
+          ...entry,
+          name: entry.plugin.manifest.name,
+          description: entry.plugin.manifest.description,
+        })),
     [catalog]
   );
-
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const entry of installableCatalog) {
-      set.add(entry.category);
-    }
-    return ['All', ...Array.from(set)];
-  }, [installableCatalog]);
 
   if (!kernel || !snapshot) {
     return (
@@ -73,9 +87,9 @@ export function ThemePluginHubPanel({
 
   const themeId = theme.manifest.id;
   const projectBucket = activeProjectId ? snapshot.projectData?.[activeProjectId] : undefined;
-  const enabledSet = new Set(
-    activeProjectId && projectBucket ? projectBucket.enabledPlugins : snapshot.enabledPlugins
-  );
+  const enabledList =
+    activeProjectId && projectBucket ? projectBucket.enabledPlugins : snapshot.enabledPlugins;
+  const enabledSet = new Set(enabledList);
   const userPluginSet = new Set(
     activeProjectId && projectBucket
       ? [...(projectBucket.installedPlugins ?? []), ...(projectBucket.enabledPlugins ?? [])]
@@ -86,33 +100,26 @@ export function ThemePluginHubPanel({
       ? projectBucket.themeLinkedPlugins?.[themeId]
       : snapshot.themeLinkedPlugins?.[themeId]) ?? [];
   const linkedSet = new Set(linkedIds.filter((id) => enabledSet.has(id)));
-  const globalOnlyCount = installableCatalog.filter(
-    (entry) => enabledSet.has(entry.id) && !linkedSet.has(entry.id)
-  ).length;
-  const availableCount = installableCatalog.length - linkedSet.size - globalOnlyCount;
+  const themeCatalogTags = kernel.getCatalogThemeEntry(themeId)?.tags ?? [];
+
+  const tagResult = filterPluginsForThemeByTags(installableCatalog, {
+    themeId,
+    themeCatalogTags,
+    selectedTag,
+    query,
+    linkedIds,
+    enabledIds: enabledList,
+    scope: statusFilter,
+  });
 
   const recipe = getThemeRecipe(themeId);
   const requiredIds = getRequiredPluginIdsForTheme(themeId);
   const missingRequiredIds = requiredIds.filter((id) => !linkedSet.has(id));
+  const declaredCount = recipe ? recipe.plugins.length : 0;
 
-  const normalizedQuery = query.trim().toLowerCase();
-  const visiblePlugins = installableCatalog.filter((entry) => {
-    const isLinked = linkedSet.has(entry.id);
-    const isGlobalOnly = enabledSet.has(entry.id) && !isLinked;
-    if (statusFilter === 'linked' && !isLinked) return false;
-    if (statusFilter === 'global' && !isGlobalOnly) return false;
-    if (statusFilter === 'available' && (isLinked || isGlobalOnly)) return false;
-    if (selectedCategory !== 'All' && entry.category !== selectedCategory) return false;
-    if (!normalizedQuery) return true;
-    const m = entry.plugin.manifest;
-    return (
-      m.name.toLowerCase().includes(normalizedQuery) ||
-      m.id.toLowerCase().includes(normalizedQuery) ||
-      m.description.toLowerCase().includes(normalizedQuery) ||
-      entry.category.toLowerCase().includes(normalizedQuery) ||
-      entry.tags.some((t) => t.toLowerCase().includes(normalizedQuery))
-    );
-  });
+  const displayedTags = showAllTags
+    ? tagResult.availableTags
+    : tagResult.availableTags.filter((t) => t.isThemeTag || t.tag === selectedTag);
 
   const handleActivateInTheme = async (pluginId: string) => {
     if (!canManage) return;
@@ -214,32 +221,32 @@ export function ThemePluginHubPanel({
   };
 
   const statusTabs: Array<{ id: HubStatusFilter; label: string; count: number }> = [
-    { id: 'all', label: 'All', count: installableCatalog.length },
-    { id: 'linked', label: 'Linked', count: linkedSet.size },
-    { id: 'available', label: 'Available', count: availableCount },
-    { id: 'global', label: 'Global Only', count: globalOnlyCount },
+    { id: 'theme-tags', label: 'Available by Tags', count: tagResult.themeCompatibleCount },
+    { id: 'linked', label: 'Active in Theme', count: linkedSet.size },
+    { id: 'declared', label: 'Declared on Theme', count: declaredCount },
+    { id: 'all', label: 'All Catalog', count: installableCatalog.length },
   ];
 
   return (
     <div className="space-y-5">
       {/* Scope Visibility Rule Callout */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed">
-        <strong className="text-slate-900">How Theme-Linked Plugins work:</strong> Plugins activated
-        from this panel appear in <strong>both</strong> Plugin Settings and this theme&apos;s left menu
-        (labeled with the plugin&apos;s name). Plugins activated from the global{' '}
-        <strong>Plugins</strong> page stay strictly inside Plugin Settings unless you link them here.
+      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+        <strong className="text-slate-900 dark:text-white">Strict Theme-Scoped Loading:</strong> Only plugins
+        declared inside <strong>{theme.manifest.name}</strong> or manually added below are active in this{' '}
+        {activeProjectId ? 'project' : 'workspace'}. Unused plugins remain deactivated by default, and
+        every active plugin loads its full settings tab directly inside this theme menu.
       </div>
 
       {/* Recommended Plugins & Demo Setup Card (when recipe exists for this theme) */}
       {recipe ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3.5 shadow-2xs">
+        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 dark:text-white">
                 <Sparkles className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
                 {recipe.headline}
               </h4>
-              <p className="text-[11px] text-slate-600 leading-relaxed">{recipe.summary}</p>
+              <p className="text-[11px] text-slate-600 leading-relaxed dark:text-slate-300">{recipe.summary}</p>
             </div>
           </div>
 
@@ -264,14 +271,14 @@ export function ThemePluginHubPanel({
               type="button"
               disabled={!canManage || bulkBusy !== null}
               onClick={() => void handleApplyDemo()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-45 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-45 cursor-pointer whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
               <Wand2 className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
               {bulkBusy === 'demo' ? 'Applying Demo...' : recipe.demoLabel}
             </button>
           </div>
 
-          <ul className="divide-y divide-slate-100 border-t border-slate-100 pt-2">
+          <ul className="divide-y divide-slate-100 border-t border-slate-100 pt-2 dark:divide-slate-800 dark:border-slate-800">
             {recipe.plugins.map((spec) => {
               const catEntry = catalog.find((c) => c.id === spec.id);
               if (!catEntry) return null;
@@ -282,15 +289,15 @@ export function ThemePluginHubPanel({
               return (
                 <li key={spec.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-900 truncate">
+                    <p className="font-semibold text-slate-900 truncate dark:text-white">
                       {catEntry.plugin.manifest.name}{' '}
-                      <span className="font-normal text-[11px] text-slate-500">
+                      <span className="font-normal text-[11px] text-slate-500 dark:text-slate-400">
                         · {isMasterPluginId(spec.id) ? 'Master · ' : ''}
-                        {spec.role === 'required' ? 'Required' : 'Optional'}
-                        {isLinked ? ' · In theme menu' : isGlobalActive ? ' · Active globally' : ''}
+                        {spec.role === 'required' ? 'Declared Required' : 'Declared Optional'}
+                        {isLinked ? ' · In theme menu' : isGlobalActive ? ' · Active unlinked' : ''}
                       </span>
                     </p>
-                    <p className="text-[11px] text-slate-500 line-clamp-1">{spec.reason}</p>
+                    <p className="text-[11px] text-slate-500 line-clamp-1 dark:text-slate-400">{spec.reason}</p>
                   </div>
                   <div className="shrink-0 flex items-center gap-1.5">
                     {isLinked ? (
@@ -320,14 +327,255 @@ export function ThemePluginHubPanel({
         </div>
       ) : null}
 
-      {/* Universal 1-Click Business Starter Bundles (works for EVERY active theme) */}
-      <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+      {/* Tag-Filtered Available Plugins for This Theme */}
+      <div className="space-y-3" data-testid="theme-plugins-by-tags">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+            Available Plugins for {theme.manifest.name} (by Tags)
+          </h4>
+          <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+            {linkedSet.size} active · {tagResult.items.length} shown of {installableCatalog.length}
+          </span>
+        </div>
+
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search plugins by name, tag, or description (e.g. review, seo, booking)..."
+            aria-label={`Search plugins by tag for ${theme.manifest.name}`}
+            className="w-full rounded-md border border-slate-300 bg-white py-2 pl-8 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+          {query ? (
+            <button
+              type="button"
+              aria-label="Clear plugin search"
+              onClick={() => setQuery('')}
+              className="absolute right-2 top-2 rounded p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        {/* Status filter tabs */}
+        <div
+          role="tablist"
+          aria-label="Filter theme plugins by status"
+          className="inline-flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-1 dark:bg-slate-800"
+        >
+          {statusTabs.map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(tab.id)}
+                className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-950 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                {tab.label} ({tab.count})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Interactive Tag Filter Chips */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter plugins by tag">
+            <button
+              type="button"
+              onClick={() => setSelectedTag('all')}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                selectedTag === 'all'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              All Tags
+            </button>
+            {displayedTags.map(({ tag, count, isThemeTag }) => {
+              const active = selectedTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTag(active ? 'all' : tag);
+                    if (!isThemeTag && statusFilter === 'theme-tags') {
+                      setStatusFilter('all');
+                    }
+                  }}
+                  className={`rounded-md px-2 py-1 font-mono text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                      : isThemeTag
+                        ? 'border border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  #{tag} ({count})
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setShowAllTags((prev) => !prev)}
+              className="text-[11px] font-medium text-slate-600 underline hover:text-slate-900 cursor-pointer ml-1 dark:text-slate-300"
+            >
+              {showAllTags ? 'Theme Tags Only' : 'Show All Catalog Tags'}
+            </button>
+          </div>
+        </div>
+
+        {/* Filtered Plugin List */}
+        {tagResult.items.length === 0 ? (
+          <p className="rounded-md border border-dashed border-slate-300 py-6 text-center text-xs text-slate-500">
+            No plugins match the selected tag filter{query ? ` for "${query}"` : ''}.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {tagResult.items.map((item) => {
+              const { entry, role, isLinked, isEnabled, matchedThemeTags } = item;
+              const m = entry.plugin.manifest;
+              const inAccount = userPluginSet.has(entry.id);
+              const isBusy = busyId === entry.id;
+
+              return (
+                <div
+                  key={entry.id}
+                  data-testid={`theme-plugin-row-${entry.id}`}
+                  className="rounded-lg border border-slate-200 bg-white p-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-xs font-semibold text-slate-900 truncate dark:text-white">
+                        {m.name}
+                      </p>
+                      <span className="font-mono text-[10px] text-slate-400">v{m.version}</span>
+                      {role === 'required' ? (
+                        <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                          Declared Required
+                        </span>
+                      ) : role === 'optional' ? (
+                        <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-900 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+                          Declared Optional
+                        </span>
+                      ) : isLinked ? (
+                        <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                          Manual Linked
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {entry.category} ·{' '}
+                      {isLinked ? (
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                          Active in Theme · Settings loaded
+                        </span>
+                      ) : isEnabled ? (
+                        <span className="font-semibold text-amber-700 dark:text-amber-300">
+                          Active unlinked · Click Link to load settings
+                        </span>
+                      ) : inAccount ? (
+                        'Installed · Inactive'
+                      ) : (
+                        'Available in Catalog'
+                      )}
+                    </p>
+                    <p className="text-[11px] text-slate-600 line-clamp-2 dark:text-slate-300">{m.description}</p>
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {entry.tags.slice(0, 6).map((tag) => {
+                        const matched = matchedThemeTags.includes(tag.toLowerCase());
+                        return (
+                          <span
+                            key={tag}
+                            className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                              matched
+                                ? 'bg-sky-50 text-sky-900 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-800'
+                                : 'bg-slate-50 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                            }`}
+                          >
+                            #{tag}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {isLinked ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onJumpToSection(`linked-plugin:${entry.id}`)}
+                          className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                        >
+                          Open Settings
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canManage || isBusy}
+                          title="Deactivate plugin and disconnect from this theme"
+                          onClick={() => void handleUnlink(entry.id, true)}
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-45 cursor-pointer"
+                        >
+                          <PowerOff className="h-3 w-3" aria-hidden="true" />
+                          Deactivate
+                        </button>
+                      </>
+                    ) : isEnabled ? (
+                      <button
+                        type="button"
+                        disabled={!canManage || isBusy}
+                        onClick={() => void handleActivateInTheme(entry.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                      >
+                        <Link2 className="h-3 w-3" aria-hidden="true" />
+                        {isBusy ? 'Linking...' : 'Connect to Theme'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canManage || isBusy}
+                        onClick={() => void handleActivateInTheme(entry.id)}
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                      >
+                        <Plug className="h-3 w-3" aria-hidden="true" />
+                        {isBusy
+                          ? 'Activating...'
+                          : inAccount
+                            ? 'Activate in Theme'
+                            : 'Install & Activate'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Universal 1-Click Business Starter Bundles */}
+      <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-baseline justify-between gap-2">
-          <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
+          <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 dark:text-white">
+            <Layers className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" aria-hidden="true" />
             Business Starter Bundles
           </h4>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             1-click install into {theme.manifest.name}
           </span>
         </div>
@@ -341,16 +589,16 @@ export function ThemePluginHubPanel({
             return (
               <div
                 key={bundle.id}
-                className="rounded-md border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-2.5"
+                className="rounded-md border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-2.5 dark:border-slate-800 dark:bg-slate-950/60"
               >
                 <div className="space-y-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-xs font-semibold text-slate-900">{bundle.name}</p>
-                    <span className="font-mono text-[10px] text-slate-500 tabular-nums shrink-0">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">{bundle.name}</p>
+                    <span className="font-mono text-[10px] text-slate-500 tabular-nums shrink-0 dark:text-slate-400">
                       {linkedInBundle}/{bundle.pluginIds.length} linked
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600 leading-snug">{bundle.summary}</p>
+                  <p className="text-[11px] text-slate-600 leading-snug dark:text-slate-300">{bundle.summary}</p>
                 </div>
                 <div>
                   <button
@@ -382,190 +630,6 @@ export function ThemePluginHubPanel({
             );
           })}
         </div>
-      </div>
-
-      {/* Searchable Full Catalog Database (universal for ALL themes) */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h4 className="text-xs font-bold text-slate-900">
-            Search Plugin Catalog Database
-          </h4>
-          <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-            {linkedSet.size} linked · {visiblePlugins.length} of {installableCatalog.length} catalog plugins
-          </span>
-        </div>
-
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search plugins by name, category, or tag (e.g. booking, pricing, gdpr)..."
-            aria-label={`Search plugin catalog for ${theme.manifest.name}`}
-            className="w-full rounded-md border border-slate-300 bg-white py-2 pl-8 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
-          />
-          {query ? (
-            <button
-              type="button"
-              aria-label="Clear plugin search"
-              onClick={() => setQuery('')}
-              className="absolute right-2 top-2 rounded p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-
-        {/* Status filter tabs */}
-        <div
-          role="tablist"
-          aria-label="Filter plugins by installation status"
-          className="inline-flex flex-wrap items-center gap-1 rounded-md bg-slate-100 p-1"
-        >
-          {statusTabs.map((tab) => {
-            const active = statusFilter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                  active
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {tab.label} ({tab.count})
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Wrapped Category filter bar */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Catalog List */}
-        {visiblePlugins.length === 0 ? (
-          <p className="rounded-md border border-dashed border-slate-300 py-6 text-center text-xs text-slate-500">
-            No catalog plugins match the current filters{query ? ` for "${query}"` : ''}.
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {visiblePlugins.map((entry) => {
-              const m = entry.plugin.manifest;
-              const isEnabled = enabledSet.has(entry.id);
-              const isLinked = linkedSet.has(entry.id);
-              const inAccount = userPluginSet.has(entry.id);
-              const isBusy = busyId === entry.id;
-
-              return (
-                <div
-                  key={entry.id}
-                  className="rounded-lg border border-slate-200 bg-white p-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-xs font-semibold text-slate-900 truncate">
-                      {m.name}{' '}
-                      <span className="font-mono text-[10px] font-normal text-slate-400">
-                        v{m.version}
-                      </span>
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {entry.category} ·{' '}
-                      {isLinked ? (
-                        <span className="font-semibold text-emerald-700">
-                          Active via Theme · In menu
-                        </span>
-                      ) : isEnabled ? (
-                        <span className="font-semibold text-amber-700">
-                          Active via Plugins page · Global only
-                        </span>
-                      ) : inAccount ? (
-                        'In account · Inactive'
-                      ) : (
-                        'Available in Catalog'
-                      )}
-                    </p>
-                    <p className="text-[11px] text-slate-600 line-clamp-2">{m.description}</p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    {isLinked ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onJumpToSection(`linked-plugin:${entry.id}`)}
-                          className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
-                        >
-                          Open Settings
-                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!canManage || isBusy}
-                          title="Remove tab from theme menu (keeps plugin active globally)"
-                          onClick={() => void handleUnlink(entry.id, false)}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
-                        >
-                          <Unlink className="h-3 w-3" aria-hidden="true" />
-                          Unlink
-                        </button>
-                      </>
-                    ) : isEnabled ? (
-                      <button
-                        type="button"
-                        disabled={!canManage || isBusy}
-                        onClick={() => void handleActivateInTheme(entry.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-45 cursor-pointer whitespace-nowrap"
-                      >
-                        <Link2 className="h-3 w-3" aria-hidden="true" />
-                        {isBusy ? 'Linking...' : 'Link into Theme'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!canManage || isBusy}
-                        onClick={() => void handleActivateInTheme(entry.id)}
-                        className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-45 cursor-pointer whitespace-nowrap"
-                      >
-                        <Plug className="h-3 w-3" aria-hidden="true" />
-                        {isBusy
-                          ? 'Activating...'
-                          : inAccount
-                            ? 'Activate in Theme'
-                            : 'Install & Activate'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     </div>
   );

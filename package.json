@@ -46,6 +46,8 @@
     "test:packages": "node tools/testing/run-package-tests.mjs",
     "pack:verify": "node tools/testing/verify-external-install.mjs",
     "release:check": "node tools/release/check-readiness.mjs",
+    "sbom:generate": "node tools/release/generate-sbom.mjs",
+    "sbom:check": "node tools/release/generate-sbom.mjs --check",
     "start": "node server.ts",
     "preview": "vite preview",
     "lint": "eslint .",

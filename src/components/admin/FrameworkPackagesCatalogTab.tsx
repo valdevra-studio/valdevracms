@@ -150,7 +150,11 @@ export function FrameworkPackagesCatalogTab({
   } | null>(null);
   const [tagDrafts, setTagDrafts] = useState<Record<string, { tag: string; version: string }>>({});
   const [settings, setSettings] = useState<RegistrySettings | null>(null);
-  const [registryUrl, setRegistryUrl] = useState<string>('/api/studio/npm');
+  const [registryUrl, setRegistryUrl] = useState<string>(() =>
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}/api/studio/npm`
+      : 'http://localhost:3000/api/studio/npm'
+  );
   const [tokens, setTokens] = useState<TokenRecord[]>([]);
   const [freshToken, setFreshToken] = useState<string | null>(null);
   const [migrationStatus, setMigrationStatus] = useState<{

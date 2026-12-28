@@ -1021,15 +1021,23 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             onChange={(e) => void kernel.switchActiveUser(e.target.value)}
             className="mt-1 w-full rounded-md border px-2 py-1.5 text-xs font-medium"
             style={{
-              backgroundColor: 'var(--dash-surface)',
-              color: 'var(--dash-text)',
-              borderColor: 'var(--dash-border-strong)',
+              backgroundColor: `color-mix(in srgb, ${navText} 10%, ${navBg})`,
+              color: navText,
+              borderColor: navBorder,
+              colorScheme: (getContrastRatio(navBg, '#ffffff') ?? 0) >= 3.5 ? 'dark' : 'light',
             }}
           >
             {snapshot.users.map((u) => {
               const role = snapshot.roles.find((r) => r.id === u.roleId);
               return (
-                <option key={u.id} value={u.id}>
+                <option
+                  key={u.id}
+                  value={u.id}
+                  style={{
+                    backgroundColor: navBg,
+                    color: navText,
+                  }}
+                >
                   {u.name} ({role?.name ?? u.roleId})
                 </option>
               );
@@ -1210,12 +1218,20 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                 backgroundColor: 'var(--dash-surface-muted)',
                 borderColor: 'var(--dash-border-strong)',
                 color: 'var(--dash-text)',
+                colorScheme: isDarkDash ? 'dark' : 'light',
               }}
             >
               {snapshot.users.map((u) => {
                 const role = snapshot.roles.find((r) => r.id === u.roleId);
                 return (
-                  <option key={u.id} value={u.id}>
+                  <option
+                    key={u.id}
+                    value={u.id}
+                    style={{
+                      backgroundColor: 'var(--dash-surface)',
+                      color: 'var(--dash-text)',
+                    }}
+                  >
                     {u.name} ({role?.name ?? u.roleId})
                   </option>
                 );

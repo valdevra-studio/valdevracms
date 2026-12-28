@@ -167,8 +167,9 @@ describe('Component Snapshot & Featured Image Engine', () => {
     });
     for (const p of PLUGIN_CATALOG_DATABASE) kernel.registerCatalogPlugin(p);
     await kernel.boot();
+    expect(isSnapshotStudioActive(kernel)).toBe(false);
+    expect(await kernel.activatePlugin(SNAPSHOT_STUDIO_PLUGIN_ID)).toBe(true);
 
-    // Active by default on fresh seed
     expect(isSnapshotStudioActive(kernel)).toBe(true);
     expect(isSnapshotStudioActive(kernel.getSnapshot())).toBe(true);
 
@@ -232,6 +233,7 @@ describe('Component Snapshot & Featured Image Engine', () => {
     for (const p of PLUGIN_CATALOG_DATABASE) kernel.registerCatalogPlugin(p);
     for (const c of CORE_PLUGIN_CATALOG_DATABASE) kernel.registerCoreCatalogPlugin(c);
     await kernel.boot();
+    expect(await kernel.activatePlugin(SNAPSHOT_STUDIO_PLUGIN_ID)).toBe(true);
 
     const targets = collectAllCatalogAndAccountSnapshotTargets(kernel);
     const byKind = targets.reduce<Record<string, number>>((acc, t) => {
@@ -315,8 +317,9 @@ describe('Component Snapshot & Featured Image Engine', () => {
     });
     for (const p of PLUGIN_CATALOG_DATABASE) kernel.registerCatalogPlugin(p);
     await kernel.boot();
+    expect(await kernel.activatePlugin(SNAPSHOT_STUDIO_PLUGIN_ID)).toBe(true);
 
-    // Default: active + autoGenerateAllOnActivate: true + hideManualButtonsWhenAutoActive: true
+    // Default when active: autoGenerateAllOnActivate: true + hideManualButtonsWhenAutoActive: true
     const defaultVis = getSnapshotActionVisibility(kernel, kernel.getSnapshot());
     expect(defaultVis.active).toBe(true);
     expect(defaultVis.autoHidingManualControls).toBe(true);
@@ -409,6 +412,7 @@ describe('Component Snapshot & Featured Image Engine', () => {
     });
     for (const p of PLUGIN_CATALOG_DATABASE) kernel.registerCatalogPlugin(p);
     await kernel.boot();
+    expect(await kernel.activatePlugin(SNAPSHOT_STUDIO_PLUGIN_ID)).toBe(true);
 
     try {
       const res = await generateAllFeaturedSnapshots(kernel, {

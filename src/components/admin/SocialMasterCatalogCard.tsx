@@ -60,7 +60,9 @@ export function SocialMasterCatalogCard({
       if (isActive) {
         await kernel.deactivatePlugin(SOCIAL_MASTER_PLUGIN_ID);
       } else {
-        await kernel.activatePlugin(SOCIAL_MASTER_PLUGIN_ID);
+        await kernel.activatePlugin(SOCIAL_MASTER_PLUGIN_ID, {
+          linkToActiveTheme: true,
+        });
         setExpanded(true);
       }
     } finally {

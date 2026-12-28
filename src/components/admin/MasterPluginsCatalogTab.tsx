@@ -21,6 +21,7 @@ import {
   getMasterPluginsContainingPlugin,
   type ValdevraMasterPlugin,
 } from '@/src/catalog/masterPluginsCatalog';
+import { isDashboardPluginId } from '@/src/catalog/dashboardPluginsCatalog';
 import { AI_PLATFORM_PLUGIN_ID } from '@/src/plugins/valdevra-ai-agent-development-platform/manifest';
 import { AI_PLATFORM_MODULES } from '@/src/plugins/valdevra-ai-agent-development-platform/modules/catalog';
 import type { AiPlatformController } from '@/src/plugins/valdevra-ai-agent-development-platform/core/platformController';
@@ -370,7 +371,9 @@ export function MasterPluginsCatalogTab({
       if (enabledPluginSet.has(pluginId)) {
         await kernel.deactivatePlugin(pluginId);
       } else {
-        const ok = await kernel.activatePlugin(pluginId);
+        const ok = await kernel.activatePlugin(pluginId, {
+          linkToActiveTheme: !isDashboardPluginId(pluginId),
+        });
         if (!ok) {
           setFeedback(master.id, {
             type: 'error',

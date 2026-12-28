@@ -545,7 +545,7 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                         onClick={() =>
                           setDashApprovalModal({ theme: activeDashTheme, mode: 'install-only' })
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 whitespace-nowrap cursor-pointer dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50"
                       >
                         <Plug className="h-3.5 w-3.5" aria-hidden="true" />
                         {activeDashPendingDepsCount} recommended plugin{activeDashPendingDepsCount === 1 ? '' : 's'}
@@ -679,7 +679,7 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                                 onClick={() =>
                                   setDashApprovalModal({ theme: dt, mode: 'activate' })
                                 }
-                                className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 cursor-pointer"
+                                className="mt-1 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 cursor-pointer dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50"
                               >
                                 <Plug className="h-3 w-3" aria-hidden="true" />
                                 {pendingRequiredCount > 0

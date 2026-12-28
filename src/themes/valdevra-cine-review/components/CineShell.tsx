@@ -8,6 +8,7 @@ import {
   type ValdevraSlotContext,
   type ValdevraThemeShellProps,
 } from '@cmsvaldevra/sdk';
+import { cineReviewCustomizerDefaults } from '../customizer';
 import {
   extractReviewCategories,
   getCinePaletteVars,
@@ -40,6 +41,11 @@ export function CineShell(props: ValdevraThemeShellProps) {
   const grad = resolveThemeGradient(cfg);
   const preset = getReviewNichePreset(cfg.reviewPreset);
   const slotCtx = buildShellSlotContext(props);
+  const heroActionOverride =
+    cfg.heroActionLabel.trim() &&
+    cfg.heroActionLabel.trim() !== cineReviewCustomizerDefaults.heroActionLabel
+      ? cfg.heroActionLabel.trim()
+      : null;
 
   const primaryMenu = menus.find((m) => m.location === 'primary') ?? menus[0];
   const footerMenu = menus.find((m) => m.location === 'footer');
@@ -138,6 +144,8 @@ export function CineShell(props: ValdevraThemeShellProps) {
             className="hidden md:flex items-center gap-7 text-sm font-medium"
           >
             {navItems.map((item) => {
+              const isDash = isDashboardMenuItem(item);
+              const label = isDash && heroActionOverride ? heroActionOverride : item.label;
               const active =
                 props.pathname === item.href ||
                 (item.href !== '/' && props.pathname.startsWith(item.href));
@@ -146,19 +154,19 @@ export function CineShell(props: ValdevraThemeShellProps) {
                   key={item.id}
                   href={item.href}
                   target={item.target}
-                  data-testid={isDashboardMenuItem(item) ? 'theme-menu-dashboard-link' : undefined}
+                  data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
                   onClick={(e) => handleLinkClick(e, item.href, item.target)}
                   className={`relative py-1 transition-colors whitespace-nowrap shrink-0 hover:opacity-100 ${
-                    isDashboardMenuItem(item) ? 'inline-flex items-center gap-1.5 font-semibold' : ''
+                    isDash ? 'inline-flex items-center gap-1.5 font-semibold' : ''
                   }`}
                   style={{
-                    color: active || isDashboardMenuItem(item) ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
+                    color: active || isDash ? 'var(--valdevra-text)' : 'var(--valdevra-text-muted)',
                   }}
                 >
-                  {isDashboardMenuItem(item) ? (
+                  {isDash ? (
                     <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   ) : null}
-                  {item.label}
+                  {label}
                   {active ? (
                     <span
                       aria-hidden="true"
@@ -221,29 +229,33 @@ export function CineShell(props: ValdevraThemeShellProps) {
               backgroundColor: 'var(--valdevra-surface)',
             }}
           >
-            {navItems.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                target={item.target}
-                data-testid={isDashboardMenuItem(item) ? 'theme-menu-dashboard-link' : undefined}
-                onClick={(e) => handleLinkClick(e, item.href, item.target)}
-                className={`py-2 text-sm font-medium ${
-                  isDashboardMenuItem(item)
-                    ? 'flex items-center gap-2 mt-1 pt-3 border-t font-semibold'
-                    : 'block'
-                }`}
-                style={{
-                  color: 'var(--valdevra-text)',
-                  borderColor: isDashboardMenuItem(item) ? 'var(--valdevra-border)' : undefined,
-                }}
-              >
-                {isDashboardMenuItem(item) ? (
-                  <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : null}
-                {item.label}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const isDash = isDashboardMenuItem(item);
+              const label = isDash && heroActionOverride ? heroActionOverride : item.label;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  target={item.target}
+                  data-testid={isDash ? 'theme-menu-dashboard-link' : undefined}
+                  onClick={(e) => handleLinkClick(e, item.href, item.target)}
+                  className={`py-2 text-sm font-medium ${
+                    isDash
+                      ? 'flex items-center gap-2 mt-1 pt-3 border-t font-semibold'
+                      : 'block'
+                  }`}
+                  style={{
+                    color: 'var(--valdevra-text)',
+                    borderColor: isDash ? 'var(--valdevra-border)' : undefined,
+                  }}
+                >
+                  {isDash ? (
+                    <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : null}
+                  {label}
+                </Link>
+              );
+            })}
           </nav>
         ) : null}
       </header>

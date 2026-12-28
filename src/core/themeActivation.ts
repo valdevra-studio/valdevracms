@@ -1,3 +1,4 @@
+import { isDashboardPluginId } from '@/src/catalog/dashboardPluginsCatalog';
 import { getMasterPluginsContainingPlugin } from '@/src/catalog/masterPluginsCatalog';
 import {
   resolveThemeDependencyStatus,
@@ -9,6 +10,8 @@ export interface ActivateThemeOptions {
   projectId?: string;
   /** Also auto-activate optional companion plugins declared in the theme recipe. Defaults to false. */
   includeOptional?: boolean;
+  /** Deactivate non-core, non-dashboard plugins not declared on or linked to the new theme. Defaults to true when switching themes. */
+  deactivateUnused?: boolean;
 }
 
 export interface ActivateThemeWithDependenciesResult {
@@ -46,7 +49,22 @@ export async function activateThemeWithDependencies(
   const includeOptional = Boolean(options?.includeOptional);
   const rootProjectId = kernel.getSnapshot().rootProjectId;
 
+  const shouldKeepPluginOnSwitch = (
+    pluginId: string,
+    targetKeepSet: ReadonlySet<string>
+  ): boolean => {
+    if (targetKeepSet.has(pluginId)) return true;
+    if (pluginId === 'valdevra-core-pro') return true;
+    if (isDashboardPluginId(pluginId)) return true;
+    const pObj = kernel.getPluginById(pluginId) ?? kernel.getCatalogPluginEntry(pluginId)?.plugin;
+    if (pObj?.manifest.isCoreModule || pObj?.manifest.isCoreSdkPlugin) return true;
+    if (kernel.getCatalogPluginEntry(pluginId)?.isCore) return true;
+    return false;
+  };
+
   if (projectId) {
+    const beforeSnap = kernel.getSnapshot();
+    const previousThemeId = beforeSnap.projectData?.[projectId]?.activeThemeId;
     const switched = await kernel.updateProjectTheme(projectId, themeId);
     if (!switched) return buildEmptyResult(false);
 
@@ -68,6 +86,13 @@ export async function activateThemeWithDependencies(
     }
     for (const id of deps.missingRequiredIds) {
       if (!seen.has(id)) {
+        seen.add(id);
+        orderedTargets.push(id);
+      }
+    }
+    // Restore any plugins previously manually saved/linked on this theme
+    for (const id of projectLinked) {
+      if (!seen.has(id) && !isDashboardPluginId(id)) {
         seen.add(id);
         orderedTargets.push(id);
       }
@@ -110,6 +135,22 @@ export async function activateThemeWithDependencies(
       }
     }
 
+    const shouldDeactivateUnused =
+      options?.deactivateUnused ?? Boolean(previousThemeId && previousThemeId !== themeId);
+    if (shouldDeactivateUnused) {
+      const keepSet = new Set<string>([...deps.requiredIds, ...deps.expandedMasterPluginIds, ...projectLinked]);
+      if (includeOptional) {
+        for (const id of deps.optionalIds) keepSet.add(id);
+      }
+      const postEnabled = kernel.getSnapshot().projectData?.[projectId]?.enabledPlugins ?? [];
+      for (const pid of postEnabled) {
+        if (!shouldKeepPluginOnSwitch(pid, keepSet)) {
+          // Pause in project WITHOUT erasing previous theme's saved link or plugin settings
+          await kernel.deactivatePluginInProject(projectId, pid, { preserveThemeLinks: true });
+        }
+      }
+    }
+
     if (autoActivated.length > 0 || failed.length > 0) {
       kernel.notify({
         title:
@@ -132,14 +173,16 @@ export async function activateThemeWithDependencies(
 
   void rootProjectId;
 
+  const previousThemeId = kernel.getSnapshot().activeThemeId;
   const switched = await kernel.switchTheme(themeId);
   if (!switched) return buildEmptyResult(false);
 
   const freshSnapshot = kernel.getSnapshot();
+  const targetSavedLinks = freshSnapshot.themeLinkedPlugins?.[themeId] ?? [];
   const deps = resolveThemeDependencyStatus(
     themeId,
     freshSnapshot.enabledPlugins,
-    freshSnapshot.themeLinkedPlugins?.[themeId] ?? []
+    targetSavedLinks
   );
 
   const orderedTargets: string[] = [];
@@ -158,11 +201,17 @@ export async function activateThemeWithDependencies(
       orderedTargets.push(id);
     }
   }
+  // Restore any plugins previously manually saved/linked on this theme
+  const enabledBeforeSet = new Set(freshSnapshot.enabledPlugins);
+  for (const id of targetSavedLinks) {
+    if (!enabledBeforeSet.has(id) && !isDashboardPluginId(id) && !seen.has(id)) {
+      seen.add(id);
+      orderedTargets.push(id);
+    }
+  }
   if (includeOptional) {
     const activeLinkedSet = new Set(
-      (freshSnapshot.themeLinkedPlugins?.[themeId] ?? []).filter((id) =>
-        freshSnapshot.enabledPlugins.includes(id)
-      )
+      targetSavedLinks.filter((id) => enabledBeforeSet.has(id))
     );
     for (const id of deps.optionalIds) {
       if (!activeLinkedSet.has(id) && !seen.has(id)) {
@@ -172,16 +221,50 @@ export async function activateThemeWithDependencies(
     }
   }
 
-  if (orderedTargets.length === 0 || !kernel.can('settings:write')) {
-    return buildEmptyResult(true);
+  let res: { activated: string[]; alreadyActiveLinked: string[]; failed: string[] } = {
+    activated: [],
+    alreadyActiveLinked: [],
+    failed: [],
+  };
+
+  if (orderedTargets.length > 0 && kernel.can('settings:write')) {
+    res = await kernel.installRecommendedPluginsForTheme(themeId, orderedTargets, {
+      silent: true,
+    });
   }
 
-  const res = await kernel.installRecommendedPluginsForTheme(themeId, orderedTargets, {
-    silent: true,
-  });
+  const shouldDeactivateUnused =
+    options?.deactivateUnused ?? Boolean(previousThemeId && previousThemeId !== themeId);
+  let deactivatedCount = 0;
+  if (shouldDeactivateUnused && kernel.can('settings:write')) {
+    const keepSet = new Set<string>([
+      ...deps.requiredIds,
+      ...deps.expandedMasterPluginIds,
+      ...targetSavedLinks,
+    ]);
+    if (includeOptional) {
+      for (const id of deps.optionalIds) keepSet.add(id);
+    }
+    const postEnabled = [...kernel.getSnapshot().enabledPlugins];
+    for (const pid of postEnabled) {
+      if (!shouldKeepPluginOnSwitch(pid, keepSet)) {
+        // Deactivate without wiping previous theme's saved links or plugin settings
+        await kernel.deactivatePlugin(pid, { preserveThemeLinks: true });
+        if (!kernel.getSnapshot().enabledPlugins.includes(pid)) {
+          deactivatedCount += 1;
+        }
+      }
+    }
+  }
+
   const autoActivatedMasters = res.activated.filter((id) => masterSet.has(id));
 
-  if (res.activated.length > 0 || res.alreadyActiveLinked.length > 0 || res.failed.length > 0) {
+  if (
+    res.activated.length > 0 ||
+    res.alreadyActiveLinked.length > 0 ||
+    res.failed.length > 0 ||
+    deactivatedCount > 0
+  ) {
     const companionActivated = res.activated.length - autoActivatedMasters.length;
     const summaryParts: string[] = [];
     if (autoActivatedMasters.length > 0) {
@@ -192,6 +275,9 @@ export async function activateThemeWithDependencies(
     }
     if (res.alreadyActiveLinked.length > 0) {
       summaryParts.push(`${res.alreadyActiveLinked.length} linked`);
+    }
+    if (deactivatedCount > 0) {
+      summaryParts.push(`${deactivatedCount} unused paused`);
     }
     if (res.failed.length > 0) {
       summaryParts.push(`${res.failed.length} skipped`);

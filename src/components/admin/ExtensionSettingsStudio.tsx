@@ -817,6 +817,7 @@ interface ThemeSettingsStudioProps {
   compact?: boolean;
   fullPage?: boolean;
   initialSectionId?: string;
+  requestedPluginTag?: string | null;
   onSectionChange?: (sectionId: string) => void;
   onSave: (next: Record<string, unknown>) => Promise<unknown> | void;
   onQuickApply?: (next: Record<string, unknown>, message?: { title: string; description?: string }) => Promise<unknown> | void;
@@ -835,6 +836,7 @@ export function ThemeSettingsStudio({
   compact = false,
   fullPage = false,
   initialSectionId,
+  requestedPluginTag,
   onSectionChange,
   onSave,
   onQuickApply,
@@ -869,17 +871,14 @@ export function ThemeSettingsStudio({
 
   const linkedPluginsMeta = useMemo<ThemeLinkedPluginTabMeta[]>(() => {
     if (!kernel || !snapshot) return [];
-    const enabledSet = new Set(snapshot.enabledPlugins);
-    const linkedIds = snapshot.themeLinkedPlugins?.[theme.manifest.id] ?? [];
+    const projectBucket = activeProjectId ? snapshot.projectData?.[activeProjectId] : undefined;
+    const enabledList = projectBucket?.enabledPlugins ?? snapshot.enabledPlugins;
+    const enabledSet = new Set(enabledList);
+    const linkedIds =
+      (projectBucket?.themeLinkedPlugins ?? snapshot.themeLinkedPlugins)?.[theme.manifest.id] ?? [];
     const candidateIds =
       theme.manifest.id === 'valdevra-social-network'
-        ? Array.from(
-            new Set([
-              'valdevra-social-master',
-              ...linkedIds,
-              ...snapshot.enabledPlugins.filter((id) => id !== 'valdevra-core-pro'),
-            ])
-          )
+        ? Array.from(new Set(['valdevra-social-master', ...linkedIds]))
         : linkedIds;
     const out: ThemeLinkedPluginTabMeta[] = [];
     for (const pid of candidateIds) {
@@ -887,7 +886,7 @@ export function ThemeSettingsStudio({
       const pluginObj = kernel.getPluginById(pid) ?? kernel.getCatalogPluginEntry(pid)?.plugin;
       if (!pluginObj) continue;
       const catEntry = kernel.getCatalogPluginEntry(pid);
-      if (theme.manifest.id === 'valdevra-social-network' && catEntry?.isCore) continue;
+      if (catEntry?.isCore) continue;
       const cfg = kernel.getPluginSettingsConfig(pid);
       const count = cfg ? inspectZodObject(cfg.schema).length : 0;
       out.push({
@@ -898,7 +897,7 @@ export function ThemeSettingsStudio({
       });
     }
     return out;
-  }, [kernel, snapshot, theme.manifest.id]);
+  }, [kernel, snapshot, activeProjectId, theme.manifest.id]);
 
   const socialController =
     theme.manifest.id === 'valdevra-social-network'
@@ -972,6 +971,7 @@ export function ThemeSettingsStudio({
         <ThemePluginHubPanel
           theme={theme}
           canManage={canManage}
+          requestedTag={requestedPluginTag}
           onJumpToSection={selectSection}
         />
       );

@@ -12,6 +12,7 @@ import {
   X,
   XCircle,
 } from '@/src/valdevra/iconsReact';
+import { isDashboardPluginId } from '@/src/catalog/dashboardPluginsCatalog';
 import { useValdevraStore } from '@/src/core/store';
 import type {
   ActivationResolutionChoice,
@@ -190,7 +191,10 @@ export function PluginActivationNoticeModal() {
         ? primary.linkToCoreProOnResolve
           ? await kernel.activateModuleFromCorePro(pluginId, { resolution })
           : await kernel.activateCorePlugin(pluginId, { resolution })
-        : await kernel.activatePlugin(pluginId, { resolution });
+        : await kernel.activatePlugin(pluginId, {
+            resolution,
+            linkToActiveTheme: !isDashboardPluginId(pluginId),
+          });
       if (ok) {
         kernel.dismissActivationNotice();
       }
@@ -219,6 +223,7 @@ export function PluginActivationNoticeModal() {
         : await kernel.activatePlugin(analysis.pluginId, {
             resolution,
             suppressModal: true,
+            linkToActiveTheme: !isDashboardPluginId(analysis.pluginId),
           });
       const current = kernel.getPendingActivationNotice();
       if (!current || current.kind !== 'batch') return;

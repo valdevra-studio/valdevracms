@@ -29,6 +29,7 @@ import {
   type ValdevraCoreRuntimeSummary,
 } from './valdevraRuntime';
 import { isProjectOnlyDatabasePluginId } from '@/src/plugins/valdevra-multi-database/manifest';
+import { resolveDefaultEnabledPluginsForTheme } from '../catalog/themeRecipes';
 import { buildScopedCachePrefix, createScopedCacheAdapter } from './scopedCache';
 import {
   API_VERSION,
@@ -4297,7 +4298,7 @@ export class ValdevraKernel {
 
   async activatePlugin(
     pluginId: string,
-    options?: ActivatePluginOptions
+    options?: ActivatePluginOptions & { linkToActiveTheme?: boolean }
   ): Promise<boolean> {
     if (this.isCoreSdkPluginId(pluginId)) {
       this.notify({
@@ -4532,6 +4533,24 @@ export class ValdevraKernel {
               ...(this.state.userPluginLibrary ?? {}),
               [uid]: [...currentLib, ...missingFromLib],
             };
+          }
+        }
+        if (
+          options?.linkToActiveTheme &&
+          this.state.activeThemeId &&
+          !this.isCoreSdkPluginId(pluginId) &&
+          !this.isCorePlugin(pluginId)
+        ) {
+          const currentMap = this.state.themeLinkedPlugins ?? {};
+          const existing = Array.isArray(currentMap[this.state.activeThemeId])
+            ? currentMap[this.state.activeThemeId]!
+            : [];
+          if (!existing.includes(pluginId)) {
+            this.state.themeLinkedPlugins = {
+              ...currentMap,
+              [this.state.activeThemeId]: [...existing, pluginId],
+            };
+            this.syncActiveProjectWorkingBucket();
           }
         }
         await this.persist('PLUGIN_TOGGLED', pluginId);
@@ -4917,7 +4936,10 @@ export class ValdevraKernel {
     };
   }
 
-  async deactivatePlugin(pluginId: string): Promise<void> {
+  async deactivatePlugin(
+    pluginId: string,
+    options?: { preserveThemeLinks?: boolean }
+  ): Promise<void> {
     const plugin = this.plugins.get(pluginId);
     if (plugin?.manifest.isCoreModule || PROTECTED_CORE_PLUGIN_IDS.has(pluginId)) {
       this.notify({
@@ -4946,7 +4968,7 @@ export class ValdevraKernel {
       this.pluginFingerprints.delete(pluginId);
       this.npmRegistry.clearPluginConsumption(pluginId);
       this.state.enabledPlugins = this.state.enabledPlugins.filter((id) => id !== pluginId);
-      if (this.state.themeLinkedPlugins) {
+      if (!options?.preserveThemeLinks && this.state.themeLinkedPlugins) {
         const cleanedLinks: Record<string, string[]> = {};
         for (const [tid, list] of Object.entries(this.state.themeLinkedPlugins)) {
           const nextList = list.filter((id) => id !== pluginId);
@@ -7490,9 +7512,18 @@ export class ValdevraKernel {
       defaultBlueprintRegistry.get('custom-application')!;
     const now = new Date().toISOString();
     const themeId = options?.themeId || bp.recommendedThemeId || 'valdevra-core-theme';
-    const enabledPlugins = Array.from(
-      new Set(['valdevra-core-pro', ...(bp.requiredPluginIds ?? []), ...(options?.pluginIds ?? [])])
-    );
+    const explicitPluginIds = options?.pluginIds ?? [];
+    const explicitSet = new Set(explicitPluginIds);
+    const pluginPlan = resolveDefaultEnabledPluginsForTheme(themeId, explicitPluginIds);
+    const isResolvablePlugin = (id: string) =>
+      id === 'valdevra-core-pro' ||
+      explicitSet.has(id) ||
+      this.plugins.has(id) ||
+      this.pluginCatalog.has(id);
+    const enabledPlugins = pluginPlan.enabledPlugins.filter(isResolvablePlugin);
+    const linkedPlugins = pluginPlan.linkedPlugins.filter(isResolvablePlugin);
+    const themeLinkedPlugins: Record<string, string[]> =
+      linkedPlugins.length > 0 ? { [themeId]: linkedPlugins } : {};
 
     const entries: ValdevraContentEntry[] = bp.defaultPages.map((pg, idx) => ({
       id: `${project.id}-page-${idx + 1}`,
@@ -7565,7 +7596,7 @@ export class ValdevraKernel {
       pluginSettings: {},
       pluginStorage: {},
       themeCustomizers: {},
-      themeLinkedPlugins: {},
+      themeLinkedPlugins,
       activeDashboardThemeId: DEFAULT_DASHBOARD_THEME_ID,
       installedDashboardThemes: [DEFAULT_DASHBOARD_THEME_ID],
       previousDashboardThemeId: DEFAULT_DASHBOARD_THEME_ID,
@@ -8939,7 +8970,11 @@ export class ValdevraKernel {
     return true;
   }
 
-  async activatePluginInProject(projectId: string, pluginId: string): Promise<boolean> {
+  async activatePluginInProject(
+    projectId: string,
+    pluginId: string,
+    options?: { linkToActiveTheme?: boolean }
+  ): Promise<boolean> {
     const bucket = this.getMutableProjectBucket(projectId);
     if (!bucket) return false;
     const wasInstalled = bucket.installedPlugins.includes(pluginId);
@@ -8953,7 +8988,9 @@ export class ValdevraKernel {
 
     if (this.activeProjectContextId === projectId) {
       this.state.installedPlugins = [...bucket.installedPlugins];
-      const ok = await this.activatePlugin(pluginId);
+      const ok = await this.activatePlugin(pluginId, {
+        linkToActiveTheme: options?.linkToActiveTheme,
+      });
       if (!ok) {
         const freshBucket = this.getMutableProjectBucket(projectId);
         if (freshBucket) {
@@ -8968,6 +9005,23 @@ export class ValdevraKernel {
         return false;
       }
     } else {
+      if (
+        options?.linkToActiveTheme &&
+        bucket.activeThemeId &&
+        !this.isCoreSdkPluginId(pluginId) &&
+        !this.isCorePlugin(pluginId)
+      ) {
+        const currentMap = bucket.themeLinkedPlugins ?? {};
+        const existing = Array.isArray(currentMap[bucket.activeThemeId])
+          ? currentMap[bucket.activeThemeId]!
+          : [];
+        if (!existing.includes(pluginId)) {
+          bucket.themeLinkedPlugins = {
+            ...currentMap,
+            [bucket.activeThemeId]: [...existing, pluginId],
+          };
+        }
+      }
       this.pushProjectAudit(
         createProjectAuditEvent({
           action: 'project-extension-updated',
@@ -8982,14 +9036,30 @@ export class ValdevraKernel {
     return true;
   }
 
-  async deactivatePluginInProject(projectId: string, pluginId: string): Promise<boolean> {
+  async deactivatePluginInProject(
+    projectId: string,
+    pluginId: string,
+    options?: { preserveThemeLinks?: boolean }
+  ): Promise<boolean> {
     const bucket = this.getMutableProjectBucket(projectId);
     if (!bucket) return false;
     if (pluginId === 'valdevra-core-pro') return false;
     bucket.enabledPlugins = bucket.enabledPlugins.filter((id) => id !== pluginId);
+    if (!options?.preserveThemeLinks && bucket.themeLinkedPlugins) {
+      const cleanedThemeLinks: Record<string, string[]> = {};
+      for (const [tid, list] of Object.entries(bucket.themeLinkedPlugins)) {
+        const nextList = list.filter((id) => id !== pluginId);
+        if (nextList.length > 0) {
+          cleanedThemeLinks[tid] = nextList;
+        }
+      }
+      bucket.themeLinkedPlugins = cleanedThemeLinks;
+    }
 
     if (this.activeProjectContextId === projectId) {
-      await this.deactivatePlugin(pluginId);
+      await this.deactivatePlugin(pluginId, {
+        preserveThemeLinks: options?.preserveThemeLinks,
+      });
     } else {
       this.pushProjectAudit(
         createProjectAuditEvent({

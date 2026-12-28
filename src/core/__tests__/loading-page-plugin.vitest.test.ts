@@ -41,13 +41,13 @@ describe('Valdevra Loading Page Plugin', () => {
     expect(matches).toHaveLength(1);
   });
 
-  it('is enabled by default in fresh seed state for all roles', () => {
+  it('stays deactivated by default in fresh seed state until declared or enabled manually', () => {
     const seed = createSeedState();
-    expect(seed.enabledPlugins).toContain(LOADING_PAGE_PLUGIN_ID);
-    expect(seed.installedPlugins).toContain(LOADING_PAGE_PLUGIN_ID);
-    expect(seed.userPluginLibrary?.['user-superadmin']).toContain(LOADING_PAGE_PLUGIN_ID);
-    expect(seed.userPluginLibrary?.['user-editor']).toContain(LOADING_PAGE_PLUGIN_ID);
-    expect(seed.userPluginLibrary?.['user-viewer']).toContain(LOADING_PAGE_PLUGIN_ID);
+    expect(seed.enabledPlugins).not.toContain(LOADING_PAGE_PLUGIN_ID);
+    expect(seed.installedPlugins).not.toContain(LOADING_PAGE_PLUGIN_ID);
+    expect(seed.userPluginLibrary?.['user-superadmin']).not.toContain(LOADING_PAGE_PLUGIN_ID);
+    expect(seed.userPluginLibrary?.['user-editor']).not.toContain(LOADING_PAGE_PLUGIN_ID);
+    expect(seed.userPluginLibrary?.['user-viewer']).not.toContain(LOADING_PAGE_PLUGIN_ID);
   });
 
   it('defaults to a small matte spinning circle on a transparent track and backdrop with text hidden', () => {
@@ -129,6 +129,8 @@ describe('Valdevra Loading Page Plugin', () => {
     kernel.registerPlugin(valdevraLoadingPagePlugin);
     await kernel.boot();
 
+    expect(kernel.getSnapshot().enabledPlugins).not.toContain(LOADING_PAGE_PLUGIN_ID);
+    expect(await kernel.activatePlugin(LOADING_PAGE_PLUGIN_ID)).toBe(true);
     expect(kernel.getSnapshot().enabledPlugins).toContain(LOADING_PAGE_PLUGIN_ID);
     expect(resolveLoadingPageState().active).toBe(true);
 

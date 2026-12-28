@@ -70,6 +70,20 @@
     - Passed `{ willReadFrequently: true }` to `canvas.getContext('2d')` in `renderComponentSnapshotDataUrl()` and `isCanvasMostlyUniform()`, eliminating the final Chromium Canvas2D readback advisory warning on `/admin` (verified with **0 console errors, 0 warnings** in production Chromium).
 13. **`x-powered-by: Valdevra.js` Fingerprinting Header on API Routes (`packages/cms/valdevra/src/{runtime,fetch}.ts`, FIXED):**
     - Live header inspection caught `x-powered-by: Valdevra.js` (and `Valdevra.js Edge` from `@valdevra/server` fetch handler) still emitted on `/api/health` and `/api/studio/*` even though `server.ts` called `app.disable('x-powered-by')`. Added `hidePoweredBy: true` to `securityHeaders()` in `runtime.ts` and stripped `x-powered-by` from merged headers in `fetch.ts`, with a regression assertion in `packages/cms/valdevra/src/valdevra.test.ts` (`3/3` passing). Verified live on `HEAD /api/health` and `GET /api/studio/projects` (`x-powered-by` absent). HTML pages remain free of `X-Frame-Options` so preview iframe embedding continues to work safely.
+14. **CineReview Pro `heroActionLabel` Customizer Regression (`src/themes/valdevra-cine-review/components/CineShell.tsx`, FIXED):**
+    - Baseline `vitest run` flagged `standard-api.test.ts` test #53 (`Unwired CineReview Pro customizer keys: heroActionLabel`). Wired `cfg.heroActionLabel` as the override label on the desktop and mobile top-navigation dashboard link when customized away from the factory default `'Admin Studio'`, preserving strict dashboard RBAC and restoring **32/32 test files, 286/286 tests passing**.
+15. **Relative `.npmrc` Registry URL in Package Docs (`src/catalog/frameworkPackageDocs.ts`, FIXED):**
+    - Live inspection of `PackageDocsPanel` showed `@valdevra:registry=/api/studio/npm/` when callers passed a relative path, which is invalid for `npm`/`pnpm` CLI. Normalized relative registry URLs to absolute `http(s)://...` origins (using `window.location.origin` in browsers or `http://localhost:3000` fallback) and added a regression assertion in `src/catalog/frameworkPackageDocs.test.ts` (passing via `npx tsx --test`).
+16. **Invisible White-on-White `Active Session Role` Sidebar Dropdown (`src/components/admin/AdminShell.tsx`, FIXED):**
+    - Live Chromium inspection in light mode caught `select[aria-label="Switch active user session"]` rendering light-mode `rgb(241, 245, 249)` text on a `rgb(241, 245, 249)` background inside the dark `#0f172a` sidebar. Replaced the `useNativeNav`-gated styling with `color-mix(in srgb, ${navText} 10%, ${navBg})` and `getContrastRatio(navBg, '#ffffff')`-derived `colorScheme`, verified live in Chromium (`selBg: color(srgb 0.147 0.177 0.246)`, `selColor: rgb(241, 245, 249)`, **0 console errors, 0 warnings, 0 overflow**).
+17. **CycloneDX 1.5 SBOM Generator & Validator (`tools/release/generate-sbom.mjs`, ADDED):**
+    - Closed the local SBOM generation gap with a zero-dependency deterministic CycloneDX 1.5 generator and validator (`npm run sbom:generate` → `dist/sbom.cdx.json`, `npm run sbom:check`), covered by `tools/testing/sbom.test.mjs` (`node --test`). Covers **25/25** workspace packages (all 25 hashed with real SHA-256 `dist/index.js` digests), **55** total declared components, and **26** dependency graph nodes (`0` `workspace:` leaks).
+18. **Mobile Drawer Role Switcher Dark Mode & Registry URL Default (`AdminShell.tsx`, `FrameworkPackagesCatalogTab.tsx`, FIXED):**
+    - Added contrast-matched `colorScheme` and `<option>` colors on the mobile drawer session role selector (verified live at `390×844` in dark mode: **0 console errors, 0 warnings, 0 overflow**) and initialized `registryUrl` from `window.location.origin` so the Account Repository card displays a usable full URL.
+19. **Project Plugins Catalog Button Count Mismatch (`56` → `54`, `src/components/admin/PluginsManagerView.tsx`, FIXED):**
+    - Live inspection of `/admin/projects/project-default/plugins` showed `Open Plugin Catalog (56)` while Global Catalog displayed `54` plugins (`AI_PLATFORM_PLUGIN_ID` and `SOCIAL_MASTER_PLUGIN_ID` are counted under `Master (10)`). Filtered those two master suite IDs out of `catalogEntries` using `entry.id` so every Studio surface agrees on `54`.
+20. **Dashboard Themes Recommended-Plugins Dark-Mode Contrast (`src/components/admin/ThemesManagerView.tsx`, FIXED):**
+    - Live dark-mode inspection of `/admin/themes/dashboard` showed low-contrast brown text on the `"2 recommended plugins"` amber button. Added `dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50` to both amber dependency buttons; verified live via `playwright-cli` alongside `valdevra doctor` (`15/15`) and `valdevra audit` (`15/15`, `122.49ms`).
 
 ---
 
@@ -90,6 +104,7 @@
 | `npm run deps:check` | **PASS** | 5 `@valdevra/*` + 20 `@valdevra-cms/*`, 0 cycles |
 | `npm run valdevra:check` | **PASS** | 5 `@valdevra/*` aligned @ `v1.1.0`, 0 broken re-exports, `dist/` present |
 | `npm run release:check` | **PASS** | 20/20 `@valdevra-cms/*` packages NPM ready |
+| `npm run sbom:check` / `npm run sbom:generate` | **PASS** | CycloneDX 1.5, 25/25 workspace packages SHA-256 hashed, 55 components, 26 dependency nodes (`tools/testing/sbom.test.mjs` passing) |
 | `npm run test:packages` | **PASS** | 20/20 `@valdevra-cms/*` independent package test suites passed |
 | `npm run pack:verify` | **PASS** | 23 packed tarballs verified in isolated external consumer (`healthOk: true`) |
 | `npm run valdevra -- doctor` | **PASS** | 15/15 checks passed (`AI Platform Packages: 0/6` optional workspace modules absent) |
@@ -97,7 +112,7 @@
 | `npm run typecheck` | **PASS** | Exit 0 |
 | `npm test` (Vitest) | **PASS** | Re-verified post-edit below (32/32 files, 286/286 tests) |
 | `compile_applet` & `lint_applet` | **PASS** | Re-verified post-edit below (0 errors) |
-| Live Chromium (`playwright-cli`) | **PASS** | 8 routes verified (`1440×900` & `390×844`): **0 console errors, 0 warnings, 0 horizontal overflow** |
+| Live Chromium (`playwright-cli`) | **PASS** | Verified desktop & mobile including dark-mode drawer (`1440×900` & `390×844`): **0 console errors, 0 warnings, 0 horizontal overflow** |
 
 ---
 
@@ -108,7 +123,7 @@ The following require external credentials, cloud infrastructure, or deployment 
 - Public **DNS / TLS / ACME** provisioning (Cloudflare, DigitalOcean, Route 53 automated API sync).
 - External **CI/CD hosting deploys**, canary rollouts, uptime alerting, and offsite encrypted backups.
 - Enterprise **OAuth / OIDC SSO** identity providers and secret managers (KMS/Vault).
-- Software **SBOM generation**, cryptographic publisher release signing (Sigstore/cosign), and per-project **OS container/cgroup sandboxing** for untrusted lifecycle scripts.
+- Cryptographic **publisher release signing (Sigstore/cosign)** and per-project **OS container/cgroup sandboxing** for untrusted lifecycle scripts (CycloneDX 1.5 SBOM generation is now implemented and verified locally via `npm run sbom:check`; lockfile SHA-512 digests populate when `package-lock.json` is present).
 - Optional **6 `packages/ai-*` framework workspaces** (`valdevra doctor` reports `0/6` present in this repo) and bundled binary local **LLM weights / GPU / NPU / WebGPU** inference (explicitly unsupported).
 
 ---

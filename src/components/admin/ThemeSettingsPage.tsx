@@ -12,6 +12,8 @@ import {
 import type { ValdevraComplianceReport } from '@cmsvaldevra/sdk';
 import {
   getRequiredPluginIdsForTheme,
+  getThemeDeclaredPluginIds,
+  getThemePluginTags,
   getThemeRecipe,
   resolveThemeDependencyStatus,
 } from '@/src/catalog/themeRecipes';
@@ -49,6 +51,8 @@ export function ThemeSettingsPage({
   const [complianceReport, setComplianceReport] = useState<ValdevraComplianceReport | null>(null);
   const [recipeBusy, setRecipeBusy] = useState<'install' | 'demo' | null>(null);
   const [busyPluginId, setBusyPluginId] = useState<string | null>(null);
+  const requestedPluginTag =
+    typeof query.tag === 'string' && query.tag.trim() ? query.tag.trim().toLowerCase() : null;
 
   const theme = useMemo(() => {
     if (!kernel) return undefined;
@@ -130,10 +134,21 @@ export function ThemeSettingsPage({
     ? (projectBucket?.themeCustomizers?.[theme.manifest.id] ?? {})
     : (snapshot.themeCustomizers[theme.manifest.id] ?? {});
   const recipe = getThemeRecipe(theme.manifest.id);
+  const effectiveEnabled = projectBucket?.enabledPlugins ?? snapshot.enabledPlugins;
+  const effectiveEnabledSet = new Set(effectiveEnabled);
+  const effectiveLinked = (
+    (projectBucket?.themeLinkedPlugins ?? snapshot.themeLinkedPlugins)?.[theme.manifest.id] ?? []
+  ).filter((pid) => effectiveEnabledSet.has(pid));
+  const declaredIds = getThemeDeclaredPluginIds(theme.manifest.id);
+  const declaredSet = new Set(declaredIds.allDeclaredIds);
+  const linkedDeclaredCount = effectiveLinked.filter((pid) => declaredSet.has(pid)).length;
+  const linkedManualCount = effectiveLinked.filter((pid) => !declaredSet.has(pid)).length;
+  const themeCatalogTags = kernel.getCatalogThemeEntry(theme.manifest.id)?.tags ?? [];
+  const themePluginTags = getThemePluginTags(theme.manifest.id, themeCatalogTags);
   const depStatus = resolveThemeDependencyStatus(
     theme.manifest.id,
-    projectBucket?.enabledPlugins ?? snapshot.enabledPlugins,
-    (projectBucket?.themeLinkedPlugins ?? snapshot.themeLinkedPlugins)?.[theme.manifest.id] ?? []
+    effectiveEnabled,
+    effectiveLinked
   );
 
   const handleSectionChange = (nextSectionId: string) => {
@@ -354,10 +369,76 @@ export function ThemeSettingsPage({
             )}
           </div>
           <p className="text-sm text-slate-600 max-w-3xl">{theme.manifest.description}</p>
-          <p className="font-mono text-[11px] text-slate-400 break-all">
+          <p className="font-mono text-[11px] text-slate-400 break-words">
             {theme.manifest.id} · v{theme.manifest.version} · API {theme.manifest.apiVersion} · by {theme.manifest.author}
           </p>
         </div>
+      </div>
+
+      {/* Compact Theme-Scoped Plugins Strip */}
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Plug className="h-3.5 w-3.5 text-slate-700 shrink-0 dark:text-slate-300" aria-hidden="true" />
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              {effectiveLinked.length} Active Plugin{effectiveLinked.length === 1 ? '' : 's'} Connected to This Theme
+            </span>
+            <span className="text-slate-500 dark:text-slate-400">
+              ({linkedDeclaredCount} declared · {linkedManualCount} manual)
+            </span>
+          </div>
+          {themePluginTags.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Theme tags:</span>
+              {themePluginTags.slice(0, 7).map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    const base = activeProjectId
+                      ? cmsRoutes.projectThemeSettings(
+                          activeProjectId,
+                          theme.manifest.id,
+                          'theme-plugins-hub'
+                        )
+                      : cmsRoutes.themeSettings(theme.manifest.id, 'theme-plugins-hub', {
+                          from: originKey,
+                        });
+                    const sep = base.includes('?') ? '&' : '?';
+                    navigateWithValdevra(`${base}${sep}tag=${encodeURIComponent(tag)}`, {
+                      replace: true,
+                    });
+                  }}
+                  className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-700 hover:border-slate-400 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  #{tag}
+                </button>
+              ))}
+              {themePluginTags.length > 7 ? (
+                <span className="text-[10px] text-slate-400">+{themePluginTags.length - 7}</span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const base = activeProjectId
+              ? cmsRoutes.projectThemeSettings(
+                  activeProjectId,
+                  theme.manifest.id,
+                  'theme-plugins-hub'
+                )
+              : cmsRoutes.themeSettings(theme.manifest.id, 'theme-plugins-hub', {
+                  from: originKey,
+                });
+            navigateWithValdevra(base, { replace: true });
+          }}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+        >
+          <Plug className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Plugins by Tags</span>
+        </button>
       </div>
 
       {/* Inline Required Plugin Notice (only inside activated theme when any required plugin is still missing) */}
@@ -487,6 +568,7 @@ export function ThemeSettingsPage({
         inAccount={inAccount}
         fullPage
         initialSectionId={sectionId}
+        requestedPluginTag={requestedPluginTag}
         onSectionChange={handleSectionChange}
         onSave={async (next) => {
           if (activeProjectId) {

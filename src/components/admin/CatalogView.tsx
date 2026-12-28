@@ -2306,10 +2306,16 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           aria-label={`${isActive ? 'Deactivate' : 'Activate'} ${plugin.manifest.name}`}
                           onClick={() =>
                             void (activeProjectId
-                              ? kernel.toggleProjectPlugin(activeProjectId, id, !isActive)
+                              ? isActive
+                                ? kernel.deactivatePluginInProject(activeProjectId, id)
+                                : kernel.activatePluginInProject(activeProjectId, id, {
+                                    linkToActiveTheme: !isDashboardPluginId(id),
+                                  })
                               : isActive
                                 ? kernel.deactivatePlugin(id)
-                                : kernel.activatePlugin(id))
+                                : kernel.activatePlugin(id, {
+                                    linkToActiveTheme: !isDashboardPluginId(id),
+                                  }))
                           }
                           className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap disabled:opacity-40 cursor-pointer ${
                             isActive

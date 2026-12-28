@@ -74,6 +74,12 @@ test('buildFrameworkPackageDocs generates complete docs and README.md for every 
     assert.ok(docs.markdown.includes('## Implementation Steps'));
     assert.ok(docs.markdown.includes('## Quick Start Example'));
   }
+
+  const relativeDocs = buildFrameworkPackageDocs(FRAMEWORK_PACKAGES_CATALOG[0]!, '/api/studio/npm');
+  assert.ok(
+    relativeDocs.npmrcSnippet.includes(`${FRAMEWORK_PACKAGES_CATALOG[0]!.scope}:registry=http://localhost:3000/api/studio/npm/`),
+    `Expected absolute .npmrc URL, got: ${relativeDocs.npmrcSnippet}`
+  );
 });
 
 test('findCatalogPackageByIdentifier matches id, npmName, canonicalNpmName, and sanitized key', () => {

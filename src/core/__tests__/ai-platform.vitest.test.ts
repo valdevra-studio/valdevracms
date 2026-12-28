@@ -64,17 +64,19 @@ describe('Valdevra AI Agent Development Platform master plugin', () => {
     expect(contract.valid, contract.errors.join(', ')).toBe(true);
   });
 
-  it('ships installed and enabled by default in seed state and boots active with catalog registration', async () => {
+  it('stays deactivated by default on unrelated theme seed and boots active with catalog registration when enabled', async () => {
     const seed = createSeedState();
-    expect(seed.enabledPlugins).toContain(AI_PLATFORM_PLUGIN_ID);
-    expect(seed.installedPlugins).toContain(AI_PLATFORM_PLUGIN_ID);
-    expect(seed.userPluginLibrary?.['user-superadmin']).toContain(AI_PLATFORM_PLUGIN_ID);
+    expect(seed.enabledPlugins).not.toContain(AI_PLATFORM_PLUGIN_ID);
+    expect(seed.installedPlugins).not.toContain(AI_PLATFORM_PLUGIN_ID);
 
     const kernel = new ValdevraKernel({ adapter: new MemoryDataAdapter(seed) });
     for (const entry of PLUGIN_CATALOG_DATABASE) {
       kernel.registerCatalogPlugin(entry);
     }
     await kernel.boot({ safeMode: false });
+
+    expect(kernel.getSnapshot().enabledPlugins).not.toContain(AI_PLATFORM_PLUGIN_ID);
+    expect(await kernel.activatePlugin(AI_PLATFORM_PLUGIN_ID)).toBe(true);
 
     const snap = kernel.getSnapshot();
     expect(snap.enabledPlugins).toContain(AI_PLATFORM_PLUGIN_ID);

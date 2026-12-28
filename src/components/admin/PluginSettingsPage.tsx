@@ -32,6 +32,7 @@ import { AI_PLATFORM_PLUGIN_ID } from '@/src/plugins/valdevra-ai-agent-developme
 import { AI_PLATFORM_MODULES } from '@/src/plugins/valdevra-ai-agent-development-platform/modules/catalog';
 import { SOCIAL_MASTER_PLUGIN_ID } from '@/src/plugins/valdevra-social-master/manifest';
 import { SOCIAL_MODULES_CATALOG } from '@/src/plugins/valdevra-social-master/modules/catalog';
+import { isDashboardPluginId } from '@/src/catalog/dashboardPluginsCatalog';
 import { PluginSettingsStudio } from './ExtensionSettingsStudio';
 
 interface PluginSettingsPageProps {
@@ -205,8 +206,12 @@ export function PluginSettingsPage({
                 disabled={!canToggleSocial}
                 onClick={() => {
                   const activate = activeProjectId
-                    ? kernel.activatePluginInProject(activeProjectId, SOCIAL_MASTER_PLUGIN_ID)
-                    : kernel.activatePlugin(SOCIAL_MASTER_PLUGIN_ID);
+                    ? kernel.activatePluginInProject(activeProjectId, SOCIAL_MASTER_PLUGIN_ID, {
+                        linkToActiveTheme: true,
+                      })
+                    : kernel.activatePlugin(SOCIAL_MASTER_PLUGIN_ID, {
+                        linkToActiveTheme: true,
+                      });
                   void activate.then((ok) => {
                     if (ok) {
                       navigateWithValdevra(
@@ -297,8 +302,12 @@ export function PluginSettingsPage({
                 disabled={!canToggleAi}
                 onClick={() => {
                   const activate = activeProjectId
-                    ? kernel.activatePluginInProject(activeProjectId, AI_PLATFORM_PLUGIN_ID)
-                    : kernel.activatePlugin(AI_PLATFORM_PLUGIN_ID);
+                    ? kernel.activatePluginInProject(activeProjectId, AI_PLATFORM_PLUGIN_ID, {
+                        linkToActiveTheme: true,
+                      })
+                    : kernel.activatePlugin(AI_PLATFORM_PLUGIN_ID, {
+                        linkToActiveTheme: true,
+                      });
                   void activate.then((ok) => {
                     if (ok) {
                       navigateWithValdevra(
@@ -457,12 +466,16 @@ export function PluginSettingsPage({
                     if (isActive) {
                       await kernel.deactivatePluginInProject(activeProjectId, plugin.manifest.id);
                     } else {
-                      await kernel.activatePluginInProject(activeProjectId, plugin.manifest.id);
+                      await kernel.activatePluginInProject(activeProjectId, plugin.manifest.id, {
+                        linkToActiveTheme: !isDashboardPluginId(plugin.manifest.id),
+                      });
                     }
                   } else if (isActive) {
                     await kernel.deactivatePlugin(plugin.manifest.id);
                   } else {
-                    await kernel.activatePlugin(plugin.manifest.id);
+                    await kernel.activatePlugin(plugin.manifest.id, {
+                      linkToActiveTheme: !isDashboardPluginId(plugin.manifest.id),
+                    });
                   }
                 }}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap disabled:opacity-40 cursor-pointer ${
@@ -474,6 +487,32 @@ export function PluginSettingsPage({
                   <Power className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isActive ? 'Deactivate' : 'Activate'}</span>
                 </button>
+                {isActive && !isDashboardPluginId(plugin.manifest.id) ? (() => {
+                  const targetThemeId =
+                    (activeProjectId && projectBucket
+                      ? projectBucket.activeThemeId
+                      : snapshot.activeThemeId) || 'valdevra-cine-review';
+                  const themeSettingsHref = activeProjectId
+                    ? cmsRoutes.projectThemeSettings(
+                        activeProjectId,
+                        targetThemeId,
+                        `linked-plugin:${plugin.manifest.id}`
+                      )
+                    : cmsRoutes.themeSettings(
+                        targetThemeId,
+                        `linked-plugin:${plugin.manifest.id}`,
+                        { from: 'plugins' }
+                      );
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => navigateWithValdevra(themeSettingsHref)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Open in Theme Settings</span>
+                    </button>
+                  );
+                })() : null}
                 {!activeProjectId ? (
                   <button
                     type="button"

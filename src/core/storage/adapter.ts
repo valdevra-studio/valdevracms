@@ -4,6 +4,7 @@ import type {
   ValdevraSiteBackup,
   ValdevraSiteSettings,
 } from '@cmsvaldevra/sdk';
+import { resolveDefaultEnabledPluginsForTheme } from '../../catalog/themeRecipes';
 
 export const CURRENT_SCHEMA_VERSION = 1;
 const DB_NAME = 'cmsvaldevra_pro_db';
@@ -150,64 +151,27 @@ export function createSeedState(): ValdevraPersistedState {
   const now = new Date(baseMs).toISOString();
   const ts = (offsetMinutes: number) => new Date(baseMs + offsetMinutes * 60_000).toISOString();
 
+  const defaultThemeId = 'valdevra-cine-review';
+  const defaultPluginPlan = resolveDefaultEnabledPluginsForTheme(defaultThemeId);
+  const defaultEnabledPlugins = defaultPluginPlan.enabledPlugins;
+  const defaultThemeLinkedPlugins: Record<string, string[]> =
+    defaultPluginPlan.linkedPlugins.length > 0
+      ? { [defaultThemeId]: defaultPluginPlan.linkedPlugins }
+      : {};
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     seeded: true,
-    activeThemeId: 'valdevra-cine-review',
+    activeThemeId: defaultThemeId,
     activeUserId: 'user-superadmin',
-    enabledPlugins: [
-      'valdevra-core-pro',
-      'valdevra-seo-pro',
-      'valdevra-analytics-widget',
-      'valdevra-dash-snapshot-studio',
-      'valdevra-ai-agent-development-platform',
-      'valdevra-social-master',
-      'valdevra-loading-page',
-      'valdevra-return-to-project',
-    ],
+    enabledPlugins: [...defaultEnabledPlugins],
     enabledCorePlugins: [],
     coreLinkedModules: [],
-    installedPlugins: [
-      'valdevra-core-pro',
-      'valdevra-seo-pro',
-      'valdevra-analytics-widget',
-      'valdevra-dash-snapshot-studio',
-      'valdevra-ai-agent-development-platform',
-      'valdevra-social-master',
-      'valdevra-loading-page',
-      'valdevra-return-to-project',
-    ],
+    installedPlugins: [...defaultEnabledPlugins],
     userPluginLibrary: {
-      'user-superadmin': [
-        'valdevra-core-pro',
-        'valdevra-seo-pro',
-        'valdevra-analytics-widget',
-        'valdevra-dash-snapshot-studio',
-        'valdevra-ai-agent-development-platform',
-        'valdevra-social-master',
-        'valdevra-loading-page',
-        'valdevra-return-to-project',
-      ],
-      'user-editor': [
-        'valdevra-core-pro',
-        'valdevra-seo-pro',
-        'valdevra-analytics-widget',
-        'valdevra-dash-snapshot-studio',
-        'valdevra-ai-agent-development-platform',
-        'valdevra-social-master',
-        'valdevra-loading-page',
-        'valdevra-return-to-project',
-      ],
-      'user-viewer': [
-        'valdevra-core-pro',
-        'valdevra-seo-pro',
-        'valdevra-analytics-widget',
-        'valdevra-dash-snapshot-studio',
-        'valdevra-ai-agent-development-platform',
-        'valdevra-social-master',
-        'valdevra-loading-page',
-        'valdevra-return-to-project',
-      ],
+      'user-superadmin': [...defaultEnabledPlugins],
+      'user-editor': [...defaultEnabledPlugins],
+      'user-viewer': [...defaultEnabledPlugins],
     },
     userHiddenPlugins: {},
     userThemeLibrary: {
@@ -1453,7 +1417,7 @@ export function createSeedState(): ValdevraPersistedState {
         showSidebar: true,
       },
     },
-    themeLinkedPlugins: {},
+    themeLinkedPlugins: defaultThemeLinkedPlugins,
     pluginStorage: {},
   };
 }

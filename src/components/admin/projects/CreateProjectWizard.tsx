@@ -22,6 +22,7 @@ import {
   type ProjectDomainStrategy,
   type ProjectIsolationStrategy,
 } from '@valdevra-cms/projects';
+import { getRequiredPluginIdsForTheme } from '@/src/catalog/themeRecipes';
 import { useValdevraRouter } from '@/src/core/navigation';
 import { cmsRoutes } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
@@ -66,8 +67,8 @@ export function CreateProjectWizard() {
   }, [customBlueprints]);
   const activeBlueprint = defaultBlueprintRegistry.get(blueprintId) ?? blueprints[0];
   const requiredPluginIds = useMemo(
-    () => new Set(activeBlueprint?.requiredPluginIds ?? []),
-    [activeBlueprint]
+    () => new Set(['valdevra-core-pro', ...getRequiredPluginIdsForTheme(themeId)]),
+    [themeId]
   );
   const themes = useMemo(() => (kernel ? kernel.getAllThemes() : []), [kernel]);
   const plugins = useMemo(
@@ -398,7 +399,7 @@ export function CreateProjectWizard() {
               <h2 className="text-base font-bold">4. Initial Plugins from Catalog</h2>
             </div>
             <p className="text-xs opacity-70">
-              Plugins enabled here apply strictly to this project. Required blueprint plugins are included automatically.
+              Plugins enabled here apply strictly to this project. Only plugins declared inside the selected theme ({themeId}) are activated by default — all other plugins remain inactive unless selected below.
             </p>
             <input
               type="text"
@@ -433,7 +434,7 @@ export function CreateProjectWizard() {
                         <p className="font-semibold">{pl.manifest.name}</p>
                         {isRequired ? (
                           <span className="rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
-                            Required
+                            Theme Declared
                           </span>
                         ) : null}
                       </div>
