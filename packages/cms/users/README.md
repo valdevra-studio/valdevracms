@@ -17,6 +17,10 @@ const directory = new UserDirectoryService({ users, roles, activeUserId: 'user-s
 console.log(directory.can('content:write'));
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

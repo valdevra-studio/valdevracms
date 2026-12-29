@@ -31,6 +31,10 @@ const slug = slugify('Modular CMS Packages & Valdevra.js');
 - `@valdevra-cms/shared/semver` — `parseSemVer`, `compareSemVer`, `satisfiesSemVer`, `isApiVersionCompatible`, `isSemVerCompatible`
 - `@valdevra-cms/shared/resilience` — `createRateLimiter`, `withRetry`, `extractPlainTextFromBlocks`, `computeReadingTime`
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

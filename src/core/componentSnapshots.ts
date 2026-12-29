@@ -1384,7 +1384,7 @@ export function encodeCanvasToSnapshotDataUrl(
   const outCanvas = document.createElement('canvas');
   outCanvas.width = SNAPSHOT_WIDTH;
   outCanvas.height = SNAPSHOT_HEIGHT;
-  const ctx = outCanvas.getContext('2d');
+  const ctx = outCanvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
   ctx.fillStyle = backgroundColor;

@@ -282,7 +282,7 @@ export function ServerBackupsPanel({ projectId }: ServerBackupsPanelProps) {
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{bk.label}</span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-700">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         {bk.scope}
                       </span>
                     </div>

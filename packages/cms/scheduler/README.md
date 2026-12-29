@@ -8,6 +8,10 @@ Isolated timer scheduler, bounded-concurrency async job queue, and scheduled con
 npm install @valdevra-cms/scheduler @valdevra-cms/shared
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

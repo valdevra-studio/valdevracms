@@ -4,11 +4,11 @@
   "description": "Bounded LRU/TTL cache adapters and scoped CMS query caching helpers for ValdevraCMS and Valdevra.js.",
   "license": "MIT",
   "author": "ValdevraCMS Contributors <vyeron.com@gmail.com>",
-  "homepage": "https://github.com/valdevra/ValdevraCMS#readme",
-  "bugs": { "url": "https://github.com/valdevra/ValdevraCMS/issues" },
+  "homepage": "https://github.com/valdevra-studio/valdevracms#readme",
+  "bugs": { "url": "https://github.com/valdevra-studio/valdevracms/issues" },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/valdevra/ValdevraCMS.git",
+    "url": "git+https://github.com/valdevra-studio/valdevracms.git",
     "directory": "packages/cms/cache"
   },
   "keywords": ["valdevra", "valdevracms", "cache", "lru", "ttl", "typescript"],

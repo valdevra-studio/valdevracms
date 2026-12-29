@@ -42,7 +42,7 @@ jobs:
       - name: Verify npm pack tarballs in isolated consumer
         run: npm run pack:verify
 
-      - name: Check release readiness across all 19 packages
+      - name: Check release readiness across all 20 packages
         run: npm run release:check
 
       - name: Run root typecheck, lint & tests

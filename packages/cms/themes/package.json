@@ -4,13 +4,13 @@
   "description": "Theme design token mappers, WCAG 2.1 contrast auditor, customizer normalization, and headless theme registry for ValdevraCMS.",
   "license": "MIT",
   "author": "ValdevraCMS Contributors <vyeron.com@gmail.com>",
-  "homepage": "https://github.com/valdevra/ValdevraCMS#readme",
+  "homepage": "https://github.com/valdevra-studio/valdevracms#readme",
   "bugs": {
-    "url": "https://github.com/valdevra/ValdevraCMS/issues"
+    "url": "https://github.com/valdevra-studio/valdevracms/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/valdevra/ValdevraCMS.git",
+    "url": "git+https://github.com/valdevra-studio/valdevracms.git",
     "directory": "packages/cms/themes"
   },
   "keywords": ["valdevra", "valdevracms", "themes", "wcag", "design-tokens", "css-variables", "typescript"],

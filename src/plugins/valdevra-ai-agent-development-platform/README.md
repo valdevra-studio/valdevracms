@@ -1,6 +1,6 @@
 # Valdevra AI Agent Development Platform
 
-Master ValdevraCMS plugin (`valdevra-ai-agent-development-platform`) providing an enterprise AI agent engineering, orchestration, evaluation, observability, and deployment workspace inside a single CMS plugin entry.
+Master ValdevraCMS plugin (`valdevra-ai-agent-development-platform`) in [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms) providing an enterprise AI agent engineering, orchestration, evaluation, observability, and deployment workspace inside a single CMS plugin entry.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ Mounted in `server.ts` via `mountServerAiRoutes(app, ...)`:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/ai/status` | Live runtime mode, MCP tools, aligned A2A card URL, guardrail list, audit count, and boolean-only provider availability. |
+| `GET` | `/api/ai/status` | Live runtime mode, MCP tools, aligned A2A card URL, guardrail list, audit count, and boolean-only provider availability. Requires a Studio Bearer token (`fetchServerAiStatus()` short-circuits client-side with `401` when signed out). |
 | `POST` | `/api/ai/turn` | Executes either the deterministic local server coordinator or a configured server-side LLM provider (`openai`, `gemini`, `anthropic`, `ollama`) with prompt-injection blocking and PII redaction before outbound requests. |
 | `POST` | `/api/ai/turn/stream` | Streams SSE events (`meta`, `delta`, `approval`, `done`, `error`) with prompt-injection blocking, PII redaction, and disconnect-safe upstream abort. |
 | `POST` | `/api/ai/approve` | Resolves human-in-the-loop approval tickets for paused server coordinator turns. |

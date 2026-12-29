@@ -1,6 +1,9 @@
 # Versioning, Changelog & Release Workflow
 
-ValdevraCMS manages `@valdevra-cms/*` releases with strict SemVer discipline, reproducible builds, and human-gated publishing workflows.
+ValdevraCMS ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms)) manages `@valdevra-cms/*` releases with strict SemVer discipline, reproducible builds, local supply-chain verification, and human-gated publishing workflows.
+
+- **CMS & Studio Repository:** [https://github.com/valdevra-studio/valdevracms](https://github.com/valdevra-studio/valdevracms)
+- **Framework Repository:** [https://github.com/valdevra-studio/valdevra.js](https://github.com/valdevra-studio/valdevra.js)
 
 ## Versioning Policy
 
@@ -19,19 +22,22 @@ Run every verification gate before tagging or publishing:
 # 1. Verify topological DAG & zero circular dependencies
 npm run deps:check
 
-# 2. Build @valdevra/* framework facades + all 20 @valdevra-cms/* packages
+# 2. Verify @valdevra/* facades stay aligned at v1.1.0
+npm run valdevra:check
+
+# 3. Build @valdevra/* framework facades + all 20 @valdevra-cms/* packages
 npm run build:packages
 
-# 3. Execute independent node:test/tsx suites inside each package
+# 4. Execute independent node:test/tsx suites inside each package
 npm run test:packages
 
-# 4. Pack all tarballs and verify install + tsc + runtime in an isolated /tmp consumer
+# 5. Pack all tarballs and verify install + tsc + runtime in an isolated /tmp consumer
 npm run pack:verify
 
-# 5. Validate package manifests, docs, licenses, changelogs, and dist artifacts
-npm run release:check
+# 6. Validate manifests, docs, licenses, changelogs, origins, SBOM, provenance & release tool tests
+npm run release:gate
 
-# 6. Run full root CMS app verification
+# 7. Run full root CMS app verification
 npm run typecheck
 npm run lint
 npm test
@@ -39,6 +45,19 @@ npm run valdevra -- doctor
 npm run valdevra -- audit
 npm run build
 ```
+
+Individual supply-chain artifacts can also be generated and checked directly:
+
+```bash
+npm run origins:check        # Scan index.html, src/, packages/, dist/ for blocked remote origins & workspace: leaks
+npm run sbom:generate        # Emit deterministic CycloneDX 1.5 SBOM → dist/sbom.cdx.json
+npm run sbom:check           # Verify dist/sbom.cdx.json matches current workspace artifacts
+npm run provenance:generate  # Emit local in-toto v1 provenance → dist/release-provenance.json
+npm run provenance:check     # Verify dist/release-provenance.json & SBOM digest link
+node --test tools/testing/sbom.test.mjs tools/testing/origins.test.mjs tools/testing/provenance.test.mjs
+```
+
+> **Honest provenance metadata:** Local builds emit `sourceRevision: null` when `.git` is unavailable, `signingStatus: "unsigned-local"`, and `sigstoreVerified: false`. Cryptographic Sigstore/cosign publisher signatures require external release automation.
 
 ## Generating & Checking Changelogs
 

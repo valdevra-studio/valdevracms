@@ -37,10 +37,17 @@ export default {
 - **Streaming SSR & OpenAPI**: `renderStreamingSsr`, async `<template>` islands, RFC 8288 preloads, OpenAPI 3.1 + TypeScript SDK codegen
 - **Jobs, Cron & Realtime**: Priority job queue with DLQ, 5-field UTC cron scheduler, typed `EventBus`, WebSocket channel/presence schemas
 
-## Guides
+## Subpath Exports
 
-- [Getting Started](../../docs/GETTING_STARTED.md)
-- [Compatibility matrix](../../COMPATIBILITY.md)
+- `@valdevra/server` — Full server, routing, Edge Fetch handler, data loaders, actions, SQL bridge, auth, streaming SSR, OpenAPI, jobs, cron & WebSocket runtime
+- `@valdevra/server/adapters` — Reusable server adapters (SQL pool adapters and host integration helpers)
+
+## Guides & Repository
+
+- [Valdevra.js Repository](https://github.com/valdevra-studio/valdevra.js)
+- [Valdevra.js Getting Started](https://github.com/valdevra-studio/valdevra.js/blob/main/docs/GETTING_STARTED.md)
+- [Compatibility matrix](https://github.com/valdevra-studio/valdevra.js/blob/main/COMPATIBILITY.md)
+- [ValdevraCMS Integration Reference](../../docs/VALDEVRA_FRAMEWORK.md)
 - [Security policy](../../SECURITY.md)
 - [Contributing](../../CONTRIBUTING.md)
 

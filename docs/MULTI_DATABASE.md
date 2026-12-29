@@ -1,6 +1,6 @@
 # MULTI-DATABASE Master Plugin
 
-The **MULTI-DATABASE** Master Plugin brings project-scoped enterprise database orchestration to **ValdevraCMS** and **Valdevra.js** across three cleanly separated layers:
+The **MULTI-DATABASE** Master Plugin brings project-scoped enterprise database orchestration to **ValdevraCMS** ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms)) and **Valdevra.js** across three cleanly separated layers:
 
 1. **Layer A — Valdevra.js Core (`src/valdevra/database.ts`, exported via `@valdevra/core`)**
    - Zero external dependencies, zero database drivers, browser/edge/Node safe.

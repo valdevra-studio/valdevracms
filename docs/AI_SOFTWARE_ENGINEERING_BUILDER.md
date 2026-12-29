@@ -1,6 +1,6 @@
 # AI-Powered Software Engineering Builder Ecosystem
 
-Three strictly isolated layers built on `@cmsvaldevra/sdk`, without modifying the parent Valdevra Studio CMS dashboard or duplicating the existing AI Agent Development Platform (`valdevra-ai-agent-development-platform`).
+Three strictly isolated layers built on `@cmsvaldevra/sdk` inside **Valdevra Studio** ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms)), without modifying the parent Valdevra Studio CMS dashboard or duplicating the existing AI Agent Development Platform (`valdevra-ai-agent-development-platform`).
 
 ## Layers & Isolation
 

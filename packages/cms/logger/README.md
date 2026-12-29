@@ -18,6 +18,10 @@ const log = buffer.createLogger('content-service');
 log.info('Entry published', 'id=entry-1');
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

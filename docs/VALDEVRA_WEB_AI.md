@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-`valdevra-web-ai` is the **Valdevra Web AI Master Plugin** inside Valdevra Studio. It implements the independent plugin ecosystem architecture:
+`valdevra-web-ai` is the **Valdevra Web AI Master Plugin** inside Valdevra Studio ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms)). It implements the independent plugin ecosystem architecture:
 
 - **Preserves existing ValdevraCMS, Valdevra.js, `@cmsvaldevra/sdk`, and plugins** without modifying unrelated plugins' private files.
 - **Owns its specialized AI/LLM runtime contracts and CPU-first Valdevra Compute Engine** (`src/valdevra/compute.ts`, public API independent of Web AI).

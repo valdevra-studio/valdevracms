@@ -20,6 +20,10 @@ const match = matchPluginRoute(
 console.log(match?.params.slug); // 'elena'
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

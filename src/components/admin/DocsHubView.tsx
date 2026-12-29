@@ -6,12 +6,15 @@ import {
   ChevronRight,
   Copy,
   Download,
+  ExternalLink,
+  GitBranch,
   Palette,
   Plug,
   RotateCcw,
   Search,
   Settings,
   ShieldCheck,
+  Terminal,
 } from '@/src/valdevra/iconsReact';
 import {
   API_VERSION,
@@ -1944,6 +1947,148 @@ export function DocsHubView({ initialChapter = 'all' }: DocsHubViewProps) {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* OFFICIAL REPOSITORIES & RELEASE VERIFICATION                      */}
+      {/* ================================================================= */}
+      <section
+        aria-labelledby="docs-repositories"
+        className="rounded-lg border border-slate-200 bg-white overflow-hidden"
+      >
+        <div className="border-b border-slate-200 px-6 py-4 space-y-0.5">
+          <h2
+            id="docs-repositories"
+            className="text-base font-semibold text-slate-900 flex items-center gap-2"
+          >
+            <GitBranch className="h-4 w-4 text-slate-500" aria-hidden="true" />
+            <span>Official Repositories &amp; Release Verification</span>
+          </h2>
+          <p className="text-xs text-slate-500">
+            Canonical upstream sources and local supply-chain verification commands for Valdevra
+            Studio Pro.
+          </p>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {[
+            {
+              id: 'repo-cms',
+              label: 'ValdevraCMS & Studio (valdevra-studio/valdevracms)',
+              url: 'https://github.com/valdevra-studio/valdevracms',
+              meta: 'Root Studio host + 20 @valdevra-cms/* packages (v1.0.0) + docs & release gates',
+            },
+            {
+              id: 'repo-fw',
+              label: 'Valdevra.js Framework (valdevra-studio/valdevra.js)',
+              url: 'https://github.com/valdevra-studio/valdevra.js',
+              meta: '5 @valdevra/* workspace packages: types, core, react, server, cli (v1.1.0)',
+            },
+          ].map((repo) => (
+            <div
+              key={repo.id}
+              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-6 py-3.5 text-xs hover:bg-slate-50/70 transition-colors"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-semibold text-slate-900">{repo.label}</p>
+                <p className="text-slate-500 truncate">
+                  <span className="font-mono text-[11px]">{repo.url}</span> · {repo.meta}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleCopy(repo.id, repo.url)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+                >
+                  {copiedId === repo.id ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Copy URL</span>
+                    </>
+                  )}
+                </button>
+                <a
+                  href={repo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Open GitHub</span>
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="border-t border-slate-200 bg-slate-50/60 px-6 py-4 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+            <Terminal className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            <span>Supply-Chain &amp; Pre-Release Commands</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {[
+              {
+                id: 'cmd-gate',
+                cmd: 'npm run release:gate',
+                note: 'Runs all 10 DAG, alignment, readiness, changelog, origin, SBOM & provenance checks',
+              },
+              {
+                id: 'cmd-origins',
+                cmd: 'npm run origins:check',
+                note: 'Scans source & dist/ for blocked remote origins and workspace: leaks',
+              },
+              {
+                id: 'cmd-sbom',
+                cmd: 'npm run sbom:check',
+                note: 'Validates deterministic CycloneDX 1.5 SBOM (dist/sbom.cdx.json)',
+              },
+              {
+                id: 'cmd-prov',
+                cmd: 'npm run provenance:check',
+                note: 'Validates local in-toto v1 provenance (unsigned-local, linked to SBOM)',
+              },
+            ].map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between gap-3 rounded-md border border-slate-200 bg-white px-3.5 py-2.5"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <code className="block font-mono text-[11px] font-semibold text-slate-900 truncate">
+                    {item.cmd}
+                  </code>
+                  <p className="text-[11px] text-slate-500 leading-snug">{item.note}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Copy ${item.cmd}`}
+                  onClick={() => void handleCopy(item.id, item.cmd)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 shrink-0"
+                >
+                  {copiedId === item.id ? (
+                    <Check className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{copiedId === item.id ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-500 leading-relaxed">
+            Local provenance records <code className="font-mono">sourceRevision: null</code> when
+            no <code className="font-mono">.git</code> metadata is present and{' '}
+            <code className="font-mono">signingStatus: &quot;unsigned-local&quot;</code> (
+            <code className="font-mono">sigstoreVerified: false</code>). Publisher Sigstore/cosign
+            signing runs only in external release automation.
+          </p>
         </div>
       </section>
     </div>

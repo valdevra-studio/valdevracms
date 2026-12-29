@@ -2,7 +2,7 @@
 
 - **Theme Identifier:** `ai-web-builder-pro`
 - **Category:** Studio Administration Theme / Developer Workspace Presentation
-- **Platform:** Valdevra Studio (`Valdevra.js` / `@cmsvaldevra/sdk`)
+- **Platform:** Valdevra Studio ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms) · [`valdevra-studio/valdevra.js`](https://github.com/valdevra-studio/valdevra.js) / `@cmsvaldevra/sdk`)
 - **Contract Used:** Verified native **Dashboard Theme** contract (`ValdevraDashboardTheme` in `src/catalog/dashboardThemesCatalog.ts` and validated by `DashboardThemeManifestSchema` / `DashboardThemeConfigSchema` in `packages/cms/validation/src/schemas.ts`).
 
 > **Visual Reference Note:** The request refers to two visual references (Reference A — Developer Workspace and Reference B — AI Builder), however **no screenshot files were attached**. All layouts, surfaces, hierarchy, and interactions were implemented faithfully from the written specifications in Section 3 and Section 4 of the brief.

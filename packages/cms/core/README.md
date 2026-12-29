@@ -20,3 +20,18 @@ const posts = await kernel.queryContent('post', { status: 'published' });
 console.log(posts.length);
 await kernel.destroy();
 ```
+
+## Subpath Exports
+
+- `@valdevra-cms/core` — Full headless microkernel exports
+- `@valdevra-cms/core/disposal` — `DisposalRegistry` lifecycle cleanup helper
+- `@valdevra-cms/core/proxy` — Capability-enforced plugin API proxy
+- `@valdevra-cms/core/runtime` — `@valdevra/core` DI tokens and signal runtime integration
+
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
+## License
+
+MIT

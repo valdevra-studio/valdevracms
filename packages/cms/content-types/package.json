@@ -4,13 +4,13 @@
   "description": "Content type schema registry, built-in post/page definitions, and native Valdevra field schema validation (Zod-compatible) for ValdevraCMS.",
   "license": "MIT",
   "author": "ValdevraCMS Contributors <vyeron.com@gmail.com>",
-  "homepage": "https://github.com/valdevra/ValdevraCMS#readme",
+  "homepage": "https://github.com/valdevra-studio/valdevracms#readme",
   "bugs": {
-    "url": "https://github.com/valdevra/ValdevraCMS/issues"
+    "url": "https://github.com/valdevra-studio/valdevracms/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/valdevra/ValdevraCMS.git",
+    "url": "git+https://github.com/valdevra-studio/valdevracms.git",
     "directory": "packages/cms/content-types"
   },
   "keywords": ["valdevra", "valdevracms", "content-types", "schema", "cms", "typescript"],

@@ -165,17 +165,17 @@ export function CoreDockedModulePanel({
   return (
     <div className="space-y-4">
       {/* Explicit Core Module Source Attribution Banner */}
-      <div className="rounded-lg border border-sky-200 bg-sky-50/75 p-4 space-y-2.5">
+      <div className="rounded-lg border border-sky-200 bg-sky-50/75 p-4 space-y-2.5 dark:border-sky-500/40 dark:bg-sky-950/45">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Core SDK Pro Extension · {plugin.manifest.name}
             </p>
-            <p className="text-xs text-sky-950/85 leading-relaxed">
+            <p className="text-xs text-sky-950/85 dark:text-sky-100/90 leading-relaxed">
               {plugin.manifest.description}
             </p>
-            <p className="text-[11px] text-sky-900/80 leading-relaxed">
+            <p className="text-[11px] text-sky-900/80 dark:text-sky-200/85 leading-relaxed">
               Exclusive Core SDK Pro module{' '}
               <code className="font-mono font-semibold">{plugin.manifest.id}</code> (v
               {plugin.manifest.version}) extending{' '}

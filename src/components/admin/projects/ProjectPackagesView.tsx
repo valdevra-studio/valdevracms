@@ -532,7 +532,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
             </div>
           ) : null}
 
-          <div className="valdevra-scroll-strip flex flex-nowrap sm:flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 w-full sm:w-fit max-w-full overflow-x-auto">
+          <div className="valdevra-scroll-strip flex flex-nowrap sm:flex-wrap items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 p-1 w-full sm:w-fit max-w-full overflow-x-auto">
             {(
               [
                 { id: 'installed', label: `Installed (${installedList.length})` },
@@ -629,8 +629,8 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                     }}
                     className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                       dirSelectedTag === 'all'
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {dirShowAll ? 'All Directory Tags' : 'All Project Tags'}
@@ -670,7 +670,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                     }}
                     placeholder="Filter directory packages by name, @valdevra/..., category, or tag..."
                     aria-label="Filter project directory packages"
-                    className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900"
+                    className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                   />
                 </div>
               </div>
@@ -689,28 +689,28 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                     <div
                       key={pkg.id}
                       data-testid={`project-dir-pkg-${pkg.id}`}
-                      className={`flex flex-col justify-between gap-3 rounded-lg border bg-white p-4 transition-colors ${
+                      className={`flex flex-col justify-between gap-3 rounded-lg border bg-white dark:bg-slate-900/70 p-4 transition-colors ${
                         isHighlighted
                           ? 'border-sky-500 ring-2 ring-sky-200 dark:ring-sky-500/30'
-                          : 'border-slate-200 hover:border-slate-300'
+                          : 'border-slate-200 hover:border-slate-300 dark:border-slate-700/80 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h3 className="text-sm font-semibold text-slate-900 truncate">{pkg.name}</h3>
-                            <p className="flex items-center gap-1 font-mono text-[11px] text-slate-500 min-w-0">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{pkg.name}</h3>
+                            <p className="flex items-center gap-1 font-mono text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
                               <span className="truncate" title={pkg.canonicalNpmName}>{pkg.canonicalNpmName}</span>
                               <span className="shrink-0">· v{pkg.version}</span>
                             </p>
                           </div>
-                          <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                             {pkg.hasExecutableRuntime ? 'RUNTIME' : 'SPEC'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-600 line-clamp-2">{pkg.description}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{pkg.description}</p>
                         <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             {pkg.categoryLabel}
                           </span>
                           {matchedTags.slice(0, 3).map((tag) => (
@@ -724,11 +724,11 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
                         <button
                           type="button"
                           onClick={() => setDocsPkg(pkg)}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                         >
                           <BookOpen className="h-3 w-3" aria-hidden="true" />
                           <span>Docs &amp; Guide</span>
@@ -744,7 +744,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                             type="button"
                             disabled={isInstalling || busy}
                             onClick={() => void handleDirectInstallFromCatalog(pkg)}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                           >
                             {isInstalling ? (
                               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -761,7 +761,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
               </div>
 
               {directoryFiltered.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+                <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                   No packages match the selected tag and search filter. Try another project tag or enable &quot;Show all&quot;.
                 </div>
               ) : null}
@@ -771,7 +771,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                   <button
                     type="button"
                     onClick={() => setDirLimit((n) => n + 18)}
-                    className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                    className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                   >
                     Show more ({directoryFiltered.length - dirLimit} remaining)
                   </button>
@@ -782,12 +782,12 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
 
           {tab === 'repositories' ? (
             <div className="space-y-4">
-              <form onSubmit={handleAddRepo} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+              <form onSubmit={handleAddRepo} className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-700 dark:bg-slate-900/70">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-slate-700" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-slate-900">Register Project-Scoped Package Repository</h2>
+                  <ShieldCheck className="h-4 w-4 text-slate-700 dark:text-slate-300" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Register Project-Scoped Package Repository</h2>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Adding a repository only binds this project. It never installs or enables packages and never modifies other projects or Studio.
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -797,7 +797,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                     onChange={(e) => setRepoName(e.target.value)}
                     aria-label="Repository name"
                     placeholder="Repository name"
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                   />
                   <input
                     type="url"
@@ -805,7 +805,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                     onChange={(e) => setRepoUrl(e.target.value)}
                     aria-label="Repository registry URL"
                     placeholder="http://localhost:3000/api/studio/npm"
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                   />
                   <input
                     type="text"
@@ -813,13 +813,13 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                     onChange={(e) => setRepoScopes(e.target.value)}
                     aria-label="Repository scopes"
                     placeholder="@valdevra"
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                  className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 cursor-pointer"
                 >
                   Add Repository to Project
                 </button>
@@ -829,23 +829,23 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                 {repositories.map((repo) => (
                   <div
                     key={repo.id}
-                    className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900/70"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900">{repo.name}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{repo.name}</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                           {repo.scopes.join(', ')}
                         </span>
                         {repo.credentialConfigured ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
+                          <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                             Secured Credential
                           </span>
                         ) : null}
                       </div>
-                      <p className="font-mono text-[11px] text-slate-500 break-all">{repo.registryUrl}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400 break-all">{repo.registryUrl}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         Discovered: {repo.discoveredCount} · Last synced:{' '}
                         {repo.lastSyncedAt ? new Date(repo.lastSyncedAt).toLocaleString() : 'Never'}
                       </p>
@@ -855,7 +855,7 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSyncRepo(repo.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                       >
                         <RefreshCw className="h-3 w-3" aria-hidden="true" />
                         Sync Metadata
@@ -872,19 +872,19 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                   </div>
                 ))}
                 {repositories.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+                  <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
                     No repositories registered for this project yet. Install directly from the <strong>Directory</strong> tab or register one above.
                   </div>
                 ) : null}
               </div>
 
               {npmrcText ? (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2 dark:border-slate-700 dark:bg-slate-900/70">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
                     <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
                     Generated Project <code>.npmrc</code> (Secret-Safe)
                   </div>
-                  <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-3 font-mono text-[11px] text-slate-800">
+                  <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-3 font-mono text-[11px] text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
                     {npmrcText}
                   </pre>
                 </div>
@@ -904,17 +904,17 @@ export function ProjectPackagesView({ projectId }: ProjectPackagesViewProps) {
                   <div
                     key={pkg.key}
                     data-testid={`project-pkg-row-${pkg.key}`}
-                    className={`rounded-lg border bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
+                    className={`rounded-lg border bg-white dark:bg-slate-900/70 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
                       isHighlighted
                         ? 'border-sky-500 ring-2 ring-sky-200 dark:ring-sky-500/30'
-                        : 'border-slate-200'
+                        : 'border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Package className="h-4 w-4 text-slate-600" aria-hidden="true" />
-                        <span className="font-mono text-sm font-semibold text-slate-900">{pkg.name}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+                        <Package className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden="true" />
+                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{pkg.name}</span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                           v{pkg.version}
                         </span>
                         <span

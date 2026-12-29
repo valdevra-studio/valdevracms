@@ -34,6 +34,10 @@ apis.register({
 console.log(apis.isRequestAllowed('https://api.example.com/v1/forecast', 'GET')); // true
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

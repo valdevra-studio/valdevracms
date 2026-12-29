@@ -1055,5 +1055,19 @@ ${gateTable}
 ## 11. Frequently Asked Questions
 
 ${faqText}
+
+---
+
+## 12. Official Repositories & Release Verification
+
+- **ValdevraCMS & Studio:** https://github.com/valdevra-studio/valdevracms
+- **Valdevra.js Framework:** https://github.com/valdevra-studio/valdevra.js
+
+\`\`\`bash
+npm run release:gate        # Unified 10-check DAG, alignment, readiness, changelog, origin, SBOM & provenance gate
+npm run origins:check       # Scan source & dist/ for blocked remote origins and workspace: leaks
+npm run sbom:check          # Validate CycloneDX 1.5 SBOM (dist/sbom.cdx.json)
+npm run provenance:check    # Validate unsigned local in-toto v1 provenance (dist/release-provenance.json)
+\`\`\`
 `;
 }

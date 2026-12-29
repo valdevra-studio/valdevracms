@@ -24,3 +24,11 @@ await media.add({
   uploadedBy: 'admin',
 });
 ```
+
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
+## License
+
+MIT

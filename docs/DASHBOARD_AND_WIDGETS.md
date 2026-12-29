@@ -1,6 +1,6 @@
 # Dashboard Themes, Widget Catalog & RBAC Enforcement
 
-This document describes the live administration architecture implemented inside `ValdevraCMS`.
+This document describes the live administration architecture implemented inside **ValdevraCMS** ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms)).
 
 ## Catalog Widget Tabs
 
@@ -30,6 +30,20 @@ Users with `settings:write` permission can click **Edit Layout** on `/admin` to:
 - Restore defaults via `kernel.resetDashboardPreferences(themeId)`
 
 Layout order and visibility persist via `kernel.updateDashboardPreferences(themeId, prefs)` validated against `DashboardPreferencesSchema`.
+
+## Grid / Line / Boxed Display Mode
+
+Studio dashboards support a persisted **Grid / Line / Boxed** view switcher (`src/components/admin/shared/DashboardDisplayModeToggle.tsx` + `dashboardLayoutMode.ts`) across Platform Overview (`/admin`), Projects Directory (`/admin/projects`), Project Overview (`/admin/projects/:id`), and front dashboard views:
+
+- **Grid:** Responsive multi-column card layout (single-project Boxed/Grid views automatically constrain column count so lone items stay crisp and readable)
+- **Line:** Compact single-row horizontal list view for fast scanning
+- **Boxed:** Framed structured tile layout with balanced spacing
+
+Selections persist locally per surface/view key via `localStorage` and are covered by unit tests in `src/components/admin/shared/dashboardLayoutMode.test.ts`.
+
+## Theme Navigation Menu RBAC (Dashboard Link)
+
+Every built-in storefront theme (`src/themes/*`, `13` themes) exposes a **Dashboard** navigation link only when the active session satisfies strict project-admin RBAC access. Standard `viewer` sessions never render the Dashboard link in desktop or mobile menus.
 
 ## Themes Navigation
 

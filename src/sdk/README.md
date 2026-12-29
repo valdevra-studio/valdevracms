@@ -93,3 +93,11 @@ ValdevraCMS Pro runs strictly locally with **zero external backend HTTP API rout
 - Optional external HTTPS endpoints are blocked by default and may **only** be added visually by an administrator in **Admin → Settings & Backup → External API Connections**.
 - Every user-built plugin and theme automatically passes the 6-gate local `verifyExtensionBeforeInstall()` security and runtime error dry-run before installation (with automatic rollback on activation error).
 
+---
+
+## 6. Repositories & Verification
+
+- **CMS & Studio Repository:** [https://github.com/valdevra-studio/valdevracms](https://github.com/valdevra-studio/valdevracms)
+- **Valdevra.js Framework Repository:** [https://github.com/valdevra-studio/valdevra.js](https://github.com/valdevra-studio/valdevra.js)
+- **Supply-Chain & Readiness Gate:** Run `npm run release:gate` (`deps:check`, `valdevra:check`, `release:check`, changelogs, `origins:check`, `sbom:check`, `provenance:check`, and release tool tests).
+

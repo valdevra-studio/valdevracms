@@ -34,7 +34,7 @@ npm install -D @valdevra/cli @valdevra/core @valdevra/server
 - `valdevra doctor` — Verify Node.js compatibility (`>=20.11.0`), AI package availability, and the 15-check Universal Pro Audit
 - `valdevra audit [universal|a11y|seo|security] [dir] [--json]` — Run core self-test, WCAG accessibility audit, SEO metadata audit, or static security scan
 
-The repository supports Node.js `^20.19.0 || >=22.12.0`. A generated Node starter requires Node.js `>=22.18.0`; see the [compatibility matrix](../../COMPATIBILITY.md) before choosing a target.
+The repository supports Node.js `^20.19.0 || >=22.12.0`. A generated Node starter requires Node.js `>=22.18.0`; see the [Valdevra.js compatibility matrix](https://github.com/valdevra-studio/valdevra.js/blob/main/COMPATIBILITY.md) before choosing a target.
 
 ## Quickstart Workflow
 
@@ -49,10 +49,12 @@ npx @valdevra/cli preview --smoke --json
 npx @valdevra/cli audit security --json
 ```
 
-## Guides
+## Guides & Repository
 
-- [Getting Started](../../docs/GETTING_STARTED.md)
-- [Compatibility matrix](../../COMPATIBILITY.md)
+- [Valdevra.js Repository](https://github.com/valdevra-studio/valdevra.js)
+- [Valdevra.js Getting Started](https://github.com/valdevra-studio/valdevra.js/blob/main/docs/GETTING_STARTED.md)
+- [Valdevra.js Compatibility matrix](https://github.com/valdevra-studio/valdevra.js/blob/main/COMPATIBILITY.md)
+- [ValdevraCMS Integration Reference](../../docs/VALDEVRA_FRAMEWORK.md)
 - [Contributing](../../CONTRIBUTING.md)
 
 ## License

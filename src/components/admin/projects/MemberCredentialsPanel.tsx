@@ -206,7 +206,7 @@ export function MemberCredentialsPanel({ users }: MemberCredentialsPanelProps) {
           </p>
         </div>
         {isSuperAdmin ? (
-          <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+          <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             <ShieldCheck className="h-3 w-3" />
             Superadmin
           </span>
@@ -342,8 +342,8 @@ export function MemberCredentialsPanel({ users }: MemberCredentialsPanelProps) {
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                             acc.disabled
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                           }`}
                         >
                           {acc.disabled ? 'Disabled' : 'Active'}

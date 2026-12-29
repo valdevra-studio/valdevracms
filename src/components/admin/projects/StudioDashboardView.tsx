@@ -119,11 +119,11 @@ export function StudioDashboardView() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                   <Globe className="h-3 w-3" />
                   Active Root Project
                 </span>
-                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                   <Lock className="h-3 w-3" />
                   Protected
                 </span>
@@ -384,13 +384,21 @@ export function StudioDashboardView() {
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.projects())}
-              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
             >
               View all
             </button>
           </div>
           {displayMode === 'boxed' ? (
-            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid gap-3 p-4 ${
+                projects.slice(0, 6).length === 1
+                  ? 'grid-cols-1'
+                  : projects.slice(0, 6).length === 2
+                    ? 'grid-cols-1 sm:grid-cols-2'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
               {projects.slice(0, 6).map((project) => {
                 const bucket = snapshot.projectData?.[project.id];
                 const url = buildProjectPublicUrl(project, primaryRootDomain);
@@ -404,11 +412,11 @@ export function StudioDashboardView() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-sm font-semibold">{project.name}</span>
                         {project.isRootProject ? (
-                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
+                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Root
                           </span>
                         ) : (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium uppercase text-slate-600">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-200">
                             {project.domainStrategy}
                           </span>
                         )}
@@ -461,11 +469,11 @@ export function StudioDashboardView() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-semibold">{project.name}</span>
                         {project.isRootProject ? (
-                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
+                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Root
                           </span>
                         ) : (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium uppercase text-slate-600">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-200">
                             {project.domainStrategy}
                           </span>
                         )}
@@ -509,11 +517,11 @@ export function StudioDashboardView() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-semibold">{project.name}</span>
                         {project.isRootProject ? (
-                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
+                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Root
                           </span>
                         ) : (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium uppercase text-slate-600">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-200">
                             {project.domainStrategy}
                           </span>
                         )}
@@ -709,7 +717,7 @@ export function StudioDashboardView() {
                     backgroundColor: 'var(--dash-surface-bg, #ffffff)',
                   }}
                 >
-                  <div className="rounded-lg bg-slate-100 p-2 text-slate-700">
+                  <div className="rounded-lg bg-slate-100 p-2 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">

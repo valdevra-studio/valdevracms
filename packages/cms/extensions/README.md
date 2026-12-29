@@ -7,3 +7,11 @@ Headless extension runtime engines for ValdevraCMS plugins and themes:
 - `evaluatePluginConflicts` / `evaluateCoreModuleConflicts` / `auditCoreStackConflicts`
 - `defineValdevraPlugin`, `defineValdevraTheme`, `validateExternalPlugin`, `validateExternalTheme`
 - `createMockPluginAPI`, `testValdevraPlugin`, `certifyExternalExtension`, `verifyExtensionBeforeInstall`
+
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
+## License
+
+MIT

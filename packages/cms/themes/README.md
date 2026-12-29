@@ -18,6 +18,15 @@ const report = auditThemeTokens(tokens);
 console.log(report.grade, report.score);
 ```
 
+## Subpath Exports
+
+- `@valdevra-cms/themes` — Theme registry and `--valdevra-*` token resolution utilities
+- `@valdevra-cms/themes/audit` — WCAG 2.1 contrast and theme security auditor
+
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

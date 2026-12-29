@@ -16,5 +16,7 @@ A clear description of what the bug is and what you expected to happen.
 ## Environment
 - Node.js version:
 - Browser / OS:
+- Project scope (`Global Studio` or Project ID):
+- Dashboard mode / layout (`light` / `dark`, `Grid` / `Line` / `Boxed`):
 - Active theme / enabled plugins:
 - Safe Mode tested (`/admin?safeMode=true`)?: Yes / No

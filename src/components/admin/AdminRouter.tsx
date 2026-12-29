@@ -136,10 +136,26 @@ const DOCS_CHAPTER_LABELS: Record<string, string> = {
 
 const SETTINGS_SECTION_LABELS: Record<string, string> = {
   general: 'General',
-  plugins: 'Plugins',
+  environment: 'Environment',
+  plugins: 'Plugin Configs',
   api: 'External APIs',
   backup: 'Backup & Restore',
 };
+
+const EXTENSIONS_TAB_LABELS: Record<string, string> = {
+  plugins: 'Plugins',
+  themes: 'Themes',
+  compliance: 'SDK Compliance',
+  health: 'System Health',
+};
+
+function formatBreadcrumbSlug(slug: string): string {
+  return slug
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => (part.length <= 3 && /^(api|sdk|di|db|dns|seo|rbac|env)$/i.test(part) ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1)))
+    .join(' ');
+}
 
 function formatCatalogBreadcrumb(tab: string): string {
   switch (tab) {
@@ -472,7 +488,7 @@ export function AdminRouter() {
       case 'project-core': {
         const proj = (snapshot?.projects ?? []).find((p) => p.id === route.projectId);
         breadcrumb = route.sectionId
-          ? `${proj?.name ?? route.projectId} / Core Pro / ${route.sectionId}`
+          ? `${proj?.name ?? route.projectId} / Core Pro / ${formatBreadcrumbSlug(route.sectionId)}`
           : `${proj?.name ?? route.projectId} / Core Pro`;
         boundaryKey = `/admin/projects/${route.projectId}/core`;
         content = <CoreProView initialSection={route.sectionId ?? 'overview'} />;
@@ -684,7 +700,7 @@ export function AdminRouter() {
         break;
       }
       case 'settings': {
-        const secLabel = SETTINGS_SECTION_LABELS[route.section] ?? route.section;
+        const secLabel = SETTINGS_SECTION_LABELS[route.section] ?? formatBreadcrumbSlug(route.section);
         breadcrumb = route.section === 'general' ? 'Settings & Backup' : `Settings / ${secLabel}`;
         boundaryKey = '/admin/settings';
         content = <SettingsBackupView initialSection={route.section} />;
@@ -699,7 +715,7 @@ export function AdminRouter() {
         content = <ExtensionsHealthView initialTab="health" />;
         break;
       case 'extensions':
-        breadcrumb = `Themes & Plugins / ${route.tab}`;
+        breadcrumb = `Themes & Plugins / ${EXTENSIONS_TAB_LABELS[route.tab] ?? formatBreadcrumbSlug(route.tab)}`;
         boundaryKey = '/admin/extensions';
         content = <ExtensionsHealthView initialTab={route.tab} />;
         break;
@@ -714,7 +730,7 @@ export function AdminRouter() {
         breadcrumb =
           validSection === 'overview'
             ? 'System / Core Pro'
-            : `System / Core Pro / ${validSection}`;
+            : `System / Core Pro / ${formatBreadcrumbSlug(validSection)}`;
         boundaryKey = '/admin/core';
         content = <CoreProView initialSection={validSection} />;
         break;

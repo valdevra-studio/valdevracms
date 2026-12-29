@@ -24,3 +24,16 @@ const entry = content.create({
   body: '<p>Modular content engine.</p>',
 });
 ```
+
+## Subpath Exports
+
+- `@valdevra-cms/content` — Content CRUD service, pagination, revision snapshots, and scheduled publication helpers
+- `@valdevra-cms/content/review` — Review and video metadata helpers
+
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
+## License
+
+MIT

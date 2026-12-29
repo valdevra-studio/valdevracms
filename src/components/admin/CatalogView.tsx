@@ -1143,7 +1143,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
         </div>
 
         {arrangeMode && canManage ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-950">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-950 dark:border-sky-500/40 dark:bg-sky-950/50 dark:text-sky-100">
             <p className="min-w-0">
               <strong>Arrange Mode:</strong> Drag cards, use Top/↑/↓ buttons to reorder, or click <strong>Edit</strong> to change tags, display category, and theme surface.
             </p>
@@ -1151,7 +1151,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
               <button
                 type="button"
                 onClick={() => setTaxonomyModalOpen(true)}
-                className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-950/80 dark:text-sky-100 dark:hover:bg-sky-900/70 cursor-pointer"
               >
                 <Tag className="h-3 w-3" aria-hidden="true" />
                 Manage Tags &amp; Layout
@@ -1173,7 +1173,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                     <button
                       type="button"
                       onClick={() => setConfirmResetAll(false)}
-                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -1182,7 +1182,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                   <button
                     type="button"
                     onClick={() => setConfirmResetAll(true)}
-                    className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-950/80 dark:text-sky-100 dark:hover:bg-sky-900/70 cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     Reset All

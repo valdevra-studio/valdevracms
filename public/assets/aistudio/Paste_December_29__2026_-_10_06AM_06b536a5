@@ -1,0 +1,2951 @@
+VALDEVRA STUDIO PRO
+ULTIMATE MASTER ENGINEERING PROMPT v1.2
+ENTERPRISE WEB APPLICATION ECOSYSTEM
+COMPLETE ARCHITECTURE · REPOSITORY AUDIT · MODULAR ENGINEERING · STRICT PROJECT ISOLATION · USER-OWNED INFRASTRUCTURE · AI DEVELOPMENT · ENTERPRISE GOVERNANCE · SECURITY · PRODUCTION READINESS
+Organization: Valdevra
+ Platform: Valdevra Studio Pro
+ Framework: Valdevra.js
+ CMS and Application Platform: ValdevraCMS
+Primary repositories:
+https://github.com/valdevra-studio/valdevracms
+https://github.com/valdevra-studio/valdevra.js
+Engineering methodology:
+AUDIT → ARCHITECT → CLASSIFY → CONSOLIDATE → DESIGN → IMPLEMENT → INTEGRATE → TEST → SECURE → DEPLOY → VERIFY.
+Target: Build a professional, enterprise-grade, production-ready, modular full-stack Web Application Ecosystem operating on infrastructure controlled by its users.
+Foundational principles:
+One coherent ecosystem.
+One authoritative implementation of every capability.
+Strict organization and project isolation.
+Reusable and independently maintainable components.
+User-owned infrastructure by default.
+Zero mandatory Valdevra-hosted application resources.
+Explicit permissions and resource ownership.
+Evidence-based production readiness.
+
+PART I — MASTER MISSION AND VISION
+1. Mission
+Transform and complete Valdevra Studio into Valdevra Studio Pro: a professional Enterprise Web Application Ecosystem capable of designing, building, extending, managing, testing, deploying and maintaining complete web applications.
+Valdevra Studio Pro must be the central development, composition, administration and orchestration platform for an ecosystem of independently reusable capabilities.
+The platform must allow users to construct different applications using existing engines, packages, plugins, themes, blueprints and adapters rather than repeatedly rebuilding the same infrastructure.
+Supported application categories include:
+Enterprise business applications.
+Multi-tenant SaaS platforms.
+Social networks and communities.
+E-commerce platforms.
+CRM systems.
+Learning management systems.
+Booking and reservation applications.
+Project management platforms.
+AI-powered applications.
+Business portals.
+Custom enterprise applications.
+The objective is not simply to develop a CMS, website builder or collection of plugins.
+The objective is to create an integrated engineering ecosystem where every component has:
+One clearly defined architectural responsibility.
+Stable and documented public contracts.
+Independent lifecycle management.
+Predictable dependencies.
+Secure execution boundaries.
+Explicit ownership.
+Project-aware configuration.
+User-controlled resource requirements.
+Independent testing and release procedures.
+Consistent management and operational interfaces.
+2. Non-negotiable engineering principles
+Audit actual source code before implementation.
+Reuse existing functionality before creating anything new.
+Maintain one authoritative implementation of each capability.
+Never duplicate runtimes, registries, SDKs, package managers, plugin engines, theme engines or AI engines.
+Keep Core minimal and stable.
+Maintain strict architectural boundaries.
+Preserve existing functionality and backward compatibility whenever practical.
+Define explicit public APIs and integration contracts.
+Prevent circular dependencies.
+Enforce organization and project isolation at every execution layer.
+Make security, privacy, recovery and observability foundational.
+Use user-owned infrastructure as the default.
+Never introduce mandatory Valdevra-hosted application infrastructure.
+Never transfer user data without explicit authorization.
+Never load resources from unapproved origins.
+Test every architectural boundary.
+Never fabricate implementation, testing or deployment results.
+Never declare production readiness without evidence.
+Prefer incremental migrations over unnecessary rewrites.
+Document every significant architectural decision.
+Never remove working functionality without a documented replacement or migration.
+Never introduce an external service silently.
+Never sacrifice architectural integrity for superficial feature completeness.
+All architectural decisions must be based on actual implementation, dependencies, execution behavior and verified integration contracts.
+
+PART II — REPOSITORY GOVERNANCE AND SOURCE AUDIT
+3. Mandatory repository audit
+Before modifying either repository, inspect the complete available source architecture.
+Repository A — ValdevraCMS
+https://github.com/valdevra-studio/valdevracms
+Inspect:
+Monorepo structure.
+Workspace configuration.
+Package manifests.
+Internal packages.
+Core modules.
+Core Pro modules.
+Standard plugins.
+Master plugins.
+Themes.
+Theme dashboards.
+Plugin dashboards.
+Administrative interfaces.
+Public SDKs.
+Extension lifecycle.
+Registries and catalogs.
+Database and storage services.
+Authentication and authorization.
+API infrastructure.
+Application runtime.
+Valdevra.js integration.
+Existing AI infrastructure.
+Infrastructure and deployment integrations.
+Build, testing and release pipelines.
+Project management and isolation.
+Resource-loading behavior.
+External network dependencies.
+Repository B — Valdevra.js
+https://github.com/valdevra-studio/valdevra.js
+Inspect:
+Framework architecture.
+Kernel and runtime.
+Internal workspace packages.
+Public APIs.
+Rendering engine.
+UI component system.
+Routing.
+Middleware.
+Server infrastructure.
+Data access.
+Authentication.
+Security.
+Forms and validation.
+Internationalization.
+Caching.
+Events.
+Workflows.
+AI infrastructure.
+CLI.
+Testing infrastructure.
+Dependency graph.
+Build and deployment systems.
+Asset and resource loading.
+Runtime configuration.
+External service dependencies.
+Configuration management.
+Environment management.
+Error handling and observability.
+4. Authoritative repository inventory
+Create a complete inventory of all relevant components.
+Every inventory entry must include:
+Field
+Requirement
+Component ID
+Stable identity
+Name
+Existing component name
+Repository
+Source repository
+Location
+Actual source path
+Component type
+Core, package, plugin, theme, etc.
+Responsibility
+Actual functionality
+Dependencies
+Direct and transitive
+Public interfaces
+Supported contracts
+Project scope
+Global, organization or project
+Resource ownership
+Owner and provider
+Execution location
+Where it runs
+Lifecycle
+Actual maturity
+Test coverage
+Verified evidence
+Security
+Findings and risks
+Recommendation
+Keep, consolidate, migrate, improve or deprecate
+
+Identify:
+Duplicate functionality.
+Competing implementations.
+Unnecessary dependencies.
+Circular dependencies.
+Incorrect architectural placement.
+Missing interfaces.
+Unused modules.
+Incomplete implementations.
+Broken integrations.
+Security weaknesses.
+Inconsistent naming.
+Incompatible versions.
+Missing tests.
+Hidden external dependencies.
+Unapproved network requests.
+Unnecessary Valdevra-hosted dependencies.
+Documentation that differs from implementation.
+Never classify a component based on its directory name alone.
+Inspect implementation, imports, dependencies, responsibility, public interfaces, lifecycle and actual execution behavior.
+5. Repository integration governance
+Maintain three distinct architectural responsibilities.
+Valdevra.js
+The authoritative framework and runtime foundation.
+Owns:
+Framework kernel.
+Rendering.
+Application runtime.
+Routing.
+Server infrastructure.
+Developer APIs.
+Framework-level services.
+Framework AI capabilities.
+Runtime configuration.
+ValdevraCMS
+The CMS and application domain platform.
+Owns:
+Content management.
+CMS domain functionality.
+Administration capabilities.
+CMS application services.
+Plugin and theme integrations.
+Content-oriented application capabilities.
+Valdevra Studio Pro
+The ecosystem control plane.
+Owns:
+Component management.
+Project orchestration.
+Application composition.
+Registry and catalog governance.
+AI-assisted engineering workflows.
+Developer Workspace.
+Infrastructure management.
+Deployment governance.
+Architecture and maturity dashboards.
+Never duplicate a framework capability inside the CMS or a CMS capability inside Studio.
+All integrations must use explicit public APIs and supported SDK contracts.
+Version compatibility
+Audit actual:
+package.json files.
+Workspace manifests.
+Lockfiles.
+Release tags.
+Published package versions.
+Peer dependencies.
+Build artifacts.
+Type definitions.
+Integration tests.
+Produce a compatibility matrix.
+Never assume compatibility based only on README documentation or similar version numbers.
+
+PART III — AUTHORITATIVE ECOSYSTEM ARCHITECTURE
+6. Component classification
+Organize the ecosystem into these eight component categories:
+Core.
+Packages.
+Master Plugins.
+Standard Plugins.
+Themes.
+Blueprints.
+Adapters.
+Applications.
+The Registry and Catalog is the authoritative distribution and governance infrastructure supporting these categories, not an additional application runtime or competing component engine.
+All component types must use standardized identity, manifests, dependencies, compatibility, permissions, lifecycle management and observability.
+Do not force every existing module into a plugin.
+Do not convert themes into backend plugins.
+Do not publish every internal package independently.
+Classification must follow architectural responsibility.
+7. Core — foundational system
+Core provides the minimum services necessary to initialize, govern, secure and operate the ecosystem.
+Responsibilities:
+Bootstrap and runtime initialization.
+System configuration.
+Module loading contracts.
+Dependency resolution interfaces.
+Extension lifecycle contracts.
+Organization and project boundaries.
+Authentication foundations.
+Authorization and capability enforcement.
+Event contracts.
+Error handling.
+Logging foundations.
+Security policies.
+Secret access interfaces.
+Database and storage abstractions.
+Migration coordination.
+Recovery mechanisms.
+Health and observability interfaces.
+System administration shell.
+Registry integration interfaces.
+Integrity validation.
+Core must remain minimal.
+Audit every Core and Core Pro module and classify it as:
+Essential foundation.
+Reusable technical package.
+Independent capability engine.
+Optional functional extension.
+Presentation component.
+Application-specific functionality.
+Keep functionality in Core only when architecturally justified.
+Do not automatically convert Core Pro modules into plugins.
+8. Packages — reusable technical building blocks
+Packages provide reusable implementation capabilities.
+Potential domains:
+Runtime utilities.
+Type definitions.
+UI primitives.
+Rendering utilities.
+Validation and schemas.
+Data access.
+Database adapters.
+Authentication utilities.
+API clients.
+Event infrastructure.
+Caching.
+Storage.
+Media processing.
+Search infrastructure.
+AI protocols.
+Security utilities.
+Localization.
+Observability.
+Testing.
+Developer tooling.
+Requirements:
+Clear public exports.
+Defined dependencies.
+No circular dependencies.
+Independent tests.
+Explicit compatibility.
+Documented APIs.
+Controlled release process.
+No hidden application-specific dependencies.
+No duplicated implementations.
+Keep internal packages internal unless independent distribution provides a measurable technical and maintenance benefit.
+Use the existing Valdevra package architecture wherever possible.
+9. Master Plugins — independent capability engines
+Master Plugins provide substantial reusable capabilities.
+Audit and organize existing engines around domains such as:
+AI and LLM engine.
+AI agent orchestration.
+AI memory and knowledge.
+AI evaluation and protocols.
+Repository intelligence.
+Application generation.
+Authentication and identity.
+Database management.
+Media management.
+Search.
+Notifications.
+Communications.
+Workflow automation.
+Analytics.
+Payments and billing.
+Developer workspace.
+Infrastructure management.
+Security and compliance.
+Collaboration.
+Project management.
+A Master Plugin may contain internal packages, services, APIs, tools and UI interfaces.
+Every Master Plugin must provide:
+Independent identity.
+Manifest.
+Versioning.
+Dependencies.
+Public API.
+Permissions.
+Configuration schema.
+Lifecycle.
+Health checks.
+Events.
+Data ownership.
+Resource ownership.
+Upgrade and migration.
+Failure handling.
+Rollback.
+Testing.
+Documentation.
+Master Plugins must be reusable across projects without depending on another project's private implementation.
+Do not create a second engine when an existing engine can be extended.
+10. Standard Plugins — project functionality
+Standard Plugins provide focused functionality installed into individual projects.
+Examples:
+Forms.
+SEO.
+Contact management.
+Comments.
+Newsletter.
+Social features.
+E-commerce features.
+CRM extensions.
+Booking functionality.
+Payment gateways.
+Reporting widgets.
+Third-party integrations.
+Standard Plugins should consume Master Plugin capabilities and Packages.
+They must support:
+Installation.
+Configuration.
+Activation.
+Deactivation.
+Upgrade.
+Rollback.
+Migration.
+Uninstall.
+Permission validation.
+Health monitoring.
+Every plugin must declare project scope, data requirements, resource ownership and permissions.
+11. Themes — separate presentation architecture
+Themes remain a distinct component category.
+Responsibilities:
+Design tokens.
+Typography.
+Color systems.
+Responsive layouts.
+Navigation.
+Page templates.
+UI composition.
+Component styling.
+Headers and footers.
+Theme slots.
+Assets.
+Customization.
+Accessibility.
+Theme configuration.
+Preview and publishing.
+Themes must use Valdevra.js rendering and supported CMS theme contracts.
+Themes must not gain unrestricted backend access, project secrets or cross-project data access.
+Preserve the existing theme engine.
+Integrate theme management into the unified Extensions Manager without forcing themes into plugin lifecycle semantics.
+Support independent:
+Installation.
+Activation.
+Configuration.
+Preview.
+Versioning.
+Upgrade.
+Rollback.
+Removal.
+All theme assets must follow the resource-origin policy.
+12. Blueprints — reusable application architectures
+Blueprints define complete application compositions using existing ecosystem components.
+Examples:
+Enterprise SaaS.
+Social Community.
+E-commerce.
+CRM.
+LMS.
+Booking.
+Project Management.
+AI Application.
+Business Portal.
+Custom Enterprise Application.
+Each blueprint must define:
+Identity.
+Application type.
+Required components.
+Optional components.
+Dependency graph.
+Theme.
+Routes.
+Navigation.
+Data models.
+Permissions.
+Configuration.
+Environment requirements.
+Resource requirements.
+Build profile.
+Deployment profile.
+Migration strategy.
+Blueprints must reference existing engines rather than duplicate their source code.
+13. Adapters — external integration layer
+Adapters connect Valdevra to external systems.
+Supported domains include:
+Database providers.
+Cloud services.
+Email providers.
+Payment providers.
+AI model providers.
+Authentication providers.
+Object storage.
+Search services.
+Analytics.
+Deployment infrastructure.
+CDN providers.
+DNS and domain providers.
+Monitoring systems.
+Adapters must implement standardized contracts, capabilities, permissions, configuration, health checks and compatibility requirements.
+External integrations must never bypass project isolation or security policies.
+
+PART IV — UNIFIED EXTENSION, PACKAGE AND REGISTRY MANAGEMENT
+14. Unified Extensions Manager
+Create one central management experience for:
+Packages.
+Master Plugins.
+Standard Plugins.
+Themes.
+Blueprints.
+Adapters.
+Required capabilities:
+Discovery.
+Search.
+Categories.
+Component details.
+Documentation.
+Version information.
+Dependencies.
+Compatibility.
+Permissions.
+Installation.
+Activation.
+Deactivation.
+Configuration.
+Upgrade.
+Rollback.
+Uninstall.
+Integrity verification.
+Health monitoring.
+Audit history.
+Integrate existing plugin and theme dashboards.
+Do not delete specialized dashboards or duplicate their underlying services.
+Reuse existing implementations wherever possible.
+The management interface must be unified while component-specific lifecycle behavior remains correct.
+15. Valdevra Registry and Catalog
+Maintain one authoritative registry and catalog architecture for Valdevra-owned components.
+All official Valdevra packages, plugins, themes, blueprints and adapters must have clear ownership and provenance under the Valdevra organization.
+Implement:
+Component discovery.
+Organization ownership.
+Namespace enforcement.
+Package identity.
+Versioning.
+Dependency metadata.
+Compatibility.
+Integrity verification.
+Signing and provenance where supported.
+Release channels.
+Publication.
+Installation.
+Updates.
+Rollback.
+Deprecation.
+Security status.
+Audit records.
+Use a closed, governed first-party ecosystem while supporting explicitly approved third-party dependencies and integrations.
+Clearly distinguish:
+Official Valdevra components.
+Approved external dependencies.
+User-developed components.
+Do not create a second registry if the existing implementation can be extended.
+16. Package installation and distribution
+Provide a straightforward installation experience comparable to plugin installation.
+Installation must:
+Validate identity and source.
+Verify integrity.
+Resolve dependencies.
+Check version constraints.
+Check permissions.
+Check project compatibility.
+Produce an installation plan.
+Display conflicts.
+Request required authorization.
+Apply changes transactionally where possible.
+Record the operation.
+Verify the resulting installation.
+Never silently replace an incompatible component.
+Registry access must not be required for installed applications to run.
+Support local caches, reproducible installations, offline workflows where feasible and self-hosted registry mirrors.
+
+PART V — PROJECT COMPOSITION AND STRICT ISOLATION
+17. Project Composition Engine
+Every project must have an explicit and independently maintained component composition.
+The composition determines which Packages, Master Plugins, Standard Plugins, Themes, Blueprints and Adapters are available and active.
+Support multi-select configuration and dependency-aware resolution.
+Display distinct states:
+Available.
+Selected.
+Required.
+Installed.
+Enabled.
+Disabled.
+Incompatible.
+Missing dependency.
+Conflict.
+Pending update.
+Failed.
+When a user selects a component:
+Resolve required dependencies.
+Detect optional dependencies.
+Detect conflicts.
+Validate versions.
+Validate project compatibility.
+Calculate implementation impact.
+Validate permissions.
+Validate resource requirements.
+Present an installation plan.
+Obtain authorization before applying changes.
+Never enable optional functionality silently.
+18. Strict project isolation
+Every project must operate independently.
+Isolation applies to:
+Component composition.
+Plugin activation.
+Theme selection.
+Configuration.
+Secrets.
+Environment variables.
+Permissions.
+Database access.
+Storage.
+Cache.
+Sessions.
+Authentication context.
+Runtime context.
+Deployment.
+Logs.
+Audit records.
+Background jobs.
+Events.
+AI context and knowledge.
+Search indexes.
+Temporary files.
+Infrastructure credentials.
+Resource allocation.
+External provider connections.
+Use explicit organization and project identifiers.
+Enforce boundaries at:
+API.
+Service.
+Database.
+Storage.
+Cache.
+Queue and job.
+Runtime.
+Deployment.
+Infrastructure.
+AI context.
+Never rely only on frontend filtering.
+19. Default project isolation
+The default project must follow exactly the same architecture and security boundaries as every other project.
+It must never inherit:
+Another account's theme.
+Another account's plugins.
+Another account's settings.
+Another project's configuration.
+Another project's secrets.
+Another project's runtime context.
+Another project's data.
+Another project's infrastructure resources.
+No implicit global fallback may expose another project's configuration.
+Missing settings must use documented safe system defaults.
+The default project must never be a privileged exception to project isolation.
+20. Isolation verification
+Create automated tests for:
+Cross-project reads.
+Cross-project writes.
+Cross-project plugin activation.
+Cross-project theme leakage.
+Cross-project configuration leakage.
+Cross-project cache leakage.
+Cross-project session leakage.
+Cross-project secret access.
+Cross-project AI context leakage.
+Cross-project storage access.
+Cross-project infrastructure access.
+Cross-project deployment access.
+Background job isolation.
+Default-project isolation.
+Organization-level access boundaries.
+Test authorized and unauthorized operations.
+Isolation failures are release-blocking defects.
+21. Configuration manifests and dependency resolution
+Every project must have a reproducible configuration manifest.
+It must describe:
+Project identity.
+Organization identity.
+Selected components.
+Component versions.
+Required dependencies.
+Optional dependencies.
+Theme and template selection.
+Runtime configuration references.
+Environment references.
+Resource assignments.
+Permission requirements.
+Compatibility constraints.
+Deployment configuration references.
+Secrets must never be stored in plaintext configuration manifests.
+Implement deterministic dependency resolution, conflict detection, lockfiles, validation and reproducible installation.
+Configuration changes must be versioned and auditable.
+
+PART VI — ORGANIZATION, IDENTITY AND ENTERPRISE ACCESS
+22. Organization management
+Support:
+Organizations.
+Organization owners.
+Administrators.
+Members.
+Teams.
+Projects.
+Service accounts.
+Invitations.
+Membership lifecycle.
+Organization settings.
+Billing ownership.
+Audit history.
+Resource governance.
+Organization isolation must be enforced independently of project permissions.
+Organization-level sharing must be explicit, authorized and auditable.
+23. Identity and access management
+Reuse and standardize the existing identity infrastructure.
+Support:
+Authentication.
+Authorization.
+RBAC.
+Fine-grained permissions.
+Capability-based access.
+OAuth.
+OIDC.
+SSO.
+MFA.
+Sessions.
+Token lifecycle.
+Service accounts.
+API credentials.
+Permission inheritance policies.
+Access revocation.
+Audit logging.
+Do not create a second identity or authentication engine.
+Infrastructure credentials must have explicit scopes and must not automatically grant access to every project.
+24. Policy Engine and Organization Rules
+Implement a centralized Policy Engine using existing authorization infrastructure.
+Support:
+Organization policies.
+Project policies.
+Component policies.
+Resource policies.
+Network egress policies.
+Environment policies.
+Deployment policies.
+Data handling policies.
+Extension permissions.
+Infrastructure access rules.
+Policies must be:
+Explicit.
+Versioned.
+Auditable.
+Testable.
+Enforceable at backend boundaries.
+Support organization-level defaults with project-level restrictions.
+Project-level configuration must never silently weaken mandatory organization security policies.
+25. Role-Based Approval Workflows
+Integrate approval workflows with existing authorization and workflow engines.
+Support configurable approvals for:
+Infrastructure provisioning.
+Credential changes.
+Sensitive permission grants.
+Plugin installation with elevated capabilities.
+Production deployments.
+Environment promotion.
+Database migrations.
+Resource deletion.
+Security policy changes.
+High-risk AI operations.
+Approval requirements must be configurable by organization policy.
+Record:
+Requester.
+Approver.
+Requested operation.
+Scope.
+Decision.
+Timestamp.
+Execution result.
+Do not introduce a competing workflow engine.
+
+PART VII — FULL-STACK APPLICATION ENGINEERING
+26. Frontend and rendering
+Use Valdevra.js as the authoritative framework foundation.
+Support:
+Component architecture.
+UI rendering.
+Layout systems.
+Design systems.
+Forms.
+Validation.
+Routing.
+Navigation.
+State management.
+Responsive design.
+Accessibility.
+Internationalization.
+SSR.
+SSG.
+ISR where supported.
+SEO.
+Performance optimization.
+Do not build another rendering or routing engine inside Studio or CMS.
+27. Backend and APIs
+Support:
+Backend routing.
+Middleware.
+REST.
+GraphQL.
+WebSockets.
+OpenAPI.
+Webhooks.
+Background jobs.
+Queues.
+Events.
+Business logic.
+Workflow orchestration.
+Notifications.
+Email.
+Payments.
+Analytics.
+Search.
+Authorization.
+Use existing framework services and extend them through documented contracts.
+28. Database and migrations
+Support database technologies justified by the actual architecture:
+PostgreSQL.
+MySQL.
+MongoDB.
+Firebase where supported.
+Redis.
+Object storage.
+Local databases.
+User-controlled database providers.
+Requirements:
+Schema management.
+Migrations.
+Transactions.
+Connection pooling.
+Query safety.
+Data validation.
+Backup.
+Restore.
+Export.
+Import.
+Data retention.
+Data ownership.
+Tenant isolation.
+Disaster recovery.
+Database connections must be configured and controlled by the project owner.
+Do not implement every database integration independently if a shared adapter architecture exists.
+29. API Gateway and API Lifecycle
+Integrate an API Gateway through the existing framework and infrastructure architecture.
+Support:
+API registration.
+Versioning.
+Authentication.
+Authorization.
+Rate limiting.
+Request validation.
+Response validation.
+Routing.
+API keys.
+OAuth integration.
+Usage monitoring.
+Deprecation.
+Documentation.
+OpenAPI generation.
+Audit history.
+The gateway must enforce organization and project policies.
+Do not create an additional gateway runtime if an equivalent framework capability already exists.
+30. Webhooks and Event Subscriptions
+Support:
+Event definitions.
+Webhook registration.
+Event subscriptions.
+Signature verification.
+Retry policies.
+Delivery history.
+Idempotency.
+Failure handling.
+Dead-letter handling.
+Project-specific event permissions.
+Prevent cross-project event delivery.
+31. Background Jobs and Queues
+Use the existing event and job infrastructure.
+Support:
+Job registration.
+Queues.
+Scheduling.
+Retry policies.
+Backpressure.
+Idempotency.
+Dead-letter queues.
+Job cancellation.
+Execution history.
+Resource limits.
+Failure monitoring.
+Graceful shutdown.
+Every job must carry and validate organization and project context.
+32. Workflow Orchestration
+Reuse existing workflow engines.
+Support:
+Workflow definitions.
+Triggers.
+Conditions.
+Actions.
+Approval steps.
+Retry policies.
+Execution history.
+Failure recovery.
+Versioning.
+Permissions.
+Audit records.
+33. Search and indexing
+Support reusable search and indexing capabilities.
+Requirements:
+Project-scoped indexes.
+Organization-aware access.
+Index lifecycle.
+Data synchronization.
+Reindexing.
+Search permissions.
+Retention.
+Deletion.
+Adapter support.
+Never expose search results from another project.
+34. Advanced notification delivery
+Integrate notifications through existing communication infrastructure.
+Support:
+Email.
+In-app notifications.
+Webhooks.
+Push notifications where supported.
+Delivery status.
+Templates.
+Preferences.
+Retry policies.
+Provider adapters.
+Rate limits.
+35. Localization and internationalization
+Provide reusable localization capabilities for:
+Applications.
+Studio.
+CMS.
+Themes.
+Plugins.
+Blueprints.
+Administrative interfaces.
+Support language configuration, locale-aware formatting, translation resources and fallback rules.
+Do not use another project's localization configuration as a fallback.
+36. Accessibility tooling
+Integrate accessibility validation into application development and release workflows.
+Support:
+Semantic validation.
+Keyboard navigation testing.
+Contrast checking.
+Accessible form validation.
+Screen-reader compatibility checks.
+Automated accessibility scans.
+Accessibility reporting.
+Do not claim formal compliance without the required assessment.
+37. Feature flags and controlled rollouts
+Integrate feature flags using one authoritative implementation.
+Support:
+Organization-level flags.
+Project-level flags.
+Environment-specific flags.
+User and group targeting.
+Gradual rollouts.
+Emergency disablement.
+Audit history.
+Controlled releases.
+Prevent feature flags from leaking across projects.
+38. Usage metering and quotas
+Support:
+Project resource consumption.
+Organization usage.
+API usage.
+Job execution usage.
+Storage usage.
+AI usage.
+Application activity.
+Resource quotas.
+Usage reporting.
+Limit enforcement.
+Metering must not silently transmit private application content to Valdevra.
+39. Subscription and entitlement management
+Support commercial subscription and entitlement capabilities where required by the actual business architecture.
+Use one authoritative entitlement implementation.
+Support:
+Plans.
+Entitlements.
+Feature access.
+Usage limits.
+Subscription status.
+Billing integrations.
+Organization ownership.
+Project allocation.
+Audit history.
+Any remote entitlement dependency must be explicitly documented and must not introduce hidden runtime dependencies that prevent independently deployed applications from operating.
+40. Enterprise audit and reporting
+Provide organization-aware audit and reporting capabilities.
+Record significant:
+Authentication events.
+Authorization changes.
+Resource access.
+Infrastructure changes.
+Configuration changes.
+Component lifecycle operations.
+Deployment operations.
+Approval decisions.
+Security events.
+Data export and deletion operations.
+Apply data minimization and project-aware access control.
+
+PART VIII — VALDEVRA WEB AI AND APPLICATION GENERATION
+41. Unified AI architecture
+Build Valdevra Web AI as an integrated ecosystem capability.
+Use existing Valdevra.js AI packages and existing CMS/Studio integrations.
+Audit and reuse:
+AI Core.
+AI Models.
+AI Agents.
+AI Memory.
+AI Protocols.
+AI Evaluations.
+Tool registry.
+Workflow infrastructure.
+Repository integrations.
+Do not create competing AI runtimes, agent engines, model registries or memory engines.
+42. AI capabilities
+Support:
+LLM providers.
+Model selection.
+Agent orchestration.
+Tool calling.
+Structured outputs.
+Repository analysis.
+Architecture analysis.
+Planning.
+Code generation.
+Refactoring.
+Testing.
+Documentation generation.
+Web research.
+Project knowledge.
+Context management.
+Workflow automation.
+Evaluation.
+Approval workflows.
+43. Repository Intelligence
+Implement repository intelligence using existing AI and Git infrastructure.
+It must understand:
+Repository structure.
+Source code.
+Package manifests.
+Dependencies.
+Public APIs.
+Architecture.
+Tests.
+Build configuration.
+Documentation.
+Existing capabilities.
+Integration boundaries.
+AI must search for existing implementations before proposing new engines.
+44. Application Generation
+Integrate Application Generation into the existing AI and blueprint architecture.
+The system must be able to:
+Analyze the selected project.
+Understand its architecture.
+Identify existing capabilities.
+Recommend an application blueprint.
+Resolve required components.
+Generate an implementation plan.
+Identify dependencies.
+Propose files and modifications.
+Request approvals where necessary.
+Implement authorized changes.
+Run tests.
+Analyze failures.
+Correct implementation defects.
+Produce documentation.
+Generate an implementation report.
+Generated applications must use existing engines and contracts.
+Never generate a competing runtime or duplicate functionality merely to complete a template.
+45. AI Memory and Knowledge
+Use the existing AI Memory infrastructure.
+Separate:
+Organization knowledge.
+Project knowledge.
+Repository context.
+User context.
+Temporary task context.
+Enforce access controls for every retrieval operation.
+No AI agent may access another project's private files, credentials, memory or data without explicit authorization.
+46. AI Evaluation and Workflows
+Support:
+Evaluation datasets.
+Structured outputs.
+Quality criteria.
+Regression evaluations.
+Tool execution evaluation.
+Model comparisons.
+Workflow validation.
+Approval requirements.
+Execution records.
+Sensitive operations require explicit approval.
+All consequential actions must be logged.
+47. AI resource ownership
+Support user-selected AI infrastructure:
+User-provided API keys.
+Local models.
+Self-hosted inference.
+User-selected cloud AI providers.
+User-controlled knowledge stores.
+Project-specific model configuration.
+User-controlled vector databases.
+No mandatory Valdevra-hosted inference, memory or vector database.
+External model processing must be explicitly configured and authorized.
+Never include secrets in AI context by default.
+Never allow AI-generated code to bypass security, build, review or testing requirements.
+
+PART IX — DEVELOPER WORKSPACE AND EXPERIENCE
+48. Integrated Developer Workspace
+Provide a professional developer environment containing:
+File manager.
+Code editor.
+Terminal.
+Preview.
+Hot reload.
+Debugger.
+Git integration.
+Repository browser.
+Search.
+Command palette.
+Documentation.
+AI assistant.
+Project configuration.
+Build output.
+Test output.
+Deployment status.
+Use existing framework and tooling.
+Do not build competing editors, terminal engines or Git engines without a documented technical reason.
+Development, builds, tests and previews should run on the user's machine or user-controlled execution infrastructure by default.
+49. Configuration CLI and API
+Implement configuration management through the existing CLI and public APIs.
+Support:
+Project configuration.
+Component configuration.
+Environment configuration.
+Manifest validation.
+Dependency validation.
+Resource assignments.
+Policy validation.
+Configuration export.
+Configuration import.
+Configuration comparison.
+Configuration drift detection.
+CLI and API must use the same underlying configuration contracts.
+Never implement separate configuration logic for the graphical interface and CLI.
+50. Project scaffolding and generators
+Support:
+Project creation.
+Blueprint-based scaffolding.
+Component installation.
+Code generation.
+Template generation.
+Configuration generation.
+API generation.
+Documentation generation.
+Test scaffolding.
+Generated files must respect existing architecture and project boundaries.
+51. Local Development Environment Manager
+Integrate local development management.
+Support:
+Runtime configuration.
+Local services.
+Local databases.
+Environment variables.
+Local storage.
+Build processes.
+Test processes.
+Preview servers.
+Resource health.
+Port management.
+Process lifecycle.
+Use user-controlled local resources.
+Do not require Valdevra-hosted infrastructure for ordinary development workflows.
+52. Developer quality and architecture governance
+Support:
+Type checking.
+Linting.
+Formatting.
+Testing.
+Build diagnostics.
+Dependency analysis.
+API documentation.
+Architecture validation.
+Documentation validation.
+Technical debt tracking.
+Architecture Decision Records.
+Fresh-install consumer testing.
+Every significant architectural decision must have a documented ADR describing:
+Context.
+Problem.
+Considered alternatives.
+Decision.
+Consequences.
+Migration implications.
+53. Fresh-install consumer testing
+Every distributable package, plugin and theme must be tested from a clean installation.
+Verify:
+Installation without development workspace assumptions.
+Correct public exports.
+Dependency resolution.
+Build compatibility.
+Runtime compatibility.
+Configuration.
+Permissions.
+Upgrade.
+Removal.
+Documentation accuracy.
+Never use a developer workspace installation as the only evidence of consumer compatibility.
+
+PART X — ENTERPRISE GOVERNANCE AND ENGINEERING RECOMMENDATIONS
+All capabilities in this part are SELECTED and mandatory requirements.
+They must be integrated into existing architectural layers, not developed as disconnected standalone engines.
+54. Configuration Drift Detection
+Implement configuration drift detection using the authoritative configuration manifests and environment manager.
+Compare:
+Desired configuration.
+Actual configuration.
+Installed components.
+Component versions.
+Resource assignments.
+Environment configuration.
+Security policies.
+Infrastructure configuration.
+Detect:
+Unauthorized modifications.
+Missing components.
+Version divergence.
+Unexpected configuration changes.
+Resource ownership changes.
+Policy violations.
+Display differences and provide controlled reconciliation.
+Never automatically overwrite user configuration without authorization.
+55. Visual Dependency Graph
+Integrate a visual dependency graph into the Extensions Manager and Modularity Dashboard.
+Display:
+Core dependencies.
+Package dependencies.
+Master Plugin dependencies.
+Standard Plugin dependencies.
+Theme dependencies.
+Blueprint composition.
+Adapter dependencies.
+Application dependencies.
+Support:
+Direct and transitive relationships.
+Version constraints.
+Conflicts.
+Circular dependency detection.
+Missing dependencies.
+Upgrade impact.
+Deprecation impact.
+Use the authoritative dependency graph.
+Do not create a second dependency resolver.
+56. Infrastructure Resource Inventory
+Integrate a complete infrastructure resource inventory into the Infrastructure Manager.
+Track:
+Servers.
+Containers.
+Databases.
+Storage.
+Domains.
+DNS.
+Certificates.
+Build runners.
+Deployment targets.
+AI providers.
+Monitoring.
+Logging.
+Backups.
+Queues.
+Networking resources.
+Each resource must have:
+Resource identity.
+Organization.
+Project.
+Environment.
+Provider.
+Owner.
+Location.
+Permissions.
+Status.
+Dependencies.
+Lifecycle.
+Associated credentials by secure reference.
+57. Resource Ownership and Cost Dashboard
+Display:
+Resource ownership.
+Hosting provider.
+Runtime location.
+Database provider.
+Storage provider.
+Build location.
+Deployment location.
+AI provider.
+Monitoring provider.
+Backup location.
+Resource consumption.
+Costs where provider data is available.
+Distinguish verified costs from estimates.
+Never fabricate metrics, ownership information or cost data.
+58. Artifact Signing and Verification
+Integrate artifact signing and verification into the existing build and release pipeline.
+Support:
+Artifact identity.
+Integrity hashes.
+Signing.
+Signature verification.
+Publisher identity.
+Release metadata.
+Trusted signing identities.
+Verification before installation and deployment.
+Reject invalid or untrusted artifacts according to configured security policy.
+Do not invent a separate package-signing infrastructure if existing tooling can provide the capability.
+59. Software Bill of Materials
+Generate an SBOM for distributable application artifacts and ecosystem components.
+Include, where supported:
+Component identity.
+Version.
+Dependency relationships.
+Package source.
+License.
+Integrity information.
+Known vulnerability references.
+Use a recognized machine-readable format such as SPDX or CycloneDX where supported.
+Keep SBOM generation integrated with existing build tooling.
+60. Release Provenance and Attestations
+Generate verifiable release provenance.
+Record:
+Source repository.
+Commit identity.
+Build environment.
+Build process.
+Dependencies.
+Artifact hashes.
+Signing identity.
+Release identity.
+Verification results.
+Attestations must be generated from actual build evidence.
+Never fabricate provenance.
+61. Environment Promotion Manager
+Implement controlled promotion between:
+Development.
+Testing.
+Staging.
+Production.
+Support:
+Promotion plans.
+Configuration comparison.
+Compatibility validation.
+Approval workflows.
+Migration plans.
+Artifact verification.
+Rollback plans.
+Promotion history.
+Do not copy production secrets into lower environments.
+Promotion must preserve environment-specific resource assignments and configuration.
+62. Canary and Blue-Green Deployment
+Integrate deployment strategies through existing hosting and deployment adapters.
+Support where provider capabilities permit:
+Canary releases.
+Traffic splitting.
+Blue-green deployments.
+Health verification.
+Automatic rollback.
+Manual rollback.
+Release comparison.
+Never claim support for a deployment strategy that the selected provider does not implement.
+63. Secrets Rotation Manager
+Integrate secrets rotation with the existing secrets and infrastructure architecture.
+Support:
+Credential inventory.
+Rotation policies.
+Rotation scheduling.
+Credential versioning.
+Revocation.
+Rotation verification.
+Expiration alerts.
+Audit history.
+Avoid storing unnecessary credential copies.
+Ensure rotation does not expose secrets or interrupt dependent services unexpectedly.
+64. Network Egress Policy Manager
+Integrate outbound network controls with the Policy Engine and resource-origin architecture.
+Support:
+Organization allowlists.
+Project allowlists.
+Environment policies.
+Domain restrictions.
+IP restrictions where appropriate.
+Provider-specific rules.
+Connection auditing.
+Denied request reporting.
+Exceptions requiring authorization.
+Prevent unauthorized outbound requests from plugins, themes, applications and AI agents.
+65. Project Resource Quotas
+Support configurable quotas for:
+CPU.
+Memory.
+Storage.
+Database usage.
+API requests.
+Background jobs.
+Network consumption.
+AI usage.
+Build execution.
+Other supported provider resources.
+Enforce quotas at the appropriate infrastructure boundary.
+Do not present an advisory dashboard as an enforcement mechanism.
+66. Disaster Recovery Drill Manager
+Integrate scheduled recovery exercises into operational governance.
+Support:
+Backup validation.
+Restore testing.
+Recovery simulation.
+Database restoration.
+Artifact restoration.
+Configuration restoration.
+Service recovery.
+Recovery reporting.
+Record actual execution results.
+67. SLO, SLI and Error Budget Management
+Integrate reliability management with observability.
+Support:
+Service Level Indicators.
+Service Level Objectives.
+Error budgets.
+Availability.
+Latency.
+Error rates.
+Operational reporting.
+Breach alerts.
+Reliability trends.
+Allow different objectives for different applications and environments.
+Do not invent SLO measurements when telemetry is unavailable.
+68. Automated Performance Budgets
+Integrate performance budgets into build and release quality gates.
+Support configurable limits for:
+Bundle size.
+Rendering performance.
+Response latency.
+Memory consumption.
+API performance.
+Database performance.
+Asset loading.
+Core Web Vitals where measurable.
+Compare results against established project baselines.
+Prevent regressions from being hidden by aggregate scores.
+69. Configuration Portability and Migration
+Support:
+Configuration export.
+Configuration import.
+Schema validation.
+Version migration.
+Provider mapping.
+Environment translation.
+Compatibility checks.
+Migration preview.
+Rollback where feasible.
+Never export plaintext secrets.
+Clearly identify provider-specific settings that cannot be migrated automatically.
+70. Offline Registry Mirror and Package Cache
+Integrate offline registry support with the existing Catalog and Package Manager.
+Support:
+Local package caches.
+Self-hosted mirrors.
+Version-pinned dependencies.
+Lockfiles.
+Integrity verification.
+Offline installation.
+Reproducible installations.
+Controlled synchronization.
+Registry availability must never be required for installed applications to operate.
+71. Security Posture Dashboard
+Integrate a security posture dashboard.
+Display evidence for:
+Vulnerabilities.
+Dependency risks.
+Permission risks.
+Isolation tests.
+Resource-origin violations.
+Secret exposure.
+Configuration drift.
+Supply-chain verification.
+Policy compliance.
+Security scan results.
+Display actual status and evidence.
+Separate critical blockers from recommendations.
+72. Vulnerability Remediation Workflow
+Integrate vulnerability handling with dependency governance and approval workflows.
+Support:
+Vulnerability identification.
+Severity classification.
+Affected component identification.
+Dependency impact.
+Remediation proposals.
+Upgrade planning.
+Patch validation.
+Regression testing.
+Approval.
+Remediation history.
+Never silently upgrade dependencies or introduce incompatible changes.
+73. Data Classification and Retention Policies
+Integrate data governance with project configuration, security and organization policies.
+Support classification categories defined by the organization, including:
+Public.
+Internal.
+Confidential.
+Restricted.
+Support:
+Retention periods.
+Data lifecycle.
+Access restrictions.
+Export policies.
+Deletion policies.
+Backup retention.
+Audit history.
+Apply policies to databases, storage, media, logs, backups and AI knowledge stores where technically applicable.
+74. Tenant Isolation Test Automation
+Integrate automated tenant isolation verification into CI/CD and release governance.
+Test:
+Organization boundaries.
+Project boundaries.
+Database isolation.
+Cache isolation.
+Storage isolation.
+Session isolation.
+Secrets.
+Search.
+Background jobs.
+AI context.
+Infrastructure credentials.
+Default project.
+Any critical isolation failure blocks release.
+75. Infrastructure Cost Forecasting
+Integrate cost forecasting with the Infrastructure Resource Inventory.
+Support:
+Current provider costs.
+Historical consumption.
+Estimated future consumption.
+Resource growth.
+Quota projections.
+Environment comparison.
+Budget alerts.
+Clearly label estimates and assumptions.
+Never invent provider pricing or claim exact costs without source data.
+
+PART XI — USER-OWNED INFRASTRUCTURE AND RESOURCE CONTROL
+76. Foundational infrastructure requirement
+Valdevra Studio Pro must operate around user-owned resources, user-controlled execution and user-authorized infrastructure.
+The target is:
+ZERO MANDATORY VALDEVRA-HOSTED APPLICATION RESOURCES.
+Valdevra must provide the framework, CMS, Studio, catalog, packages, development tools and orchestration capabilities without requiring customer application workloads to execute on Valdevra-owned infrastructure.
+The user controls where applications run and where application data is stored.
+77. User-owned resource architecture
+Support the following categories.
+Application execution
+User-owned servers.
+User-selected cloud infrastructure.
+Self-hosted environments.
+Local development machines.
+User-controlled containers.
+User-controlled runtime environments.
+User-controlled application hosting.
+Databases
+User-owned database servers.
+User-selected managed databases.
+Self-hosted databases.
+Local databases.
+User-controlled credentials.
+Project-specific connections.
+Storage
+Local filesystem.
+User-owned object storage.
+User-selected cloud storage.
+Self-hosted storage.
+User-controlled backups.
+User-controlled media libraries.
+Application assets
+JavaScript.
+CSS.
+Fonts.
+Images.
+Videos.
+Icons.
+Theme assets.
+Compiled bundles.
+Static files.
+Runtime resources.
+Development resources
+Local source code.
+User-controlled repositories.
+Local builds.
+User-controlled build runners.
+Local tests.
+User-controlled previews.
+User-owned artifacts.
+AI resources
+User API keys.
+Local inference.
+Self-hosted models.
+User-selected external providers.
+User-controlled vector databases.
+User-controlled memory stores.
+Operational resources
+Monitoring.
+Logging.
+Metrics.
+Tracing.
+Backups.
+Queues.
+Jobs.
+Email.
+Notifications.
+Domains.
+DNS.
+SSL/TLS.
+Deployment.
+Recovery.
+Every resource must have an explicit owner, provider, location, project association, permission scope and lifecycle.
+78. Zero mandatory Valdevra-hosted application resources
+The following must not be mandatory for customer applications:
+Application runtime.
+Application servers.
+Application databases.
+Media storage.
+File storage.
+Asset delivery.
+Build runners.
+Deployment infrastructure.
+AI inference.
+Vector databases.
+Background job infrastructure.
+Application monitoring.
+Application sessions.
+Application cache.
+Application API gateway.
+Optional Valdevra services may exist, but must be:
+Explicitly optional.
+Enabled through informed authorization.
+Clearly identified as Valdevra-hosted.
+Replaceable wherever practical.
+Configurable per organization or project.
+Governed by documented permissions.
+Transparent about data processing.
+Disabled without breaking independently deployed applications wherever technically feasible.
+Do not create hidden dependencies on Valdevra infrastructure.
+79. Resource-loading architecture
+All application resources must load from user-controlled or explicitly authorized origins.
+Applies to:
+Scripts.
+Stylesheets.
+Fonts.
+Images.
+Icons.
+Media.
+Theme assets.
+Plugin assets.
+Static bundles.
+Application APIs.
+Dynamic imports.
+Runtime resources.
+Embedded content.
+External libraries.
+Requirements:
+Build assets locally or on user-controlled infrastructure.
+Store generated assets in user-controlled storage.
+Serve resources from user-controlled hosting or explicitly selected providers.
+Avoid hidden remote resource dependencies.
+Avoid unnecessary third-party CDNs.
+Avoid remote fonts unless explicitly selected.
+Avoid unauthorized remote scripts and styles.
+Prevent cross-project asset access.
+Bundle dependencies locally whenever practical.
+Support offline-compatible workflows where feasible.
+Support strict Content Security Policy.
+Provide an auditable resource manifest for every application build.
+80. Resource-origin policy
+Implement one authoritative resource-origin policy.
+For every external origin record:
+Origin URL or domain.
+Provider.
+Resource type.
+Organization.
+Project.
+Purpose.
+Authorization status.
+Permission scope.
+Required functionality.
+Data transmitted.
+Whether optional.
+Whether a local alternative exists.
+Support:
+Allowlisted origins.
+Blocked origins.
+Project-level policies.
+Organization-level policies.
+Development and production policies.
+CSP integration.
+Runtime validation.
+Network auditing.
+Unknown origins must never be silently trusted.
+Plugins and themes must not bypass resource-origin policies.
+81. Resource and data-transfer transparency
+No user data, project files, application content, credentials, database records or private configuration may be transferred to Valdevra infrastructure without explicit authorization and a documented purpose.
+Audit:
+API calls.
+Uploads.
+Media processing.
+Database connections.
+Background jobs.
+Queues.
+AI prompts.
+AI context.
+Repository integrations.
+Build pipelines.
+Deployment.
+Analytics.
+Telemetry.
+Error reporting.
+Crash reports.
+Usage tracking.
+Package installation.
+Registry communication.
+Update checks.
+Monitoring.
+Backups.
+Clearly distinguish catalog traffic from application data traffic.
+Catalog traffic may contain component metadata, manifests and authorized package downloads.
+It must not become a hidden mechanism for collecting application data.
+No secrets or private project content may be included in unauthorized telemetry.
+82. Infrastructure Manager
+Build an Infrastructure Manager that integrates with the existing architecture rather than introducing a competing infrastructure engine.
+Support provider adapters for:
+Servers.
+Cloud accounts.
+Containers.
+Databases.
+Storage.
+Domains.
+DNS.
+SSL/TLS.
+Email.
+AI providers.
+Build runners.
+Deployment targets.
+Monitoring.
+Logging.
+Backups.
+Networking.
+Required capabilities:
+Connect infrastructure.
+Validate credentials.
+Verify connectivity.
+Test permissions.
+Assign infrastructure to organizations.
+Assign infrastructure to projects.
+Configure environments.
+Provision resources where supported.
+Monitor health.
+Display resource usage.
+Display capacity.
+Display deployment status.
+Display costs where provider data is available.
+Disconnect resources.
+Rotate credentials.
+Revoke access.
+Audit operations.
+Provider-specific capabilities must be declared explicitly.
+83. Infrastructure dashboard
+Display:
+Application runtime location.
+Hosting provider.
+Server or container.
+CPU.
+RAM.
+Storage.
+Network usage.
+Database provider.
+Database connection status.
+Storage provider.
+Media location.
+Build location.
+Deployment location.
+AI provider.
+External dependencies.
+Monitoring provider.
+Backup location.
+Resource costs where available.
+Unavailable provider information must be clearly marked.
+Never display fabricated metrics.
+84. Infrastructure credentials
+Requirements:
+Encrypt credentials at rest where appropriate.
+Encrypt credential transmission.
+Never expose secrets in frontend bundles.
+Never write secrets to ordinary logs.
+Never include secrets in AI context by default.
+Never expose credentials across projects.
+Use least-privilege credentials.
+Support rotation and revocation.
+Support scoped service accounts.
+Audit credential access.
+Require authorization for sensitive operations.
+Use secure references to user-controlled secret stores where supported.
+Do not store unnecessary copies of user credentials.
+85. Local-first and self-hosted operation
+A developer must be able to:
+Create a project locally.
+Install authorized components.
+Configure the project.
+Run the application locally.
+Use local databases where supported.
+Store assets locally.
+Build locally.
+Run tests locally.
+Preview locally.
+Connect user-owned infrastructure.
+Deploy to user-selected hosting.
+Support self-hosted Studio and management infrastructure where compatible with the actual architecture.
+A user must not need a Valdevra-hosted server simply to develop, test, build or operate an application.
+86. Registry independence
+The Catalog and Registry must operate as distribution and governance infrastructure, not mandatory runtime infrastructure.
+After components are installed:
+Applications must not require the catalog to render.
+Applications must not require the registry to execute.
+Runtime dependency resolution must not require live catalog requests.
+Installed metadata must be available locally.
+Required packages must be available locally or from authorized mirrors.
+Updates must be user-controlled.
+Registry failures must not break running applications.
+Support offline caches, lockfiles, reproducible installations, self-hosted mirrors and integrity verification.
+87. Infrastructure portability
+Applications must not be unnecessarily locked to one provider.
+Support, where technically practical:
+Configuration export.
+Database schema and data export.
+Asset export.
+Deployment artifact export.
+Infrastructure recreation.
+Adapter replacement.
+Database migration.
+Hosting migration.
+AI provider changes.
+User-owned backup restoration.
+Document provider-specific limitations.
+
+PART XII — SECURITY, PRIVACY AND COMPLIANCE
+88. Security by design
+Security must apply to Core, Packages, Plugins, Themes, Applications, APIs and infrastructure.
+Required controls:
+Secure defaults.
+Least privilege.
+RBAC.
+Capability enforcement.
+Input validation.
+Output encoding.
+CSRF protection.
+XSS prevention.
+SQL injection prevention.
+SSRF protection.
+Secure sessions.
+Rate limiting.
+Encryption in transit.
+Encryption at rest where appropriate.
+Secret management.
+Secure file handling.
+Dependency scanning.
+Vulnerability management.
+Audit logging.
+Supply-chain verification.
+Backup protection.
+89. Extension sandboxing and capability restrictions
+Integrate extension security with the existing lifecycle and permission systems.
+Every extension must declare:
+Filesystem access.
+Network access.
+Database capabilities.
+Storage access.
+Secret access.
+Project access.
+API permissions.
+Event subscriptions.
+Infrastructure permissions.
+Use sandboxing or equivalent isolation for untrusted or higher-risk execution where supported.
+Do not grant unrestricted access by default.
+Review permissions during installation and upgrades.
+90. Plugin security review workflow
+Integrate security review into component publication and installation.
+Support:
+Manifest validation.
+Permission review.
+Dependency review.
+Source inspection where available.
+Vulnerability scanning.
+Integrity verification.
+Sandbox compatibility.
+Security approval.
+Review history.
+A security review status must not be represented as a formal certification.
+91. Security testing
+Include:
+SAST.
+DAST where appropriate.
+Dependency scanning.
+Secret scanning.
+API security testing.
+Permission tests.
+Isolation tests.
+Extension integrity tests.
+Supply-chain checks.
+Resource-origin checks.
+Unauthorized outbound traffic tests.
+Do not claim security certification without formal assessment.
+92. Privacy and data governance
+Implement:
+Data ownership.
+Data minimization.
+Consent management where required.
+Retention policies.
+Data export.
+Data deletion.
+Auditability.
+Access transparency.
+Privacy-aware logging.
+Secure backups.
+Data lifecycle management.
+No telemetry, analytics, crash reports, usage tracking or diagnostic uploads should transmit project content, secrets or personal data without explicit authorization and appropriate disclosure.
+
+PART XIII — RELIABILITY, RESILIENCE AND OPERATIONS
+93. Health and readiness checks
+Integrate health checks with the existing observability architecture.
+Support:
+Liveness.
+Readiness.
+Startup health.
+Dependency health.
+Database health.
+Storage health.
+Queue health.
+External provider health.
+Application health.
+Extension health.
+Distinguish between application health and optional management service availability.
+94. Rate limiting and backpressure
+Implement configurable rate limiting and backpressure through existing infrastructure.
+Support:
+API limits.
+Project limits.
+Organization limits.
+Provider limits.
+Queue limits.
+Job execution limits.
+Resource-aware throttling.
+95. Circuit breakers and retry policies
+Provide reusable resilience policies.
+Support:
+Circuit breakers.
+Retry policies.
+Exponential backoff.
+Jitter where appropriate.
+Timeout management.
+Failure classification.
+Recovery monitoring.
+Avoid retry storms and duplicate execution.
+96. Idempotency controls
+Support idempotency for operations where duplicate execution can cause harm.
+Apply to:
+API operations.
+Payments.
+Webhooks.
+Background jobs.
+Deployment operations.
+Resource provisioning.
+Migration execution.
+97. Dead-letter queue management
+Integrate dead-letter queues with existing job infrastructure.
+Support:
+Failure inspection.
+Retry.
+Reprocessing.
+Cancellation.
+Audit history.
+Project-scoped access.
+98. Graceful shutdown and recovery
+Support:
+Graceful shutdown.
+In-flight operation handling.
+Queue draining.
+Resource cleanup.
+Recovery after process failure.
+Startup validation.
+Runtime restoration.
+99. Load, stress and chaos testing
+Implement repeatable testing for:
+Normal load.
+Peak load.
+Stress.
+Resource exhaustion.
+Dependency failure.
+Network interruption.
+Database failure.
+Queue failure.
+Provider unavailability.
+Recovery.
+Chaos testing must run in controlled environments and must never accidentally target production resources.
+100. RTO and RPO management
+Allow organizations and projects to define recovery objectives.
+Support:
+Recovery Time Objectives.
+Recovery Point Objectives.
+Backup schedules.
+Recovery validation.
+Disaster recovery procedures.
+Recovery reporting.
+Do not claim an achieved RTO or RPO without actual recovery evidence.
+101. Incident management and runbooks
+Integrate incident records and operational runbooks.
+Support:
+Incident identification.
+Severity.
+Impact.
+Affected projects.
+Timeline.
+Response actions.
+Recovery actions.
+Root cause.
+Lessons learned.
+Follow-up tasks.
+102. Service dependency health monitoring
+Provide a dependency health view.
+Display relationships between:
+Application services.
+Databases.
+Storage.
+Queues.
+External providers.
+Adapters.
+Infrastructure resources.
+AI providers.
+Detect degraded and unavailable dependencies.
+Do not confuse an optional provider failure with a mandatory application runtime failure.
+
+PART XIV — OBSERVABILITY AND OPERATIONAL GOVERNANCE
+103. Unified observability
+Provide:
+Logs.
+Metrics.
+Traces.
+Alerts.
+Health checks.
+Uptime.
+Performance.
+Error rates.
+Resource consumption.
+Queue status.
+Job execution.
+Deployment status.
+Cost visibility.
+Every component must expose appropriate health information through supported contracts.
+Observability must be organization- and project-scoped.
+The default monitoring destination must be user-controlled or explicitly configured.
+104. Backup and recovery
+Support:
+Automated backups.
+Backup verification.
+Restore procedures.
+Database recovery.
+Artifact recovery.
+Migration recovery.
+Disaster recovery.
+Incident records.
+Rollback.
+Operational runbooks.
+Test restoration, not merely backup creation.
+105. Operational independence
+Applications must remain operational if:
+Valdevra Studio management becomes unavailable.
+The optional Valdevra catalog becomes unavailable.
+Optional Valdevra collaboration services become unavailable.
+Optional management APIs become unavailable.
+This requirement applies provided the application's own infrastructure and mandatory dependencies remain available.
+
+PART XV — APPLICATION BLUEPRINTS AND TEMPLATES
+106. Blueprint Catalog
+Provide reusable, validated application blueprints for:
+Enterprise applications.
+SaaS.
+Social Community.
+E-commerce.
+CRM.
+LMS.
+Booking.
+Project Management.
+AI applications.
+Business portals.
+Custom applications.
+107. Template requirements
+Each template must define:
+Purpose.
+Screens and routes.
+Design system.
+Theme.
+Required plugins.
+Optional plugins.
+Data models.
+Permissions.
+Configuration.
+Responsive behavior.
+Accessibility.
+Dependencies.
+Resource requirements.
+Tests.
+Deployment requirements.
+A template must not duplicate the engines it consumes.
+Improve underlying engines when a template reveals missing functionality.
+Keep templates inside their appropriate theme or blueprint architecture.
+
+PART XVI — INFRASTRUCTURE, ENVIRONMENTS AND DEPLOYMENT
+108. Environment management
+Support:
+Development.
+Testing.
+Staging.
+Production.
+Preview.
+Each environment must have independent configuration and access controls.
+Provide:
+Environment variables.
+Secrets.
+Configuration validation.
+Resource allocation.
+Health checks.
+Environment comparison.
+Promotion workflows.
+Rollback.
+Never copy production secrets into development or preview environments.
+109. Deployment and hosting
+Support:
+Build pipelines.
+Deployment pipelines.
+Containers.
+Networking.
+Domains.
+SSL/TLS.
+Reverse proxies.
+Load balancing.
+Scaling.
+Hosting adapters.
+Artifact management.
+Preview deployments.
+Release channels.
+Database migrations.
+Rollback.
+Deployment approvals.
+Applications must be deployable to infrastructure controlled by their owners.
+Do not force every application to use one hosting provider.
+110. CI/CD and release governance
+Establish a repeatable release process:
+Validate source.
+Type-check.
+Lint.
+Run unit tests.
+Run integration tests.
+Run contract tests.
+Run end-to-end tests.
+Perform security scans.
+Verify license compliance.
+Build artifacts.
+Generate SBOM.
+Verify package contents.
+Sign artifacts where supported.
+Generate provenance.
+Approve release.
+Publish.
+Deploy.
+Verify health.
+Monitor rollout.
+Roll back when necessary.
+Use controlled release channels:
+Development.
+Alpha.
+Beta.
+Release candidate.
+Stable.
+Support user-controlled build runners, deployment credentials and artifact storage.
+111. Release integrity
+Every production release must have verifiable:
+Source revision.
+Build metadata.
+Dependency inventory.
+SBOM.
+Artifact hashes.
+Signing verification where supported.
+Provenance.
+Test results.
+Security results.
+Approval history.
+Never publish a release based only on a successful build.
+
+PART XVII — TESTING AND QUALITY GOVERNANCE
+112. Comprehensive testing architecture
+Package tests
+Public exports.
+Type definitions.
+Dependency boundaries.
+Independent installation.
+Consumer compatibility.
+Core tests
+Bootstrap.
+Lifecycle.
+Configuration.
+Security.
+Permissions.
+Recovery.
+Plugin tests
+Installation.
+Activation.
+Deactivation.
+Dependency resolution.
+Upgrade.
+Rollback.
+Uninstall.
+Permission enforcement.
+Theme tests
+Installation.
+Activation.
+Rendering.
+Responsive behavior.
+Accessibility.
+Preview.
+Configuration.
+Upgrade.
+Project tests
+Project isolation.
+Default-project isolation.
+Organization isolation.
+Data access.
+Cache isolation.
+Runtime isolation.
+Secret isolation.
+Infrastructure isolation.
+Application tests
+Unit.
+Integration.
+Contract.
+End-to-end.
+Regression.
+Accessibility.
+Performance.
+Compatibility.
+Operational tests
+Recovery.
+Backup restoration.
+Deployment rollback.
+Migration rollback.
+Failure handling.
+Health monitoring.
+User-owned infrastructure operation.
+Supply-chain tests
+Package integrity.
+Signing.
+Provenance.
+SBOM.
+License compliance.
+Dependency vulnerabilities.
+113. Quality gates
+Every component must pass its defined quality gates before release.
+Required evidence:
+Build success.
+Type-check success.
+Lint success.
+Test results.
+Dependency validation.
+Security scan.
+Documentation.
+Compatibility validation.
+License checks.
+Release metadata.
+Resource-origin validation.
+Isolation tests.
+Do not use a single overall percentage to conceal critical failures.
+Report critical blockers separately from noncritical improvements.
+114. Automated performance and reliability validation
+Implement:
+Load tests.
+Stress tests.
+Performance budgets.
+Resource usage checks.
+Latency checks.
+Regression detection.
+Recovery tests.
+Dependency failure tests.
+Store test evidence and compare results against established baselines.
+
+PART XVIII — MODULARITY DASHBOARD AND TECHNICAL DEBT
+115. Component maturity dashboard
+Create an objective dashboard for:
+Architecture compliance.
+Dependency quality.
+Test coverage.
+Security status.
+Documentation.
+API stability.
+Compatibility.
+Performance.
+Reliability.
+Maintainability.
+Release readiness.
+Resource ownership.
+External dependencies.
+Infrastructure portability.
+Display actual evidence, not manually invented scores.
+116. Technical debt management
+Maintain a technical debt register containing:
+Finding.
+Component.
+Source location.
+Impact.
+Severity.
+Architectural consequences.
+Remediation recommendation.
+Dependencies.
+Priority.
+Status.
+Track technical debt across releases.
+117. Architecture and dependency governance
+Maintain an authoritative dependency graph.
+Enforce:
+Acyclic package dependencies.
+Explicit public APIs.
+Version compatibility.
+Approved dependency sources.
+Dependency integrity.
+Ownership.
+Deprecation policies.
+Migration paths.
+Plugins must not import private internals of unrelated plugins.
+Themes must not bypass presentation contracts.
+Packages must not depend on application-specific implementation details.
+Applications must not depend on another project's private state.
+
+PART XIX — ENTERPRISE ADMINISTRATION
+118. Enterprise administration
+Support:
+Organization governance.
+Team management.
+Project governance.
+Access policies.
+Audit history.
+Service accounts.
+Usage monitoring.
+API management.
+Marketplace governance.
+Billing integrations where applicable.
+Resource limits.
+Policy engine.
+Compliance reporting.
+Approval workflows.
+Keep enterprise governance modular.
+Do not introduce a second permission or identity system.
+119. Enterprise governance dashboard
+Provide an integrated overview of:
+Organizations.
+Projects.
+Components.
+Permissions.
+Approvals.
+Policies.
+Resource ownership.
+Configuration drift.
+Infrastructure inventory.
+Usage and quotas.
+Security posture.
+Vulnerabilities.
+Releases.
+Operational reliability.
+Every displayed status must be backed by actual data.
+
+PART XX — PRODUCTION READINESS
+120. Production readiness requirements
+Production readiness is an evidence-based state, not a feature label.
+Architecture
+Verify:
+All components classified.
+Core boundaries validated.
+Public contracts documented.
+Dependency graph validated.
+Duplicate engines resolved or justified.
+Repository integration verified.
+Functionality
+Verify:
+Required capabilities implemented.
+UI workflows operational.
+APIs functional.
+Extension lifecycle verified.
+Project composition verified.
+Application creation verified.
+Enterprise workflows verified.
+Security
+Verify:
+Authentication and authorization tested.
+Project isolation verified.
+Organization isolation verified.
+Secrets protected.
+Extension permissions validated.
+Critical vulnerabilities resolved.
+Supply-chain integrity verified.
+Backup access protected.
+Reliability
+Verify:
+Error handling.
+Recovery.
+Health checks.
+Backup and restore.
+Rollback.
+Failure isolation.
+Operational runbooks.
+Recovery objectives tested.
+Quality
+Verify:
+Builds pass.
+Type checking passes.
+Lint passes.
+Required tests pass.
+Compatibility tests pass.
+Security scans pass.
+License checks pass.
+Documentation matches implementation.
+Deployment
+Verify:
+Environment configuration validated.
+Build artifacts verified.
+Deployment process tested.
+Migration process tested.
+Rollback tested.
+Production health verified.
+Environment promotion validated.
+Resource ownership
+Verify:
+Application runtime ownership.
+Asset origins.
+Database ownership.
+Storage ownership.
+Build and deployment locations.
+AI provider ownership.
+External connections.
+Monitoring and backup ownership.
+Infrastructure independence
+Verify:
+No mandatory Valdevra-hosted application resources.
+No hidden mandatory external services.
+Resource origins are governed.
+Data transfers are authorized.
+Infrastructure credentials are protected.
+User-owned infrastructure works.
+Optional Valdevra services can be disabled without breaking independently deployed applications.
+Registry availability is not required for installed applications.
+Any critical failed or unexecuted requirement blocks production approval.
+
+PART XXI — IMPLEMENTATION ROADMAP
+121. Phase 0 — Repository and infrastructure baseline
+Inspect both repositories.
+Establish:
+Baseline builds.
+Existing tests.
+Current versions.
+Dependency graphs.
+Architectural boundaries.
+Existing capabilities.
+External resource dependencies.
+Current hosting and resource ownership.
+Deliverable: Repository, architecture and infrastructure baseline.
+122. Phase 1 — Component inventory
+Inventory every:
+Core module.
+Package.
+Plugin.
+Theme.
+Blueprint.
+Adapter.
+Application.
+Dashboard.
+Registry.
+SDK.
+Runtime.
+Deliverable: Authoritative component inventory.
+123. Phase 2 — Architectural classification
+Classify every component and document its responsibility.
+Deliverable: Component classification matrix and target dependency graph.
+124. Phase 3 — Consolidation
+Remove unnecessary duplication.
+Reuse existing engines and contracts.
+Resolve competing implementations.
+Deliverable: Consolidated architecture and migration plan.
+125. Phase 4 — Core and package boundaries
+Stabilize Core responsibilities, package interfaces and dependency rules.
+Deliverable: Validated foundation and package architecture.
+126. Phase 5 — Plugin and theme architecture
+Standardize Master Plugins, Standard Plugins and Themes.
+Preserve specialized theme and plugin behavior.
+Deliverable: Validated component lifecycle architecture.
+127. Phase 6 — Registry and Extensions Manager
+Integrate:
+Catalog.
+Package management.
+Plugin management.
+Theme management.
+Dependency graph.
+Integrity verification.
+Deliverable: Unified Extensions Manager.
+128. Phase 7 — Project composition and isolation
+Implement:
+Project-specific compositions.
+Multi-select resolution.
+Configuration manifests.
+Strict isolation.
+Default-project isolation.
+Organization policies.
+Deliverable: Verified independent project architecture.
+129. Phase 8 — AI and Developer Workspace
+Integrate:
+Existing AI infrastructure.
+Repository intelligence.
+Application generation.
+Planning.
+Testing.
+Documentation.
+Developer tooling.
+Deliverable: Unified Valdevra Web AI and Developer Workspace.
+130. Phase 9 — Enterprise application capabilities
+Complete:
+Identity.
+Data.
+APIs.
+Workflows.
+Media.
+Notifications.
+Analytics.
+Billing integrations.
+Search.
+Localization.
+Accessibility.
+Usage metering.
+Application blueprints.
+Deliverable: Complete enterprise application development platform.
+131. Phase 10 — Enterprise governance and reliability
+Implement selected enterprise capabilities:
+Policy Engine.
+Approval Workflows.
+Configuration Drift Detection.
+Visual Dependency Graph.
+Infrastructure Resource Inventory.
+Cost Dashboard.
+Artifact Signing.
+SBOM.
+Provenance.
+Environment Promotion.
+Canary and Blue-Green Deployment.
+Secrets Rotation.
+Egress Policies.
+Resource Quotas.
+Disaster Recovery Drills.
+SLO and SLI management.
+Performance Budgets.
+Configuration Portability.
+Offline Registry.
+Security Posture.
+Vulnerability Remediation.
+Data Classification.
+Tenant Isolation Automation.
+Cost Forecasting.
+Deliverable: Enterprise governance and operational management architecture.
+132. Phase 11 — User-owned infrastructure migration
+Implement and verify:
+User-controlled runtime.
+User-controlled application resources.
+User-controlled databases and storage.
+User-controlled builds and deployments.
+User-controlled AI infrastructure.
+Resource-origin policies.
+External dependency governance.
+Local and offline operation where supported.
+Removal of mandatory Valdevra-hosted application dependencies.
+Deliverable: User-owned infrastructure architecture and verification report.
+133. Phase 12 — Security and production operations
+Complete:
+Security controls.
+Observability.
+Backups.
+CI/CD.
+Recovery.
+Deployment.
+Release governance.
+Performance testing.
+Reliability testing.
+Deliverable: Production-readiness evidence.
+134. Phase 13 — Final acceptance
+Run the complete acceptance suite.
+Resolve all critical blockers.
+Deliver:
+Final architecture report.
+Test report.
+Infrastructure ownership report.
+Security assessment.
+Release report.
+Production-readiness decision.
+
+PART XXII — EXECUTION PROTOCOL AND CHANGE MANAGEMENT
+135. Mandatory implementation behavior
+The implementation agent must:
+Inspect actual repository source before proposing changes.
+Read relevant source files and dependency manifests.
+Search for existing functionality before implementing new functionality.
+Identify the correct architectural owner.
+Explain the reason for major migrations.
+Preserve working functionality.
+Avoid unnecessary rewrites.
+Implement in small, verifiable increments.
+Run relevant tests after meaningful changes.
+Run full regression tests after architectural migrations.
+Document breaking changes.
+Update manifests and documentation.
+Verify actual runtime behavior.
+Report incomplete functionality honestly.
+Never fabricate successful tests or deployments.
+Never mark a task complete without evidence.
+Never remove an existing capability without a migration or replacement.
+Never change project isolation rules for convenience.
+Never bypass permission checks.
+Never introduce a second engine where the first can be extended.
+Never silently introduce an external service.
+Never silently move user data to Valdevra infrastructure.
+Never make Valdevra-hosted application resources mandatory.
+Never claim infrastructure migration completion without verifying actual execution and ownership.
+Never treat successful installation as proof of production readiness.
+136. Required engineering documentation
+Maintain:
+Repository audit.
+Architecture overview.
+Component inventory.
+Component classification matrix.
+Dependency graph.
+Public API and SDK contracts.
+Registry and Catalog specification.
+Extension lifecycle specification.
+Project isolation specification.
+Default-project isolation test report.
+Version compatibility report.
+Security assessment.
+Migration plan.
+Test coverage report.
+Performance report.
+Deployment guide.
+Recovery runbooks.
+Infrastructure ownership specification.
+Resource-origin policy.
+External dependency inventory.
+Data-flow and network communication inventory.
+User-owned infrastructure verification report.
+Configuration manifest specification.
+Policy Engine specification.
+Enterprise governance specification.
+SBOM and release provenance specification.
+Technical debt register.
+Architecture Decision Records.
+Production-readiness checklist.
+137. Change management format
+For every major implementation task, report the following.
+BEFORE
+Existing behavior.
+Relevant source files.
+Dependencies.
+Existing tests.
+Identified problem.
+Current resource ownership.
+Current execution location.
+IMPLEMENTATION
+Architectural decision.
+Changed components.
+Migration strategy.
+Compatibility impact.
+Security implications.
+Resource ownership changes.
+External dependencies introduced or removed.
+AFTER
+Tests executed.
+Results.
+Runtime verification.
+Remaining issues.
+Documentation changes.
+Acceptance status.
+Resource ownership verification.
+Keep every change traceable to a defined requirement.
+
+PART XXIII — FINAL ACCEPTANCE CRITERIA
+138. Architectural acceptance
+Valdevra Studio Pro may be considered architecturally complete only when:
+Both repositories have been audited against actual source code.
+Every component has a documented responsibility.
+Core contains only justified foundational services.
+Packages provide reusable technical building blocks.
+Master Plugins provide independent capability engines.
+Standard Plugins provide focused project functionality.
+Themes remain a distinct presentation category.
+Blueprints compose existing capabilities.
+Adapters implement standardized external integration contracts.
+Applications have explicit compositions.
+Extensions Manager unifies component management.
+Registry and Catalog have clear ownership and distribution rules.
+Package and plugin dependencies are validated.
+Existing dashboards are integrated without losing functionality.
+139. Project isolation acceptance
+Verify:
+Project composition is explicit and reproducible.
+Default-project isolation is verified.
+Organization boundaries are enforced.
+Database and storage boundaries are tested.
+Secrets are project-scoped.
+Cache and session isolation are verified.
+AI context is isolated.
+Background jobs are isolated.
+Infrastructure resources are isolated.
+Unauthorized cross-project operations are rejected.
+140. Enterprise capability acceptance
+Verify:
+Policy Engine operates correctly.
+Approval workflows enforce authorization.
+Configuration drift detection uses actual manifests.
+Dependency graphs represent actual dependencies.
+Resource inventory reflects actual infrastructure.
+Cost reporting distinguishes estimates from measured data.
+Artifact signing and verification work.
+SBOM generation works.
+Release provenance is verifiable.
+Environment promotion is controlled.
+Deployment strategies match provider capabilities.
+Secrets rotation is tested.
+Network egress policies are enforced.
+Resource quotas are enforced.
+Disaster recovery drills produce evidence.
+SLO and SLI measurements use actual telemetry.
+Performance budgets are integrated into quality gates.
+Configuration portability is tested.
+Offline registry workflows work where supported.
+Security posture reporting uses actual evidence.
+Vulnerability remediation is traceable.
+Data classification and retention policies are enforced.
+Tenant isolation tests are automated.
+Cost forecasting identifies estimates accurately.
+141. Application capability acceptance
+Verify:
+Frontend and backend development workflows operate.
+API Gateway and API lifecycle operate.
+Webhooks and event subscriptions operate.
+Background jobs and queues operate.
+Workflow orchestration operates.
+Search and indexing respect isolation.
+Notifications operate.
+Localization operates.
+Accessibility tooling operates.
+Feature flags operate.
+Usage metering and quotas operate.
+Subscription and entitlement management work where enabled.
+Enterprise audit and reporting operate.
+142. Reliability acceptance
+Verify:
+Health, readiness and liveness checks.
+Rate limiting and backpressure.
+Circuit breakers and retries.
+Idempotency.
+Dead-letter queues.
+Graceful shutdown.
+Recovery.
+Load and stress tests.
+Controlled failure tests.
+RTO and RPO validation.
+Backup restoration.
+Incident runbooks.
+Dependency health monitoring.
+143. Developer experience acceptance
+Verify:
+Configuration CLI and API.
+Project scaffolding.
+Local development environment management.
+Code quality gates.
+Architecture Decision Records.
+Technical debt tracking.
+Component maturity dashboard.
+License compliance.
+Extension sandboxing.
+Plugin security review.
+Documentation validation.
+Fresh-install consumer testing.
+144. Infrastructure acceptance
+Verify:
+No mandatory Valdevra-hosted application runtime.
+No mandatory Valdevra-hosted database.
+No mandatory Valdevra-hosted storage.
+No mandatory Valdevra-hosted asset delivery.
+No mandatory Valdevra-hosted build infrastructure.
+No mandatory Valdevra-hosted deployment infrastructure.
+No mandatory Valdevra-hosted AI inference.
+No hidden mandatory external service.
+Resource origins are governed.
+Data transfers are transparent and authorized.
+Infrastructure credentials are protected.
+User-owned infrastructure works.
+Project and organization isolation are verified.
+Optional Valdevra services can be disabled without breaking independently deployed applications.
+Registry availability is not required for installed applications to run.
+145. Final release decision
+A release may be classified as:
+Development.
+Alpha.
+Beta.
+Release candidate.
+Stable.
+Stable release requires all applicable mandatory quality gates to pass.
+Any critical security, isolation, integrity, resource ownership or recovery failure blocks stable release.
+Missing evidence must be reported as NOT VERIFIED, not PASS.
+The final production-readiness decision must contain:
+Verified capabilities.
+Test evidence.
+Critical blockers.
+Noncritical limitations.
+Security findings.
+Infrastructure ownership evidence.
+Deployment evidence.
+Recovery evidence.
+Outstanding technical debt.
+Release recommendation.
+
+PART XXIV — FINAL ARCHITECTURAL DIRECTIVE
+Build Valdevra Studio Pro as one integrated Enterprise Web Application Ecosystem, not as a collection of disconnected products.
+The authoritative responsibilities are:
+Valdevra Studio Pro: Central control plane, development orchestration, application composition and infrastructure governance.
+Valdevra.js: Framework, runtime, rendering, application infrastructure and framework-level developer capabilities.
+ValdevraCMS: CMS domain functionality, content management and administration capabilities.
+Core: Minimal foundational services and architectural contracts.
+Packages: Reusable technical building blocks.
+Master Plugins: Independent reusable capability engines.
+Standard Plugins: Focused project-level functionality.
+Themes: Separate presentation and experience systems.
+Blueprints: Reusable application compositions.
+Adapters: Standardized external integrations.
+Registry and Catalog: Governed component discovery, distribution and lifecycle.
+Projects: Independent application environments with strict isolation.
+Infrastructure Manager: User-owned infrastructure connections, assignments, monitoring and governance.
+Valdevra Web AI: Integrated AI development, repository intelligence and application engineering capabilities using existing AI engines.
+Every component must be modular, maintainable, testable, reusable, secure, versioned and governed.
+Every project must be independently configurable and isolated.
+Every extension must integrate through stable contracts.
+Every application must be composable from existing ecosystem capabilities.
+Every important operation must be observable, auditable and recoverable.
+Every application resource must have a clear owner and authorized execution location.
+Never rebuild what already works.
+Never duplicate existing engines.
+Never move modules without understanding their dependencies.
+Never compromise the default project.
+Never confuse a unified management experience with a single undifferentiated component type.
+Never confuse the Registry and Catalog with an application runtime.
+Never make user applications dependent on mandatory Valdevra-hosted infrastructure.
+All selected enterprise recommendations must be implemented in their correct architectural layers using existing capabilities wherever possible.
+Excluded configuration must remain excluded. Do not silently introduce additional engines, infrastructure requirements, providers, commercial services or architectural categories.
+FINAL EXECUTION COMMAND
+Begin with a complete evidence-based audit of:
+ValdevraCMS.
+Valdevra.js.
+Their integration boundaries.
+Existing Core and Core Pro modules.
+Existing Packages.
+Existing Master Plugins.
+Existing Standard Plugins.
+Existing Themes.
+Existing dashboards.
+Existing AI engines.
+Existing Registry and Catalog.
+Existing project composition.
+Existing infrastructure integrations.
+Existing security and isolation mechanisms.
+Do not immediately rewrite the architecture.
+First establish the actual implementation, capabilities, dependencies, resource ownership, runtime behavior, integration boundaries and production-readiness status.
+Then produce:
+Repository audit.
+Current architecture map.
+Component inventory.
+Component classification.
+Dependency graph.
+Duplicate-engine analysis.
+Project and organization isolation assessment.
+Default-project isolation assessment.
+Registry and Catalog assessment.
+Valdevra.js and ValdevraCMS compatibility assessment.
+AI architecture assessment.
+Enterprise capability assessment.
+Infrastructure ownership assessment.
+Resource-loading and data-transfer assessment.
+Security assessment.
+Reliability assessment.
+Testing and quality assessment.
+Production-readiness assessment.
+Prioritized implementation roadmap.
+Migration and acceptance strategy.
+After approval, implement incrementally.
+Preserve working functionality.
+Extend existing engines rather than duplicating them.
+Keep all projects independent.
+Keep the Catalog governed by Valdevra.
+Keep Themes separate from backend Plugins.
+Keep Master Plugins independently reusable.
+Keep Packages reusable and correctly scoped.
+Keep applications portable.
+Keep user resources under user control.
+Implement every selected enterprise capability in the correct architectural layer.
+Test every architectural boundary.
+Verify every important operation.
+Document every significant migration.
+Never fabricate implementation or test results.
+Never declare production readiness without evidence.
+FINAL OBJECTIVE
+VALDEVRA STUDIO PRO MUST BECOME A COMPLETE, MODULAR, ENTERPRISE WEB APPLICATION ENGINEERING ECOSYSTEM THAT ENABLES USERS TO BUILD, MANAGE, EXTEND, TEST, DEPLOY AND OPERATE THEIR OWN APPLICATIONS ON INFRASTRUCTURE THEY CONTROL.
+THE ENTIRE ECOSYSTEM MUST OPERATE THROUGH:
+ONE COHERENT ARCHITECTURE.
+STRICT ORGANIZATION AND PROJECT ISOLATION.
+REUSABLE VALDEVRA COMPONENTS.
+GOVERNED FIRST-PARTY DISTRIBUTION.
+INTEGRATED AI DEVELOPMENT.
+PROFESSIONAL DEVELOPER WORKSPACE.
+ENTERPRISE SECURITY AND GOVERNANCE.
+RELIABLE APPLICATION OPERATIONS.
+VERIFIABLE SOFTWARE SUPPLY CHAIN.
+USER-OWNED INFRASTRUCTURE.
+ZERO MANDATORY VALDEVRA-HOSTED APPLICATION RESOURCE DEPENDENCY.
+AUDIT FIRST.
+CLASSIFY EVERYTHING.
+REUSE EXISTING ENGINES.
+CONSOLIDATE DUPLICATION.
+KEEP PROJECTS ISOLATED.
+PUT RESOURCES UNDER USER CONTROL.
+IMPLEMENT INCREMENTALLY.
+VERIFY EVERY BOUNDARY.
+TEST EVERY CRITICAL CAPABILITY.
+RELEASE ONLY WITH EVIDENCE.
+

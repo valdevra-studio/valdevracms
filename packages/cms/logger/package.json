@@ -4,13 +4,13 @@
   "description": "Structured CMS diagnostic logging, ring buffer management, and scoped plugin logger factories for ValdevraCMS.",
   "license": "MIT",
   "author": "ValdevraCMS Contributors <vyeron.com@gmail.com>",
-  "homepage": "https://github.com/valdevra/ValdevraCMS#readme",
+  "homepage": "https://github.com/valdevra-studio/valdevracms#readme",
   "bugs": {
-    "url": "https://github.com/valdevra/ValdevraCMS/issues"
+    "url": "https://github.com/valdevra-studio/valdevracms/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/valdevra/ValdevraCMS.git",
+    "url": "git+https://github.com/valdevra-studio/valdevracms.git",
     "directory": "packages/cms/logger"
   },
   "keywords": ["valdevra", "valdevracms", "logger", "diagnostics", "structured-logging", "typescript"],

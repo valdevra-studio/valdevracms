@@ -293,7 +293,7 @@ export function CreateProjectWizard() {
                               Custom
                             </span>
                           ) : null}
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             {bp.category}
                           </span>
                         </div>
@@ -313,7 +313,7 @@ export function CreateProjectWizard() {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteBpId(null)}
-                              className="rounded-md border px-2 py-1 text-[11px] font-medium hover:bg-slate-100 cursor-pointer"
+                              className="rounded-md border px-2 py-1 text-[11px] font-medium hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                               style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
                             >
                               Cancel
@@ -345,7 +345,7 @@ export function CreateProjectWizard() {
                               setConfirmDeleteBpId(bp.id);
                             }}
                             aria-label={`Delete custom blueprint ${bp.name}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-900/60 cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" />
                             Delete
@@ -374,8 +374,8 @@ export function CreateProjectWizard() {
                   onClick={() => setThemeId(t.manifest.id)}
                   className={`rounded-xl border p-4 text-left transition cursor-pointer ${
                     themeId === t.manifest.id
-                      ? 'border-indigo-600 bg-indigo-50/60'
-                      : 'hover:border-slate-400'
+                      ? 'border-indigo-600 bg-indigo-50/60 dark:border-indigo-500 dark:bg-indigo-950/40'
+                      : 'hover:border-slate-400 dark:hover:border-slate-600'
                   }`}
                   style={
                     themeId !== t.manifest.id
@@ -418,7 +418,7 @@ export function CreateProjectWizard() {
                   <label
                     key={pl.manifest.id}
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
-                      isRequired ? 'cursor-default border-emerald-300 bg-emerald-50/50' : checked ? 'cursor-pointer border-indigo-600 bg-indigo-50/60' : 'cursor-pointer'
+                      isRequired ? 'cursor-default border-emerald-300 bg-emerald-50/50 dark:border-emerald-500/40 dark:bg-emerald-950/35' : checked ? 'cursor-pointer border-indigo-600 bg-indigo-50/60 dark:border-indigo-500 dark:bg-indigo-950/40' : 'cursor-pointer'
                     }`}
                     style={!checked && !isRequired ? { borderColor: 'var(--dash-border, #e2e8f0)' } : undefined}
                   >
@@ -433,7 +433,7 @@ export function CreateProjectWizard() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="font-semibold">{pl.manifest.name}</p>
                         {isRequired ? (
-                          <span className="rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
+                          <span className="rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Theme Declared
                           </span>
                         ) : null}

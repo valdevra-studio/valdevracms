@@ -51,7 +51,7 @@ await app.stop();
 
 ## Modular Subpath Exports (Tree-Shakeable)
 
-Import the root `@valdevra/core` convenience barrel, or choose a focused subpath. The 19 subpaths share one reactive signal graph when bundled together:
+Import the root `@valdevra/core` convenience barrel, or choose a focused subpath. The 20 subpaths share one reactive signal graph when bundled together:
 
 | Subpath | Contents |
 | --- | --- |
@@ -74,16 +74,19 @@ Import the root `@valdevra/core` convenience barrel, or choose a focused subpath
 | `@valdevra/core/data` | Data loaders, deferred streams, SafeWire, server actions |
 | `@valdevra/core/router` | Typed routing, browser history, request and remote clients |
 | `@valdevra/core/runtime` | Application lifecycle, plugins, health checks, config, logging |
+| `@valdevra/core/zod-compat` | Zod-compatible schema builder facade backed by `@valdevra/core/validator` |
 
 Client output for module-level `'use server'` exports contains references, not direct RPC calls. Pass a reference to `createActionClient.call()` or `createRunner()` with the matching server action registration and CSRF configuration.
 
 Bundle sizes are intentionally omitted here because they vary with build tooling and dependency deduplication. Use the repository's benchmark and compatibility checks for measurements tied to a specific revision.
 
-## Guides
+## Guides & Repository
 
-- [Getting Started](../../docs/GETTING_STARTED.md)
-- [Core SDK specification](../../docs/CORE_SDK.md)
-- [Compatibility matrix](../../COMPATIBILITY.md)
+- [Valdevra.js Repository](https://github.com/valdevra-studio/valdevra.js)
+- [Valdevra.js Getting Started](https://github.com/valdevra-studio/valdevra.js/blob/main/docs/GETTING_STARTED.md)
+- [Core SDK specification](https://github.com/valdevra-studio/valdevra.js/blob/main/docs/CORE_SDK.md)
+- [Compatibility matrix](https://github.com/valdevra-studio/valdevra.js/blob/main/COMPATIBILITY.md)
+- [ValdevraCMS Integration Reference](../../docs/VALDEVRA_FRAMEWORK.md)
 - [Contributing](../../CONTRIBUTING.md)
 
 ## License

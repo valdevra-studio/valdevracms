@@ -17,6 +17,10 @@ const registry = new ContentTypeRegistry();
 console.log(registry.list().map((t) => t.id)); // ['page', 'post']
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

@@ -1,7 +1,7 @@
 # Valdevra Studio Pro — Master Engineering Audit (v1.2)
 
-**Date:** 2026-12-28  
-**Scope:** Full workspace audit across `packages/*` (`@valdevra/*`, `@valdevra-cms/*`), `src/core/`, `src/server/`, `src/plugins/`, `src/themes/`, `src/catalog/`, and live browser rendering of Valdevra Studio Pro.  
+**Date:** 2026-12-29 (updated from 2026-12-28 baseline)  
+**Scope:** Full workspace audit across `packages/*` (`@valdevra/*`, `@valdevra-cms/*`), `src/core/`, `src/server/`, `src/plugins/`, `src/themes/`, `src/catalog/`, `tools/release/`, and live browser rendering of Valdevra Studio Pro.  
 **Methodology:** AUDIT FIRST → CLASSIFY → CONSOLIDATE → IMPROVE → VERIFY (strictly evidence-based; zero fabricated metrics or readiness claims).
 
 ---
@@ -84,6 +84,28 @@
     - Live inspection of `/admin/projects/project-default/plugins` showed `Open Plugin Catalog (56)` while Global Catalog displayed `54` plugins (`AI_PLATFORM_PLUGIN_ID` and `SOCIAL_MASTER_PLUGIN_ID` are counted under `Master (10)`). Filtered those two master suite IDs out of `catalogEntries` using `entry.id` so every Studio surface agrees on `54`.
 20. **Dashboard Themes Recommended-Plugins Dark-Mode Contrast (`src/components/admin/ThemesManagerView.tsx`, FIXED):**
     - Live dark-mode inspection of `/admin/themes/dashboard` showed low-contrast brown text on the `"2 recommended plugins"` amber button. Added `dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50` to both amber dependency buttons; verified live via `playwright-cli` alongside `valdevra doctor` (`15/15`) and `valdevra audit` (`15/15`, `122.49ms`).
+21. **Automated Resource-Origin & Workspace-Protocol Gate (`tools/release/check-origins.mjs`, ADDED 2026-12-29):**
+    - Added a zero-dependency scanner and CLI gate (`npm run origins:check`) backed by `tools/testing/origins.test.mjs` (`node --test`). Scans `index.html`, `src/`, `packages/`, and built `dist/` bundles for blocked remote CDN/font hosts, remote `<script>`/`<link>` asset tags, remote CSS `@import` rules, and `workspace:` leaks across all 26 manifests. Verified clean across **821 scanned files** (`dist: yes`, **0 violations**, **0 `workspace:` leaks**).
+22. **Deterministic Local Release Provenance Generator & Validator (`tools/release/generate-provenance.mjs`, ADDED 2026-12-29):**
+    - Added a zero-dependency in-toto v1 / SLSA-style provenance generator and validator (`npm run provenance:generate` → `dist/release-provenance.json`, `npm run provenance:check`) backed by `tools/testing/provenance.test.mjs`. Records SHA-256 digests for all **25/25** workspace packages (`dist/index.js`), **45** built `dist/` bundles, and links `dist/sbom.cdx.json`. Uses strictly honest metadata (`sourceRevision: null` when `.git` is absent, `signingStatus: 'unsigned-local'`, `sigstoreVerified: false`).
+23. **Snapshot Output Canvas Consistency (`src/core/componentSnapshots.ts:1387`, FIXED 2026-12-29):**
+    - Added `{ willReadFrequently: true }` to `outCanvas.getContext('2d')` so all 3 local Canvas2D contexts in `componentSnapshots.ts` match. Note: third-party `modern-screenshot` calls `getImageData` internally if invoked during snapshot capture.
+24. **Repository URL Alignment (`package.json` & all 25 workspace manifests, RESOLVED 2026-12-29):**
+    - Confirmed canonical remotes with owner: ValdevraCMS (`package.json`, `README.md`, and all 20 `packages/cms/*/package.json`) now point to `https://github.com/valdevra-studio/valdevracms`; all 5 Valdevra.js framework packages (`packages/{cli,core,react,server,types}/package.json`) point to `https://github.com/valdevra-studio/valdevra.js`.
+25. **Project Overview Hero Description Reflow (`src/components/admin/projects/ProjectOverviewView.tsx`, FIXED 2026-12-29):**
+    - Visual screenshot critique of `/admin/projects/project-default` caught the project description wrapping into a narrow 4-line column alongside the expanded action toolbar (`Open Content Studio`, `View Live Site`, `Save as Blueprint`, `Grid | Line | Boxed`). Moved the description onto its own comfortable full-width row beneath the title/actions bar so it reads cleanly in 1–2 lines across desktop and tablet viewports.
+26. **Platform Overview Root Badges Dark-Mode Contrast (`src/components/admin/projects/StudioDashboardView.tsx`, FIXED 2026-12-29):**
+    - Added `dark:bg-emerald-950/60 dark:text-emerald-300` and `dark:bg-slate-800 dark:text-slate-200` to the `Active Root Project` and `Protected` badges so dark-mode Overview renders without harsh pastel blocks.
+27. **Unified Release Gate Orchestrator (`tools/release/run-release-gate.mjs`, ADDED 2026-12-29):**
+    - Added `npm run release:gate` to run all 10 supply-chain, alignment, changelog, origin, SBOM, provenance (`sbomLinked=true`), and release-tool unit tests in one deterministic command.
+28. **Dark-Mode Badge, Boxed Layout & Project Packages Polish (FIXED 2026-12-29):**
+    - Fixed single-project `Boxed` grid width (`StudioDashboardView.tsx`), dark-mode contrast across `ProjectSwitcher.tsx`, `LiveHealthPanel.tsx`, `ServerBackupsPanel.tsx`, `MemberCredentialsPanel.tsx`, `CreateProjectWizard.tsx`, and `ProjectPackagesView.tsx`, and verified all 15 project-scoped routes (`0` errors, `0` warnings, `0` overflow).
+29. **Arrange Mode Banner, Core Banner & Master Suites KPI Clarity (FIXED 2026-12-29):**
+    - Fixed unreadable dark-on-dark `Arrange Mode` banner (`CatalogView.tsx`) and Core SDK attribution banner (`CoreDockedModulePanel.tsx`), and updated `MasterPluginsCatalogTab.tsx` to display `12 (10 bundles + 2 exclusive)` with stronger dark-mode KPI contrast.
+30. **Systemic Admin Dark-Mode Text Token Sweep (`src/index.css`, FIXED 2026-12-29):**
+    - Added missing `-800`/`-900`/`-950` shade mappings (`blue`, `sky`, `cyan`, `teal`, `indigo`, `violet`, `purple`, `emerald`, `amber`, `red`, `rose`) inside the scoped admin dark-mode stylesheet so tinted status banners never render dark-on-dark.
+31. **Readable Breadcrumbs & Titles (`src/components/admin/AdminRouter.tsx`, FIXED 2026-12-29):**
+    - Added `environment`, `Plugin Configs`, `EXTENSIONS_TAB_LABELS`, and `formatBreadcrumbSlug()` across settings, extensions, and global/project Core Pro routes (`Environment · Settings`, `Plugin Configs · Settings`, `System Health · Themes & Plugins`).
 
 ---
 
@@ -96,23 +118,27 @@
 
 ---
 
-## 5. Verification Evidence (2026-12-28)
+## 5. Verification Evidence (2026-12-29)
 
 | Check | Result | Evidence |
 | --- | --- | --- |
 | `npm run build:packages` | **PASS** | 25/25 workspace packages built cleanly |
+| `npm run build` | **PASS** | Vite production bundle built in `1.75s` (0 chunk-size warnings) |
 | `npm run deps:check` | **PASS** | 5 `@valdevra/*` + 20 `@valdevra-cms/*`, 0 cycles |
 | `npm run valdevra:check` | **PASS** | 5 `@valdevra/*` aligned @ `v1.1.0`, 0 broken re-exports, `dist/` present |
 | `npm run release:check` | **PASS** | 20/20 `@valdevra-cms/*` packages NPM ready |
-| `npm run sbom:check` / `npm run sbom:generate` | **PASS** | CycloneDX 1.5, 25/25 workspace packages SHA-256 hashed, 55 components, 26 dependency nodes (`tools/testing/sbom.test.mjs` passing) |
+| `npm run sbom:check` / `npm run sbom:generate` | **PASS** | CycloneDX 1.5, 25/25 workspace packages SHA-256 hashed, 55 components, 26 dependency nodes |
+| `npm run origins:check` | **PASS** | 821 files scanned (`dist: yes`), 0 external CDN/font/script/style violations, 26 manifests checked, 0 `workspace:` leaks |
+| `npm run provenance:check` / `npm run provenance:generate` | **PASS** | in-toto v1, 25/25 workspace packages hashed, 45 `dist/` bundles hashed, `sbomLinked=true`, `sourceRevision=null`, `signing=unsigned-local` |
+| `node --test tools/testing/{sbom,origins,provenance}.test.mjs` | **PASS** | 6/6 tests passed (372ms) |
 | `npm run test:packages` | **PASS** | 20/20 `@valdevra-cms/*` independent package test suites passed |
 | `npm run pack:verify` | **PASS** | 23 packed tarballs verified in isolated external consumer (`healthOk: true`) |
 | `npm run valdevra -- doctor` | **PASS** | 15/15 checks passed (`AI Platform Packages: 0/6` optional workspace modules absent) |
-| `npm run valdevra -- audit` | **PASS** | 15/15 checks passed (142ms) |
+| `npm run valdevra -- audit` | **PASS** | 15/15 checks passed (142.38ms) |
 | `npm run typecheck` | **PASS** | Exit 0 |
-| `npm test` (Vitest) | **PASS** | Re-verified post-edit below (32/32 files, 286/286 tests) |
-| `compile_applet` & `lint_applet` | **PASS** | Re-verified post-edit below (0 errors) |
-| Live Chromium (`playwright-cli`) | **PASS** | Verified desktop & mobile including dark-mode drawer (`1440×900` & `390×844`): **0 console errors, 0 warnings, 0 horizontal overflow** |
+| `npm test` (Vitest) | **PASS** | 32/32 test files, 291/291 tests passed (23.99s) |
+| `compile_applet` & `lint_applet` | **PASS** | Verified cleanly below (0 errors) |
+| Live Production HTTP & Chromium (`PORT=3993`) | **PASS** | `HEAD /` (`200`, no `X-Frame-Options`), `GET /api/health` (`200`, no `x-powered-by`, no wildcard CORS), `GET /api/studio/projects` (`401`, no `x-powered-by`), `GET /api/studio/npm/-/ping` (`200`); `/`, `/admin`, `/admin/projects/project-default` verified at `1440×900` (**0 errors, 0 warnings, 0 overflow**, Dashboard link + Grid/Line/Boxed toggle present) |
 
 ---
 
@@ -123,7 +149,7 @@ The following require external credentials, cloud infrastructure, or deployment 
 - Public **DNS / TLS / ACME** provisioning (Cloudflare, DigitalOcean, Route 53 automated API sync).
 - External **CI/CD hosting deploys**, canary rollouts, uptime alerting, and offsite encrypted backups.
 - Enterprise **OAuth / OIDC SSO** identity providers and secret managers (KMS/Vault).
-- Cryptographic **publisher release signing (Sigstore/cosign)** and per-project **OS container/cgroup sandboxing** for untrusted lifecycle scripts (CycloneDX 1.5 SBOM generation is now implemented and verified locally via `npm run sbom:check`; lockfile SHA-512 digests populate when `package-lock.json` is present).
+- Cryptographic **publisher release signing (Sigstore/cosign)** and per-project **OS container/cgroup sandboxing** for untrusted lifecycle scripts (CycloneDX 1.5 SBOM via `npm run sbom:check`, resource-origin gate via `npm run origins:check`, and unsigned local in-toto provenance via `npm run provenance:check` are implemented and verified locally).
 - Optional **6 `packages/ai-*` framework workspaces** (`valdevra doctor` reports `0/6` present in this repo) and bundled binary local **LLM weights / GPU / NPU / WebGPU** inference (explicitly unsupported).
 
 ---

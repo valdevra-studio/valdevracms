@@ -451,3 +451,11 @@ If live activation throws after passing pre-install checks, the kernel automatic
 - **Missing permission (`VALDEVRA_PERMISSION_DENIED`)**: Add the exact permission to `manifest.permissions`.
 - **Upgrading a plugin/theme**: Keep the same `manifest.id`, bump `manifest.version` (e.g., `1.0.0` → `1.1.0`), and upload — `onUpdate(api, previousVersion)` runs automatically.
 - **Interactive Docs Inside Admin**: Open **Admin → Docs** (`/admin/docs`) to read these tutorials interactively, search all 27 SDK namespaces, use the pre-install readiness checklist, and download offline Markdown guides with one click.
+
+---
+
+## Repositories & Release Verification
+
+- **CMS & Studio Repository:** [https://github.com/valdevra-studio/valdevracms](https://github.com/valdevra-studio/valdevracms)
+- **Valdevra.js Framework Repository:** [https://github.com/valdevra-studio/valdevra.js](https://github.com/valdevra-studio/valdevra.js)
+- **Release & Origin Verification:** Run `npm run release:gate` to verify workspace DAG integrity, `@valdevra/*` alignment, readiness checks, changelogs, zero remote origins or `workspace:` leaks (`origins:check`), CycloneDX 1.5 SBOM (`sbom:check`), and unsigned local in-toto provenance (`provenance:check`).

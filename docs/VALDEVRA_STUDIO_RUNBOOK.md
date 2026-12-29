@@ -1,6 +1,6 @@
 # Valdevra Studio — Production Operations Runbook
 
-This runbook covers configuration, security, backups, DNS/TLS verification, and multi-database cutover for **ValdevraCMS Studio** in production.
+This runbook covers configuration, security, backups, DNS/TLS verification, and multi-database cutover for **ValdevraCMS Studio** ([`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms)) in production.
 
 ---
 
@@ -33,7 +33,8 @@ Valdevra Studio includes a **Dashboard-First Configuration Platform** in **Studi
 - **Admin setup:** Set `VALDEVRA_ADMIN_PASSCODE` in production. For local/first-run setups without the env var, claim a password once via the Studio sign-in panel (stored as a salted `scrypt` hash in `.valdevra-data/studio-auth.json`, mode `0600`).
 - **Member accounts:** Sign in as `superadmin` and open **Project → Users → Studio Member Sign-In Credentials** to issue email + password accounts for project members.
 - **Session security:** Browser tokens are held strictly in JavaScript memory (`studioAuthClient.ts`) and sent via `Authorization: Bearer`. Password resets, disabling an account, or deleting an account increment the monotonic `tokenVersion` / record a `revokedUsers` tombstone so existing tokens are rejected immediately with HTTP `401`.
-- **RBAC:** Every project endpoint checks authentication (`401`) before project existence checks (`404`) and verifies project-scoped role permissions (`403`).
+- **RBAC:** Every project endpoint checks authentication (`401`) before project existence checks (`404`) and verifies project-scoped role permissions (`403`). On the storefront, the **Dashboard** link inside every built-in theme navigation menu is strictly gated to project-admin/editor access (hidden from viewers).
+- **HTTP Hardening:** `HEAD /` returns `200 OK` for uptime probes; API routes omit `x-powered-by` and disable wildcard CORS (`Access-Control-Allow-Origin: *`) by default unless `corsOrigin` is explicitly configured. HTML responses omit `X-Frame-Options` when embedded preview compatibility is required.
 
 ---
 
@@ -66,9 +67,14 @@ Valdevra Studio includes a **Dashboard-First Configuration Platform** in **Studi
 ## 6. Verification Checklist Before Release
 
 ```bash
+npm run release:gate
+npm run valdevra -- doctor
+npm run valdevra -- audit
 npm test
 npx tsx --test packages/cms/projects/src/projects.test.ts
 npm run typecheck
 npm run lint
 npm run build
 ```
+
+> **Note:** `npm run release:gate` runs `deps:check`, `valdevra:check`, `release:check`, changelog validation, `origins:check`, `sbom:generate`/`sbom:check`, `provenance:generate`/`provenance:check` (`unsigned-local` without Sigstore), and release-tool unit tests. External infrastructure items (live PostgreSQL/Firestore cutovers, automated DNS/TLS sync, offsite encrypted backups, and Sigstore publisher signing) remain external to this repository and must be verified inside the target production environment.

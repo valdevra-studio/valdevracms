@@ -18,6 +18,10 @@ const state = await seedInitialData(adapter);
 console.log(state.entries.length);
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

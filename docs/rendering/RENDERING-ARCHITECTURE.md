@@ -1,6 +1,6 @@
 # Valdevra.js Rendering Engine — Architecture & ADR-001
 
-This document describes the **actual** architecture of Valdevra.js's native rendering subsystem and records **ADR-001**, evaluating candidate rendering strategies.
+This document describes the **actual** architecture of [Valdevra.js](https://github.com/valdevra-studio/valdevra.js)'s native rendering subsystem inside [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms) and records **ADR-001**, evaluating candidate rendering strategies.
 
 ---
 

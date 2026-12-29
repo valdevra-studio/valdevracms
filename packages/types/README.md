@@ -21,10 +21,12 @@ npm install -D @valdevra/types
 import type { VwfApplication, DatabaseDriverAdapter } from '@valdevra/types';
 ```
 
-## Guides
+## Guides & Repository
 
-- [Getting Started](../../docs/GETTING_STARTED.md)
-- [Compatibility matrix](../../COMPATIBILITY.md)
+- [Valdevra.js Repository](https://github.com/valdevra-studio/valdevra.js)
+- [Valdevra.js Getting Started](https://github.com/valdevra-studio/valdevra.js/blob/main/docs/GETTING_STARTED.md)
+- [Compatibility matrix](https://github.com/valdevra-studio/valdevra.js/blob/main/COMPATIBILITY.md)
+- [ValdevraCMS Integration Reference](../../docs/VALDEVRA_FRAMEWORK.md)
 - [Contributing](../../CONTRIBUTING.md)
 
 ## License

@@ -104,7 +104,7 @@ export function ProjectSwitcher({ currentProjectId }: ProjectSwitcherProps) {
           {currentProject ? currentProject.name : 'Valdevra Studio Pro'}
         </span>
         {currentProject?.isRootProject ? (
-          <span className="hidden sm:inline-flex shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800">
+          <span className="hidden sm:inline-flex shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             Root
           </span>
         ) : null}
@@ -148,7 +148,7 @@ export function ProjectSwitcher({ currentProjectId }: ProjectSwitcherProps) {
                 type="button"
                 onClick={() => setFavoritesOnly((v) => !v)}
                 className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold cursor-pointer ${
-                  favoritesOnly ? 'bg-amber-100 text-amber-800' : 'opacity-65 hover:opacity-100'
+                  favoritesOnly ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'opacity-65 hover:opacity-100'
                 }`}
               >
                 <Star className="h-2.5 w-2.5" fill={favoritesOnly ? 'currentColor' : 'none'} />
@@ -213,7 +213,7 @@ export function ProjectSwitcher({ currentProjectId }: ProjectSwitcherProps) {
                             <Star className="h-3 w-3 shrink-0 text-amber-500" />
                           ) : null}
                           {project.isRootProject ? (
-                            <span className="shrink-0 rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-800">
+                            <span className="shrink-0 rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-bold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                               Root
                             </span>
                           ) : null}

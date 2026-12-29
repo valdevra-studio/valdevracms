@@ -249,7 +249,7 @@ export function LiveHealthPanel({ projectId }: LiveHealthPanelProps) {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                           {ev.action}
                         </span>
                         <span className="font-mono text-[10px] opacity-60">

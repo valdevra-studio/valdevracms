@@ -22,3 +22,17 @@ const fetchHandler = createCmsFetchHandler(runtime);
 const res = await fetchHandler(new Request('http://localhost/api/health'));
 console.log(await res.json());
 ```
+
+## Subpath Exports
+
+- `@valdevra-cms/valdevra` — Full Valdevra.js CMS runtime integration exports
+- `@valdevra-cms/valdevra/fetch` — Standard Web Fetch / Edge handler adapter
+- `@valdevra-cms/valdevra/express` — Express mount helper
+
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
+## License
+
+MIT

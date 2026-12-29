@@ -17,6 +17,10 @@ const jsonLd = buildArticleJsonLd({ entry, siteName: 'Valdevra Editorial', baseU
 const xml = buildSitemapXml({ baseUrl: 'https://example.com', entries: [entry] });
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT

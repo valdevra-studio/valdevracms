@@ -1,6 +1,8 @@
 # Valdevra.js Rendering Engine — Implementation Status
 
 **Last Verified:** 2026-12-22
+**Repositories:** [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms) · [`valdevra-studio/valdevra.js`](https://github.com/valdevra-studio/valdevra.js)
+**Companion Docs:** [Gap Analysis](../../VALDEVRA-RENDERING-GAP-ANALYSIS.md) · [Implementation Roadmap](../../VALDEVRA-RENDERING-IMPLEMENTATION-ROADMAP.md) · [Architecture & ADR-001](./RENDERING-ARCHITECTURE.md)
 **Test Evidence:** `packages/core/src/core.test.ts` (41/41 pass), `packages/server/src/server.test.ts` (39/39 pass), `packages/react/src/react.test.tsx` (2/2 pass)
 **Benchmark Evidence:** `view-ssr` 28,657 ops/s (34.90 µs/op), `signals-propagation` 370,089 ops/s, `signals-batch` 636,276 ops/s, `isr-engine-hit` 65,216 ops/s
 

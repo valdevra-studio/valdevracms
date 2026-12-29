@@ -233,8 +233,12 @@ export function MasterPluginsCatalogTab({
     const includeSocial = Boolean(!embedded && catalogById.get(SOCIAL_MASTER_PLUGIN_ID) && (categoryFilter === 'All' || categoryFilter === 'Social Ecosystem'));
     const socialActive = enabledPluginSet.has(SOCIAL_MASTER_PLUGIN_ID);
 
+    const exclusiveCount = (includeAi ? 1 : 0) + (includeSocial ? 1 : 0);
+
     return {
-      totalSuites: filteredMasters.length + (includeAi ? 1 : 0) + (includeSocial ? 1 : 0),
+      totalSuites: filteredMasters.length + exclusiveCount,
+      bundleSuites: filteredMasters.length,
+      exclusiveCount,
       activeSuites: activeSuites + (includeAi && aiActive ? 1 : 0) + (includeSocial && socialActive ? 1 : 0),
       partialSuites,
       activeUniquePlugins:
@@ -458,13 +462,18 @@ export function MasterPluginsCatalogTab({
             </p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
               {summaryStats.totalSuites}
+              {summaryStats.exclusiveCount > 0 ? (
+                <span className="ml-1.5 text-[11px] font-medium text-slate-500">
+                  ({summaryStats.bundleSuites} bundles + {summaryStats.exclusiveCount} exclusive)
+                </span>
+              ) : null}
             </p>
           </div>
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
             <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
               Fully Active
             </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
+            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
               {summaryStats.activeSuites}
             </p>
           </div>
@@ -472,7 +481,7 @@ export function MasterPluginsCatalogTab({
             <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
               Customized
             </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-amber-700">
+            <p className="mt-1 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
               {summaryStats.partialSuites}
             </p>
           </div>

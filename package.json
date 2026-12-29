@@ -5,13 +5,13 @@
   "description": "ValdevraCMS — Enterprise microkernel Content Management System with frozen @cmsvaldevra/sdk boundary, hot-swappable themes, and capability-enforced plugin runtime powered by Valdevra.js.",
   "license": "MIT",
   "author": "ValdevraCMS Contributors <vyeron.com@gmail.com>",
-  "homepage": "https://github.com/valdevra/ValdevraCMS#readme",
+  "homepage": "https://github.com/valdevra-studio/valdevracms#readme",
   "bugs": {
-    "url": "https://github.com/valdevra/ValdevraCMS/issues"
+    "url": "https://github.com/valdevra-studio/valdevracms/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/valdevra/ValdevraCMS.git"
+    "url": "git+https://github.com/valdevra-studio/valdevracms.git"
   },
   "keywords": [
     "valdevra",
@@ -48,6 +48,11 @@
     "release:check": "node tools/release/check-readiness.mjs",
     "sbom:generate": "node tools/release/generate-sbom.mjs",
     "sbom:check": "node tools/release/generate-sbom.mjs --check",
+    "origins:check": "node tools/release/check-origins.mjs",
+    "docs:check": "node tools/release/check-docs.mjs",
+    "provenance:generate": "node tools/release/generate-provenance.mjs",
+    "provenance:check": "node tools/release/generate-provenance.mjs --check",
+    "release:gate": "node tools/release/run-release-gate.mjs",
     "start": "node server.ts",
     "preview": "vite preview",
     "lint": "eslint .",

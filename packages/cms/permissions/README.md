@@ -16,6 +16,10 @@ import { canUserPerform, assertPermission } from '@valdevra-cms/permissions';
 assertPermission('my-plugin', ['content:read'], 'content:read', 'query entries');
 ```
 
+## Repository
+
+Part of [`valdevra-studio/valdevracms`](https://github.com/valdevra-studio/valdevracms).
+
 ## License
 
 MIT
