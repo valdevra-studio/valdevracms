@@ -35,6 +35,8 @@ async function startServer() {
     { mountAiEngineeringRoutes },
     { mountWebAiRoutes },
     { mountPackageRegistryRoutes },
+    { mountProjectSourceRoutes },
+    { mountCatalogDomainRoutes },
   ] = await Promise.all([
     import('./src/server/valdevraServer.ts'),
     import('./src/server/aiRoutes.ts'),
@@ -45,6 +47,8 @@ async function startServer() {
     import('./src/server/aiEngineeringRoutes.ts'),
     import('./src/server/webAiRoutes.ts'),
     import('./src/server/packageRegistryRoutes.ts'),
+    import('./src/server/projectSourceRoutes.ts'),
+    import('./src/server/catalogDomainRoutes.ts'),
   ]);
 
   const app = express();
@@ -111,12 +115,26 @@ async function startServer() {
     authorizeProjectPermission: studioRoutes.authorizeProjectPermission,
     logger: runtime.logger,
   });
+  const projectSourceRoutes = mountProjectSourceRoutes(app, {
+    authService: studioAuth,
+    projectExists: (projectId) => studioRoutes.getProjects().some((p) => p.id === projectId),
+    authorizeProjectPermission: studioRoutes.authorizeProjectPermission,
+    logger: runtime.logger,
+  });
+  mountCatalogDomainRoutes(app, {
+    authService: studioAuth,
+    projectExists: (projectId) => studioRoutes.getProjects().some((p) => p.id === projectId),
+    authorizeProjectPermission: studioRoutes.authorizeProjectPermission,
+    storageBridge: projectSourceRoutes.storageBridge,
+    logger: runtime.logger,
+  });
   studioRoutes.onProjectDeleted((deletedProjectId) => {
     runtimeEnvConfig.purgeProjectData(deletedProjectId);
     multiDatabaseRoutes.purgeProjectData(deletedProjectId);
     aiEngRoutes.purgeProjectData(deletedProjectId);
     webAiRoutes.purgeProjectData(deletedProjectId);
     packageRegistryRoutes.purgeProjectData(deletedProjectId);
+    projectSourceRoutes.purgeProjectData(deletedProjectId);
   });
   studioAuth.onAccountDeleted((deletedUserId) => {
     studioRoutes.removeUserMemberships(deletedUserId);

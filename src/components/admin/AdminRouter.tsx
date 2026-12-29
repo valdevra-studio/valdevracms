@@ -35,6 +35,9 @@ const ProjectOperationsView = lazy(() =>
 const ProjectPackagesView = lazy(() =>
   import('./projects/ProjectPackagesView').then((mod) => ({ default: mod.ProjectPackagesView }))
 );
+const ProjectSourceView = lazy(() =>
+  import('./projects/ProjectSourceView').then((mod) => ({ default: mod.ProjectSourceView }))
+);
 const MultiDatabaseWorkspace = lazy(() =>
   import('@/src/plugins/valdevra-multi-database/components/MultiDatabaseWorkspace').then((mod) => ({
     default: mod.MultiDatabaseWorkspace,
@@ -93,6 +96,12 @@ const DocsHubView = lazy(() =>
 );
 const CoreProView = lazy(() =>
   import('./CoreProView').then((mod) => ({ default: mod.CoreProView }))
+);
+const StudioCatalogView = lazy(() =>
+  import('./StudioCatalogView').then((mod) => ({ default: mod.StudioCatalogView }))
+);
+const StudioReconstructionConsole = lazy(() =>
+  import('./StudioReconstructionConsole').then((mod) => ({ default: mod.StudioReconstructionConsole }))
 );
 const DeveloperWorkspaceView = lazy(() =>
   import('@/src/catalog/dashboard-themes/ai-web-builder-pro/components/DeveloperWorkspace').then((mod) => ({
@@ -160,27 +169,27 @@ function formatBreadcrumbSlug(slug: string): string {
 function formatCatalogBreadcrumb(tab: string): string {
   switch (tab) {
     case 'all':
-      return 'Catalog / All';
+      return 'Project Catalog / All';
     case 'master-plugins':
-      return 'Catalog / Master';
+      return 'Project Catalog / Master';
     case 'framework-packages':
-      return 'Catalog / Packages';
+      return 'Project Catalog / Packages';
     case 'themes':
-      return 'Catalog / Themes';
+      return 'Project Catalog / Themes';
     case 'dashboard-themes':
-      return 'Catalog / Themes / Dashboard';
+      return 'Project Catalog / Themes / Dashboard';
     case 'dashboard-plugins':
-      return 'Catalog / Plugins / Dashboard';
+      return 'Project Catalog / Plugins / Dashboard';
     case 'widgets':
-      return 'Catalog / Widgets';
+      return 'Project Catalog / Widgets';
     case 'website-widgets':
-      return 'Catalog / Widgets / Website';
+      return 'Project Catalog / Widgets / Website';
     case 'dashboard-widgets':
-      return 'Catalog / Widgets / Dashboard';
+      return 'Project Catalog / Widgets / Dashboard';
     case 'core':
-      return 'Catalog / Core';
+      return 'Project Catalog / Studio Catalog Redirect';
     default:
-      return 'Catalog / Plugins';
+      return 'Project Catalog / Plugins';
   }
 }
 
@@ -209,6 +218,7 @@ export function AdminRouter() {
       case 'project-dashboard-theme-settings':
       case 'project-plugins':
       case 'project-packages':
+      case 'project-source':
       case 'project-plugins-install':
       case 'project-plugin-settings':
       case 'project-core':
@@ -420,6 +430,18 @@ export function AdminRouter() {
         breadcrumb = `${proj?.name ?? route.projectId} / Packages`;
         boundaryKey = `/admin/projects/${route.projectId}/packages`;
         content = <ProjectPackagesView key={route.projectId} projectId={route.projectId} />;
+        break;
+      }
+      case 'project-source': {
+        const proj = (snapshot?.projects ?? []).find((p) => p.id === route.projectId);
+        breadcrumb = `${proj?.name ?? route.projectId} / Source & Imports`;
+        boundaryKey = `/admin/projects/${route.projectId}/source`;
+        const rawTab = queryParams.tab;
+        const allowedTabs = ['files', 'reconstruct', 'writer', 'blueprints', 'plugins', 'themes', 'integrate', 'backups'] as const;
+        const initialTab = allowedTabs.includes(rawTab as (typeof allowedTabs)[number])
+          ? (rawTab as (typeof allowedTabs)[number])
+          : 'files';
+        content = <ProjectSourceView key={route.projectId} projectId={route.projectId} initialTab={initialTab} />;
         break;
       }
       case 'project-plugin-settings': {
@@ -722,6 +744,20 @@ export function AdminRouter() {
       case 'users':
         breadcrumb = 'Users & RBAC';
         content = <RbacUsersView />;
+        break;
+      case 'studio-catalog':
+        breadcrumb = 'Studio Catalog';
+        boundaryKey = '/admin/studio-catalog';
+        content = <StudioCatalogView />;
+        break;
+      case 'studio-reconstruction':
+        breadcrumb = 'Studio / Source Reconstruction Engine';
+        boundaryKey = '/admin/reconstruction';
+        content = (
+          <StudioReconstructionConsole
+            initialProjectId={typeof queryParams.project === 'string' ? queryParams.project : undefined}
+          />
+        );
         break;
       case 'core': {
         const isBuiltIn = isValidCoreProBuiltinSection(route.sectionId);

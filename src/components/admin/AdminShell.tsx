@@ -41,6 +41,7 @@ import { FRAMEWORK_PACKAGES_CATALOG } from '@/src/catalog/frameworkPackagesCatal
 import { MASTER_PLUGIN_CATALOG } from '@/src/catalog/masterPluginsCatalog';
 import { AI_PLATFORM_PLUGIN_ID } from '@/src/plugins/valdevra-ai-agent-development-platform/manifest';
 import { SOCIAL_MASTER_PLUGIN_ID } from '@/src/plugins/valdevra-social-master/manifest';
+import { CORE_PRO_PLUGIN_ID } from '@/src/modules/core-pro';
 import { getAccessibleForeground, getContrastRatio } from '@/src/core/colorContrast';
 import { navigateWithValdevra, useValdevraSearch } from '@/src/core/navigation';
 import { cmsRoutes, resolveProjectPluginRoute, resolveProjectPreviewHref } from '@/src/core/routes';
@@ -67,6 +68,8 @@ type PrimaryMenuId =
   | 'themes'
   | 'plugins'
   | 'catalog'
+  | 'studio-catalog'
+  | 'reconstruction'
   | 'deploy'
   | 'docs'
   | 'system';
@@ -100,7 +103,9 @@ const STUDIO_PRIMARY_ITEMS: {
   { id: 'dashboard', label: 'Dashboard', defaultPath: cmsRoutes.admin(), icon: LayoutDashboard },
   { id: 'projects', label: 'Projects', defaultPath: cmsRoutes.projects(), icon: Layers },
   { id: 'domains', label: 'Domains', defaultPath: cmsRoutes.domains(), icon: Globe },
-  { id: 'catalog', label: 'Catalog', defaultPath: cmsRoutes.catalog('plugins'), icon: Store },
+  { id: 'catalog', label: 'Project Catalog', defaultPath: cmsRoutes.catalog('plugins'), icon: Store },
+  { id: 'studio-catalog', label: 'Studio Catalog', defaultPath: cmsRoutes.studioCatalog(), icon: Cpu },
+  { id: 'reconstruction', label: 'Reconstruction', defaultPath: cmsRoutes.studioReconstruction(), icon: Code2 },
   { id: 'docs', label: 'Docs', defaultPath: cmsRoutes.docs(), icon: BookOpen },
   { id: 'system', label: 'System', defaultPath: cmsRoutes.settings(), icon: Settings },
 ];
@@ -116,7 +121,7 @@ function buildProjectPrimaryItems(projectId: string): {
     { id: 'content', label: 'Content', defaultPath: cmsRoutes.projectContent(projectId), icon: Files },
     { id: 'themes', label: 'Themes', defaultPath: cmsRoutes.projectThemes(projectId), icon: Palette },
     { id: 'plugins', label: 'Plugins', defaultPath: cmsRoutes.projectPlugins(projectId), icon: Puzzle },
-    { id: 'catalog', label: 'Catalog', defaultPath: cmsRoutes.projectCatalog(projectId, 'plugins'), icon: Store },
+    { id: 'catalog', label: 'Project Catalog', defaultPath: cmsRoutes.projectCatalog(projectId, 'plugins'), icon: Store },
     { id: 'deploy', label: 'Deploy', defaultPath: cmsRoutes.projectSection(projectId, 'deployments'), icon: Server },
     { id: 'system', label: 'Settings', defaultPath: cmsRoutes.projectSection(projectId, 'settings'), icon: Settings },
   ];
@@ -132,7 +137,7 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
     if (!section) return 'dashboard';
     if (section === 'content' || section === 'media' || section === 'menus') return 'content';
     if (section === 'themes' || section === 'dashboard-themes' || section === 'dashboard-theme') return 'themes';
-    if (section === 'plugins' || section === 'packages' || section === 'ext' || section === 'core' || section === 'api') return 'plugins';
+    if (section === 'plugins' || section === 'packages' || section === 'source' || section === 'ext' || section === 'core' || section === 'api') return 'plugins';
     if (section === 'catalog') return 'catalog';
     if (['domains', 'dns', 'deployments', 'environments', 'apis', 'backups', 'monitoring'].includes(section)) {
       return 'deploy';
@@ -149,6 +154,12 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
     pathname.startsWith('/admin/media')
   ) {
     return 'projects';
+  }
+  if (pathname === '/admin/studio-catalog' || pathname.startsWith('/admin/studio-catalog/')) {
+    return 'studio-catalog';
+  }
+  if (pathname === '/admin/reconstruction' || pathname.startsWith('/admin/reconstruction/')) {
+    return 'reconstruction';
   }
   if (
     pathname.startsWith('/admin/catalog') ||
@@ -512,6 +523,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
           items: [
             { id: 'proj-plugins-list', label: 'Project Plugins', path: cmsRoutes.projectPlugins(routeProjectId), icon: Puzzle, badge: String(bucket?.enabledPlugins.length ?? 0) },
             { id: 'proj-packages', label: 'Packages', path: cmsRoutes.projectPackages(routeProjectId), icon: Package },
+            { id: 'proj-source', label: 'Source & Imports', path: cmsRoutes.projectSource(routeProjectId), icon: Code2 },
             { id: 'proj-plugins-catalog', label: 'Plugin Catalog', path: cmsRoutes.projectCatalog(routeProjectId, 'plugins'), icon: Store },
             ...projectPluginSections,
           ],
@@ -519,12 +531,13 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
       }
       if (primary === 'catalog') {
         return {
-          title: 'Catalog',
+          title: 'Project Catalog',
           items: [
             { id: 'proj-cat-plugins', label: 'Plugin Catalog', path: cmsRoutes.projectCatalog(routeProjectId, 'plugins'), icon: Puzzle },
             { id: 'proj-cat-themes', label: 'Theme Catalog', path: cmsRoutes.projectCatalog(routeProjectId, 'themes'), icon: Palette },
             { id: 'proj-cat-master', label: 'Master Plugins', path: cmsRoutes.projectCatalog(routeProjectId, 'master-plugins'), icon: Boxes },
             { id: 'proj-cat-framework-packages', label: 'Packages', path: cmsRoutes.projectCatalog(routeProjectId, 'framework-packages'), icon: Package },
+            { id: 'proj-cat-widgets', label: 'Widgets', path: cmsRoutes.projectCatalog(routeProjectId, 'widgets'), icon: Layers },
           ],
         };
       }
@@ -603,30 +616,78 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
       };
     }
 
+    if (primary === 'studio-catalog') {
+      return {
+        title: 'Studio Catalog',
+        items: [
+          {
+            id: 'studio-cat-core',
+            label: 'Core Modules Only',
+            path: cmsRoutes.studioCatalog(),
+            icon: Cpu,
+            badge: String(snapshot.corePluginCatalogIds.length),
+          },
+          {
+            id: 'studio-cat-core-pro',
+            label: 'Core Pro Settings',
+            path: cmsRoutes.core(),
+            icon: ShieldCheck,
+          },
+        ],
+      };
+    }
+
+    if (primary === 'reconstruction') {
+      return {
+        title: 'Reconstruction',
+        items: [
+          {
+            id: 'recon-console',
+            label: 'Reconstruction Engine',
+            path: cmsRoutes.studioReconstruction(),
+            icon: Code2,
+          },
+          {
+            id: 'recon-projects',
+            label: 'Target Projects',
+            path: cmsRoutes.projects(),
+            icon: Layers,
+            badge: String((snapshot.projects ?? []).length),
+          },
+        ],
+      };
+    }
+
     if (primary === 'catalog') {
-      const pluginsCount = snapshot.pluginCatalogIds.filter(
-        (id) => id !== AI_PLATFORM_PLUGIN_ID && id !== SOCIAL_MASTER_PLUGIN_ID
+      const exclusiveMasterCount = snapshot.pluginCatalogIds.filter(
+        (id) => id === AI_PLATFORM_PLUGIN_ID || id === SOCIAL_MASTER_PLUGIN_ID
       ).length;
+      const pluginsCount = snapshot.pluginCatalogIds.filter(
+        (id) =>
+          id !== AI_PLATFORM_PLUGIN_ID &&
+          id !== SOCIAL_MASTER_PLUGIN_ID &&
+          id !== CORE_PRO_PLUGIN_ID
+      ).length;
+      const masterCount = MASTER_PLUGIN_CATALOG.length + exclusiveMasterCount;
       const totalThemesCount =
         snapshot.themeCatalogIds.length + snapshot.dashboardThemeCatalogIds.length;
       const totalWidgetsCount =
         WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length;
-      const totalCatalogCount =
+      const totalProjectCatalogCount =
         pluginsCount +
-        MASTER_PLUGIN_CATALOG.length +
+        masterCount +
         FRAMEWORK_PACKAGES_CATALOG.length +
         totalThemesCount +
-        totalWidgetsCount +
-        snapshot.corePluginCatalogIds.length;
+        totalWidgetsCount;
       return {
-        title: 'Catalog',
+        title: 'Project Catalog',
         items: [
           {
             id: 'catalog-all',
             label: 'All',
             path: cmsRoutes.catalog('all'),
             icon: Store,
-            badge: String(totalCatalogCount),
+            badge: String(totalProjectCatalogCount),
           },
           {
             id: 'catalog-plugins',
@@ -647,7 +708,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             label: 'Master',
             path: cmsRoutes.catalog('master-plugins'),
             icon: Boxes,
-            badge: String(MASTER_PLUGIN_CATALOG.length),
+            badge: String(masterCount),
           },
           {
             id: 'catalog-framework-packages',
@@ -662,13 +723,6 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             path: cmsRoutes.catalog('widgets'),
             icon: Layers,
             badge: String(totalWidgetsCount),
-          },
-          {
-            id: 'catalog-core',
-            label: 'Core',
-            path: cmsRoutes.catalog('core'),
-            icon: Cpu,
-            badge: String(snapshot.corePluginCatalogIds.length),
           },
         ],
       };

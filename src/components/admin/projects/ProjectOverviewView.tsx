@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Code2,
+  Cpu,
   Database,
   ExternalLink,
   Files,
@@ -165,6 +166,8 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
       items: [
         { label: 'Plugins', meta: `${activePluginCount} enabled`, icon: Puzzle, href: cmsRoutes.projectPlugins(project.id) },
         { label: 'Packages', meta: 'Registry & lockfile', icon: Package, href: cmsRoutes.projectPackages(project.id) },
+        { label: 'Source & Imports', meta: 'Code, blueprints & rollback', icon: Code2, href: cmsRoutes.projectSource(project.id) },
+        { label: 'Source Reconstruction', meta: 'Read-only → JSON → Inspect', icon: Cpu, href: cmsRoutes.projectSource(project.id, { tab: 'reconstruct' }) },
         { label: 'Multi-Database', meta: 'Routing & backups', icon: Database, href: cmsRoutes.projectDatabases(project.id) },
         { label: 'API Keys', meta: `${apiKeyCount} active`, icon: Lock, href: cmsRoutes.projectSection(project.id, 'apis') },
       ],
@@ -184,7 +187,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
       subtitle: 'Backups, health, team roles & configuration',
       items: [
         { label: 'Backups', meta: plural(backupCount, 'snapshot'), icon: Database, href: cmsRoutes.projectSection(project.id, 'backups') },
-        { label: 'Monitoring', meta: formatStatusWord(project.health), icon: Activity, href: cmsRoutes.projectSection(project.id, 'monitoring') },
+        { label: 'Monitoring', meta: project.health === 'healthy' ? 'Local checks' : formatStatusWord(project.health), icon: Activity, href: cmsRoutes.projectSection(project.id, 'monitoring') },
         { label: 'Users & Roles', meta: plural(members.length, 'member'), icon: Users, href: cmsRoutes.projectSection(project.id, 'users') },
         { label: 'Settings', meta: 'Config & routing', icon: Settings, href: cmsRoutes.projectSection(project.id, 'settings') },
       ],

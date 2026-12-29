@@ -10,6 +10,7 @@ import {
   Puzzle,
   Server,
   Trash2,
+  Upload,
 } from '@/src/valdevra/iconsReact';
 import {
   DNS_ADAPTER_REGISTRY,
@@ -23,6 +24,11 @@ import {
   type ProjectIsolationStrategy,
 } from '@valdevra-cms/projects';
 import { getRequiredPluginIdsForTheme } from '@/src/catalog/themeRecipes';
+import { importProjectBlueprintJson } from '@/src/core/projectSourceClient';
+import {
+  validateBlueprintJson,
+  type ParsedBlueprintImport,
+} from '@/src/core/projectSourceValidation';
 import { useValdevraRouter } from '@/src/core/navigation';
 import { cmsRoutes } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
@@ -59,6 +65,10 @@ export function CreateProjectWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmDeleteBpId, setConfirmDeleteBpId] = useState<string | null>(null);
   const [blueprintMsg, setBlueprintMsg] = useState<string | null>(null);
+  const [importBpOpen, setImportBpOpen] = useState(false);
+  const [importBpJsonText, setImportBpJsonText] = useState('');
+  const [importBpError, setImportBpError] = useState<string | null>(null);
+  const [importedBlueprint, setImportedBlueprint] = useState<ParsedBlueprintImport | null>(null);
 
   const customBlueprints = snapshot?.customBlueprints;
   const blueprints = useMemo(() => {
@@ -137,10 +147,53 @@ export function CreateProjectWizard() {
         setError(res.error);
         return;
       }
+      if (importedBlueprint) {
+        const bpRes = await importProjectBlueprintJson(res.project.id, {
+          blueprint: importedBlueprint.raw,
+          strategy: 'preserve-existing',
+          writeStarterFiles: true,
+        });
+        if (!bpRes.ok) {
+          kernel.notify({
+            title: 'Project created; blueprint JSON pending sign-in',
+            description: `Open Source & Imports inside "${res.project.name}" to apply "${importedBlueprint.name}" (${bpRes.error}).`,
+            variant: 'warning',
+          });
+        } else {
+          kernel.notify({
+            title: `Imported blueprint "${importedBlueprint.name}"`,
+            description: `Scoped exclusively to "${res.project.name}".`,
+            variant: 'success',
+          });
+        }
+      }
       router.push(cmsRoutes.project(res.project.id));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleApplyImportedBlueprintJson = (rawText: string) => {
+    setImportBpError(null);
+    const parsed = validateBlueprintJson(rawText);
+    if (!parsed.ok) {
+      setImportBpError(parsed.error);
+      return;
+    }
+    const bp = parsed.blueprint;
+    setImportedBlueprint(bp);
+    setBlueprintId(bp.id);
+    if (bp.defaultIsolation) setIsolationStrategy(bp.defaultIsolation);
+    if (bp.recommendedThemeId && themes.some((t) => t.manifest.id === bp.recommendedThemeId)) {
+      setThemeId(bp.recommendedThemeId);
+    }
+    const validPlugins = Array.from(new Set([...bp.requiredPluginIds, ...bp.optionalPluginIds])).filter(
+      (id) => plugins.some((p) => p.manifest.id === id)
+    );
+    if (validPlugins.length > 0) setSelectedPlugins(validPlugins);
+    if (!description.trim() && bp.description) setDescription(bp.description);
+    setImportBpOpen(false);
+    setBlueprintMsg(`Loaded project-only JSON blueprint "${bp.name}" (${bp.sourceFiles.length} starter file(s)). It will be stored exclusively inside this new project.`);
   };
 
   return (
@@ -248,13 +301,119 @@ export function CreateProjectWizard() {
         {step === 1 ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold">2. Choose Application Blueprint</h2>
-              {blueprintMsg ? (
-                <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  {blueprintMsg}
-                </span>
-              ) : null}
+              <div>
+                <h2 className="text-base font-bold">2. Choose Application Blueprint</h2>
+                {blueprintMsg ? (
+                  <p className="mt-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    {blueprintMsg}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportBpError(null);
+                  setImportBpOpen((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                IMPORT (JSON)
+              </button>
             </div>
+            {importBpOpen ? (
+              <div
+                className="rounded-xl border p-4 space-y-3"
+                style={{
+                  borderColor: 'var(--dash-border, #cbd5e1)',
+                  backgroundColor: 'var(--dash-card-bg, #f8fafc)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs opacity-75">
+                    Import a JSON blueprint exclusively for this new project. It is <strong>never</strong> added to the global Studio registry.
+                  </p>
+                  <label
+                    className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                    style={{ borderColor: 'var(--dash-border, #cbd5e1)', backgroundColor: 'var(--dash-surface-bg, #ffffff)' }}
+                  >
+                    <Upload className="h-3 w-3" />
+                    Choose .json file
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        void file.text().then((txt) => setImportBpJsonText(txt));
+                      }}
+                    />
+                  </label>
+                </div>
+                <textarea
+                  rows={8}
+                  value={importBpJsonText}
+                  onChange={(e) => setImportBpJsonText(e.target.value)}
+                  placeholder='{"id":"my-project-bp","name":"My Starter","version":"1.0.0","category":"Custom","sourceFiles":[{"path":"src/hello.ts","content":"export const hi = true;"}]}'
+                  aria-label="Project blueprint JSON"
+                  spellCheck={false}
+                  className="w-full rounded-lg border p-3 font-mono text-xs"
+                  style={{
+                    borderColor: 'var(--dash-border, #cbd5e1)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                />
+                {importBpError ? (
+                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{importBpError}</p>
+                ) : null}
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setImportBpOpen(false)}
+                    className="rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer"
+                    style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyImportedBlueprintJson(importBpJsonText)}
+                    className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
+                  >
+                    Use Blueprint for This Project
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {importedBlueprint ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-400 bg-indigo-50/70 p-3.5 text-xs dark:border-indigo-500/60 dark:bg-indigo-950/40">
+                <div>
+                  <p className="font-bold">
+                    {importedBlueprint.name}{' '}
+                    <span className="font-mono font-normal opacity-70">
+                      (project-only · v{importedBlueprint.version} · {importedBlueprint.sourceFiles.length} file(s))
+                    </span>
+                  </p>
+                  {importedBlueprint.description ? (
+                    <p className="mt-0.5 opacity-75">{importedBlueprint.description}</p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportedBlueprint(null);
+                    setBlueprintId('corporate-website');
+                    setBlueprintMsg(null);
+                  }}
+                  className="rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                >
+                  Clear
+                </button>
+              </div>
+            ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
               {blueprints.map((bp) => {
                 const isCustom = !defaultBlueprintRegistry.isBuiltin(bp.id);
@@ -584,7 +743,9 @@ export function CreateProjectWizard() {
               </div>
               <div>
                 <dt className="opacity-60">Blueprint</dt>
-                <dd className="font-semibold">{activeBlueprint?.name}</dd>
+                <dd className="font-semibold">
+                  {importedBlueprint ? `${importedBlueprint.name} (project-only JSON)` : activeBlueprint?.name}
+                </dd>
               </div>
               <div>
                 <dt className="opacity-60">Theme</dt>

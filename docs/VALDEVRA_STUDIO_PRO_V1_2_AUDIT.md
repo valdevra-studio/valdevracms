@@ -16,7 +16,7 @@
 | Frontend / app theme folders | **13** | `src/themes/*` (excl. `shared`) | 13/13 compliant |
 | Dashboard theme workspaces | **1** dir (+6 catalog entries) | `src/catalog/dashboard-themes/ai-web-builder-pro` | Active AI Web Builder Pro dashboard theme + classic/modern catalog entries |
 | Server route / infra modules | **19** | `src/server/*.ts` (excl. tests) | Includes `projectRoutes.ts`, `packageRegistryRoutes.ts`, `webAiRoutes.ts`, `aiRoutes.ts`, `aiEngineeringRoutes.ts`, `multiDatabaseRoutes.ts`, `studioAuth.ts`, `configVaultCrypto.ts`, `dnsAdapters.ts`, `runtimeEnvConfig.ts` |
-| Global Catalog total | **300** | `AdminShell.tsx` / `CatalogView.tsx` / `StudioDashboardView.tsx` | `54` Plugins + `19` Themes + `10` Master + `175` Packages (`@valdevra`) + `26` Widgets + `16` Core |
+| Global Catalog total | **302** | `AdminShell.tsx` / `CatalogView.tsx` / `StudioDashboardView.tsx` | `54` Plugins + `19` Themes + `12` Master (`10` bundles + `2` exclusive) + `175` Packages (`@valdevra`) + `26` Widgets + `16` Core |
 | Source test files (`src/`) | **42** | `src/**/*.test.ts` | Plus 20 independent `@valdevra-cms/*` package test suites |
 
 **Repository Metadata Honesty:** No `.git` directory is present in this sandbox; exact branch names and commit SHAs are unavailable and are **not** fabricated.
@@ -106,6 +106,11 @@
     - Added missing `-800`/`-900`/`-950` shade mappings (`blue`, `sky`, `cyan`, `teal`, `indigo`, `violet`, `purple`, `emerald`, `amber`, `red`, `rose`) inside the scoped admin dark-mode stylesheet so tinted status banners never render dark-on-dark.
 31. **Readable Breadcrumbs & Titles (`src/components/admin/AdminRouter.tsx`, FIXED 2026-12-29):**
     - Added `environment`, `Plugin Configs`, `EXTENSIONS_TAB_LABELS`, and `formatBreadcrumbSlug()` across settings, extensions, and global/project Core Pro routes (`Environment · Settings`, `Plugin Configs · Settings`, `System Health · Themes & Plugins`).
+32. **Global Catalog Count Consistency (`300` → `302`), Visual Polish & Release-Gate CI Wiring (FIXED 2026-12-29):**
+    - Counted both exclusive master suites (`AI_PLATFORM_PLUGIN_ID`, `SOCIAL_MASTER_PLUGIN_ID`) in `masterCount` (`10 → 12`) and `totalCatalogCount` (`300 → 302`) across `AdminShell.tsx` and `StudioDashboardView.tsx`, and added their category counts in `CatalogView.tsx` (`AI Development`: `2 → 3`, `Social Ecosystem`: `0 → 1`).
+    - Moved the 4 Master Suites KPI summary cards to the top of `MasterPluginsCatalogTab.tsx` above the 2 exclusive Master cards.
+    - Updated `StudioDashboardView.tsx` `Blueprints` KPI subtext to `'Reusable architectures'`, updated `ProjectOverviewView.tsx` `Monitoring` meta from `'Healthy'` to `'Local checks'` when healthy, and added subtle interior skeleton bars to `DashboardThemePreviewMini.tsx` wide preview cards.
+    - Wired `tools/release/check-docs.mjs` and `tools/testing/docs.test.mjs` into `tools/release/run-release-gate.mjs` (`11/11` checks), and updated `.github/workflows/packages-ci.yml` to run `npm run build` and `npm run release:gate`.
 
 ---
 
@@ -122,23 +127,25 @@
 
 | Check | Result | Evidence |
 | --- | --- | --- |
+| `npm run release:gate` | **PASS** | `11/11` checks passed in `67504ms` (cycles, alignment, NPM readiness, changelog, origins, docs, SBOM gen/check, provenance gen/check, release tool tests) |
 | `npm run build:packages` | **PASS** | 25/25 workspace packages built cleanly |
-| `npm run build` | **PASS** | Vite production bundle built in `1.75s` (0 chunk-size warnings) |
+| `npm run build` | **PASS** | Vite production bundle built cleanly (0 chunk-size warnings) |
 | `npm run deps:check` | **PASS** | 5 `@valdevra/*` + 20 `@valdevra-cms/*`, 0 cycles |
 | `npm run valdevra:check` | **PASS** | 5 `@valdevra/*` aligned @ `v1.1.0`, 0 broken re-exports, `dist/` present |
 | `npm run release:check` | **PASS** | 20/20 `@valdevra-cms/*` packages NPM ready |
+| `npm run docs:check` | **PASS** | 80 markdown files, 25 workspace packages, 0 broken links, 0 legacy URLs, 0 undocumented subpaths |
 | `npm run sbom:check` / `npm run sbom:generate` | **PASS** | CycloneDX 1.5, 25/25 workspace packages SHA-256 hashed, 55 components, 26 dependency nodes |
 | `npm run origins:check` | **PASS** | 821 files scanned (`dist: yes`), 0 external CDN/font/script/style violations, 26 manifests checked, 0 `workspace:` leaks |
 | `npm run provenance:check` / `npm run provenance:generate` | **PASS** | in-toto v1, 25/25 workspace packages hashed, 45 `dist/` bundles hashed, `sbomLinked=true`, `sourceRevision=null`, `signing=unsigned-local` |
-| `node --test tools/testing/{sbom,origins,provenance}.test.mjs` | **PASS** | 6/6 tests passed (372ms) |
+| `node --test tools/testing/{sbom,origins,provenance,docs}.test.mjs` | **PASS** | Passed inside `release:gate` (`[11/11]`, `549ms`) |
 | `npm run test:packages` | **PASS** | 20/20 `@valdevra-cms/*` independent package test suites passed |
 | `npm run pack:verify` | **PASS** | 23 packed tarballs verified in isolated external consumer (`healthOk: true`) |
 | `npm run valdevra -- doctor` | **PASS** | 15/15 checks passed (`AI Platform Packages: 0/6` optional workspace modules absent) |
 | `npm run valdevra -- audit` | **PASS** | 15/15 checks passed (142.38ms) |
 | `npm run typecheck` | **PASS** | Exit 0 |
-| `npm test` (Vitest) | **PASS** | 32/32 test files, 291/291 tests passed (23.99s) |
-| `compile_applet` & `lint_applet` | **PASS** | Verified cleanly below (0 errors) |
-| Live Production HTTP & Chromium (`PORT=3993`) | **PASS** | `HEAD /` (`200`, no `X-Frame-Options`), `GET /api/health` (`200`, no `x-powered-by`, no wildcard CORS), `GET /api/studio/projects` (`401`, no `x-powered-by`), `GET /api/studio/npm/-/ping` (`200`); `/`, `/admin`, `/admin/projects/project-default` verified at `1440×900` (**0 errors, 0 warnings, 0 overflow**, Dashboard link + Grid/Line/Boxed toggle present) |
+| `npm test` (Vitest) | **PASS** | 32/32 test files, 291/291 tests passed (`20.54s`) |
+| `compile_applet` & `lint_applet` | **PASS** | Build succeeded; `eslint .` completed with 0 errors |
+| Live Dev Server Chromium (`1440×900`) | **PASS** | Verified `/admin` (`302`, `Reusable architectures`), `/admin/projects/project-default` (`Local checks`), `/admin/catalog/master-plugins` (`All 302`, `Master 12`, `AI Development 3`, `Social Ecosystem 1`, KPI strip at top), `/admin/themes/dashboard` (skeleton bars rendered cleanly); **0 console errors, 0 warnings, 0 overflow** |
 
 ---
 

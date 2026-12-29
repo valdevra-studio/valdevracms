@@ -436,24 +436,6 @@ export function MasterPluginsCatalogTab({
 
   return (
     <div className="space-y-4">
-      {showSocialMasterCard && socialMasterEntry ? (
-        <SocialMasterCatalogCard
-          entry={socialMasterEntry}
-          kernel={kernel}
-          isActive={socialMasterActive}
-          canManage={canManage}
-          defaultExpanded={false}
-        />
-      ) : null}
-      {showAiPlatformCard && aiPlatformEntry ? (
-        <AiPlatformMasterCard
-          entry={aiPlatformEntry}
-          kernel={kernel}
-          isActive={aiPlatformActive}
-          canManage={canManage}
-          defaultExpanded={false}
-        />
-      ) : null}
       {!embedded ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
@@ -497,6 +479,24 @@ export function MasterPluginsCatalogTab({
             </p>
           </div>
         </div>
+      ) : null}
+      {showSocialMasterCard && socialMasterEntry ? (
+        <SocialMasterCatalogCard
+          entry={socialMasterEntry}
+          kernel={kernel}
+          isActive={socialMasterActive}
+          canManage={canManage}
+          defaultExpanded={false}
+        />
+      ) : null}
+      {showAiPlatformCard && aiPlatformEntry ? (
+        <AiPlatformMasterCard
+          entry={aiPlatformEntry}
+          kernel={kernel}
+          isActive={aiPlatformActive}
+          canManage={canManage}
+          defaultExpanded={false}
+        />
       ) : null}
 
       <div className={embedded ? 'grid grid-cols-1 gap-4 xl:grid-cols-2' : 'space-y-4'}>

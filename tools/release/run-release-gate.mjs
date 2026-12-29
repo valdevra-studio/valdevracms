@@ -12,6 +12,7 @@ const steps = [
   { label: 'CMS package NPM readiness check', cmd: 'node', args: ['tools/release/check-readiness.mjs'] },
   { label: 'Package changelog check', cmd: 'node', args: ['tools/release/generate-changelog.mjs', '--check'] },
   { label: 'Resource-origin & workspace: leak check', cmd: 'node', args: ['tools/release/check-origins.mjs'] },
+  { label: 'Documentation integrity check', cmd: 'node', args: ['tools/release/check-docs.mjs'] },
   { label: 'Generate CycloneDX 1.5 SBOM', cmd: 'node', args: ['tools/release/generate-sbom.mjs'] },
   { label: 'Validate CycloneDX 1.5 SBOM', cmd: 'node', args: ['tools/release/generate-sbom.mjs', '--check'] },
   { label: 'Generate local release provenance', cmd: 'node', args: ['tools/release/generate-provenance.mjs'] },
@@ -19,7 +20,7 @@ const steps = [
   {
     label: 'Release tool unit tests',
     cmd: 'node',
-    args: ['--test', 'tools/testing/sbom.test.mjs', 'tools/testing/origins.test.mjs', 'tools/testing/provenance.test.mjs'],
+    args: ['--test', 'tools/testing/sbom.test.mjs', 'tools/testing/origins.test.mjs', 'tools/testing/provenance.test.mjs', 'tools/testing/docs.test.mjs'],
   },
 ];
 

@@ -44,9 +44,24 @@ export function DashboardThemePreviewMini({
           </div>
           <div className="grid flex-1 grid-cols-3 grid-rows-[auto_1fr] gap-1.5 p-2">
             <div className="col-span-3 h-4 rounded-sm border" style={{ backgroundColor: c.surface, borderColor: c.border }} />
-            <div className="h-full rounded-sm border" style={{ backgroundColor: c.surface, borderColor: c.border }} />
-            <div className="h-full rounded-sm border" style={{ backgroundColor: c.surface, borderColor: c.border }} />
-            <div className="h-full rounded-sm border" style={{ backgroundColor: c.surface, borderColor: c.border }} />
+            <div className="flex h-full flex-col gap-1.5 rounded-sm border p-2" style={{ backgroundColor: c.surface, borderColor: c.border }}>
+              <span className="h-1.5 w-2/3 rounded-sm opacity-45" style={{ backgroundColor: c.text }} />
+              <span className="h-1 w-full rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+              <span className="h-1 w-4/5 rounded-sm opacity-20" style={{ backgroundColor: c.textMuted }} />
+              <span className="mt-auto h-2 w-1/2 rounded-sm opacity-40" style={{ backgroundColor: c.accent }} />
+            </div>
+            <div className="flex h-full flex-col gap-1.5 rounded-sm border p-2" style={{ backgroundColor: c.surface, borderColor: c.border }}>
+              <span className="h-1.5 w-1/2 rounded-sm opacity-45" style={{ backgroundColor: c.text }} />
+              <span className="h-1 w-5/6 rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+              <span className="h-1 w-3/4 rounded-sm opacity-20" style={{ backgroundColor: c.textMuted }} />
+              <span className="mt-auto h-2 w-2/5 rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+            </div>
+            <div className="flex h-full flex-col gap-1.5 rounded-sm border p-2" style={{ backgroundColor: c.surface, borderColor: c.border }}>
+              <span className="h-1.5 w-3/5 rounded-sm opacity-45" style={{ backgroundColor: c.text }} />
+              <span className="h-1 w-full rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+              <span className="h-1 w-2/3 rounded-sm opacity-20" style={{ backgroundColor: c.textMuted }} />
+              <span className="mt-auto h-2 w-1/3 rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+            </div>
           </div>
         </div>
       ) : (
@@ -93,8 +108,21 @@ export function DashboardThemePreviewMini({
                 <span className="h-1.5 w-4 rounded-sm" style={{ backgroundColor: c.accent }} />
                 <span className="h-1 w-6 rounded-sm opacity-40" style={{ backgroundColor: c.textMuted }} />
               </div>
-              <div className="rounded-sm border" style={{ backgroundColor: c.surface, borderColor: c.border }} />
-              <div className="rounded-sm border" style={{ backgroundColor: c.surface, borderColor: c.border }} />
+              <div className="flex flex-col gap-1.5 rounded-sm border p-2" style={{ backgroundColor: c.surface, borderColor: c.border }}>
+                <span className="h-1.5 w-1/2 rounded-sm opacity-45" style={{ backgroundColor: c.text }} />
+                <span className="h-1 w-4/5 rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+                <span className="h-1 w-3/5 rounded-sm opacity-20" style={{ backgroundColor: c.textMuted }} />
+                <span className="mt-auto h-1.5 w-1/3 rounded-sm opacity-45" style={{ backgroundColor: c.accent }} />
+              </div>
+              <div className="flex flex-col gap-1.5 rounded-sm border p-2" style={{ backgroundColor: c.surface, borderColor: c.border }}>
+                <span className="h-1.5 w-2/5 rounded-sm opacity-45" style={{ backgroundColor: c.text }} />
+                <span className="h-1 w-3/4 rounded-sm opacity-25" style={{ backgroundColor: c.textMuted }} />
+                <span className="h-1 w-2/3 rounded-sm opacity-20" style={{ backgroundColor: c.textMuted }} />
+                <div className="mt-auto flex gap-1">
+                  <span className="h-1.5 flex-1 rounded-sm opacity-20" style={{ backgroundColor: c.textMuted }} />
+                  <span className="h-1.5 flex-1 rounded-sm opacity-30" style={{ backgroundColor: c.accent }} />
+                </div>
+              </div>
             </div>
           </div>
         </div>

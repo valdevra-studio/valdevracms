@@ -19,8 +19,6 @@ import {
   RotateCcw,
   Search,
   Settings,
-  ShieldAlert,
-  ShieldCheck,
   SlidersHorizontal,
   Store,
   Tag,
@@ -46,7 +44,6 @@ import {
   getDashboardPluginMeta,
   isDashboardPluginId,
 } from '@/src/catalog/dashboardPluginsCatalog';
-import type { CoreConflictAuditReport } from '@/src/core/coreConflictGuard';
 import { navigateWithValdevra, useValdevraSearch } from '@/src/core/navigation';
 import { parseQueryString } from '@/src/core/routing';
 import { cmsRoutes, resolveProjectPreviewHref } from '@/src/core/routes';
@@ -154,8 +151,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
   const [prevTabKey, setPrevTabKey] = useState<string>(initialTab);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [complianceReport, setComplianceReport] = useState<ValdevraComplianceReport | null>(null);
-  const [coreConflictReport, setCoreConflictReport] = useState<CoreConflictAuditReport | null>(null);
-  const [checkingCoreId, setCheckingCoreId] = useState<string | null>(null);
   const [arrangeMode, setArrangeMode] = useState(false);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [showAllTags, setShowAllTags] = useState(false);
@@ -228,6 +223,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
 
   const allStandardPlugins = pluginCatalog.filter((entry) => {
     if (entry.isCoreSdkPlugin || entry.plugin.manifest.isCoreSdkPlugin) return false;
+    if (entry.id === CORE_PRO_PLUGIN_ID) return false;
     if (entry.id === AI_PLATFORM_PLUGIN_ID || entry.id === SOCIAL_MASTER_PLUGIN_ID) return false;
     return true;
   });
@@ -506,8 +502,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
         filteredMasters.length +
         filteredFrameworkPackagesCount +
         filteredWebsiteWidgets.length +
-        filteredDashboardWidgets.length +
-        filteredCorePlugins.length
+        filteredDashboardWidgets.length
       : effectiveShowFrameworkPackages
         ? filteredFrameworkPackagesCount
         : effectiveShowPlugins && !effectiveShowDashboardPlugins
@@ -619,10 +614,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
     : kernel.getUserThemeIds();
   const enabledPluginSet = new Set(
     activeProjectBucket ? activeProjectBucket.enabledPlugins : snapshot.enabledPlugins
-  );
-  const enabledCoreSet = new Set(snapshot.enabledCorePlugins ?? []);
-  const dockedCoreSet = new Set(
-    (snapshot.coreLinkedModules ?? []).filter((pid) => enabledCoreSet.has(pid))
   );
   const activeThemeId = activeProjectId
     ? (activeProjectBucket?.activeThemeId ?? '')
@@ -824,9 +815,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
       )
     )
   );
-  const allCoreCategories = Array.from(
-    new Set(coreCatalog.map((c) => resolveItemCategory(orgState, 'core', c.id, c.category)))
-  );
 
   const allCatalogDescriptors: CatalogItemDescriptor[] = [
     ...allStandardPlugins.map((e) => ({
@@ -887,6 +875,12 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
       MASTER_PLUGIN_CATALOG.forEach((m) =>
         bump(resolveItemCategory(orgState, 'master', m.id, m.category))
       );
+      if (pluginCatalog.some((e) => e.id === AI_PLATFORM_PLUGIN_ID)) {
+        bump('AI Development');
+      }
+      if (pluginCatalog.some((e) => e.id === SOCIAL_MASTER_PLUGIN_ID)) {
+        bump('Social Ecosystem');
+      }
     } else if (primarySection === 'themes' || (primarySection === 'all' && allFilter === 'themes')) {
       themeCatalog
         .filter((c) =>
@@ -928,7 +922,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
   const visibleThemes = filteredThemes.slice(0, visibleCount);
   const visibleDashboardThemes = filteredDashboardThemes.slice(0, visibleCount);
   const visibleDashboardPlugins = filteredDashboardPlugins.slice(0, visibleCount);
-  const visibleCorePlugins = filteredCorePlugins.slice(0, visibleCount);
 
   const navigateAdmin = (path: string) => {
     navigateWithValdevra(path);
@@ -1088,22 +1081,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
     };
   };
 
-  const buildCoreInput = (entry: (typeof coreCatalog)[number]): ComponentSnapshotInput => {
-    const settingsCfg = kernel.getPluginSettingsConfig(entry.id);
-    const values = snapshot.pluginSettings?.[entry.id] as Record<string, unknown> | undefined;
-    return {
-      kind: 'core-plugin',
-      id: entry.id,
-      title: entry.plugin.manifest.name,
-      description: entry.plugin.manifest.description,
-      version: entry.plugin.manifest.version,
-      category: entry.coreSubsystem ?? entry.category,
-      tags: entry.tags,
-      permissions: entry.plugin.manifest.permissions,
-      settingsFields: extractSettingsPreviewFields(settingsCfg?.schema, values),
-    };
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3">
@@ -1111,10 +1088,10 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Store className="h-5 w-5 text-slate-700" aria-hidden="true" />
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">Catalog</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">Project Catalog</h1>
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              Unified catalog for plugins, themes, master suites, packages, widgets, and Core SDK Pro modules. Organize tags, categories, and order manually.
+              Independent catalog for individual projects only — plugins, themes, master suites, packages, and widgets install as isolated project copies. Studio Core modules live exclusively in Studio Catalog.
             </p>
           </div>
           {canManage ? (
@@ -1237,12 +1214,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 label: 'Widgets',
                 Icon: Layers,
               },
-              {
-                id: 'core' as const,
-                target: 'core' as CatalogTab,
-                label: 'Core',
-                Icon: Cpu,
-              },
             ]
           ).map(({ id, target, label, Icon }) => (
             <button
@@ -1272,13 +1243,12 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
           >
             {(
               [
-                { id: 'all', label: `All (${allStandardPlugins.length + themeCatalog.length + dashboardThemeCatalog.length + MASTER_PLUGIN_CATALOG.length + FRAMEWORK_PACKAGES_CATALOG.length + WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length + coreCatalog.length})` },
+                { id: 'all', label: `All (${allStandardPlugins.length + themeCatalog.length + dashboardThemeCatalog.length + MASTER_PLUGIN_CATALOG.length + FRAMEWORK_PACKAGES_CATALOG.length + WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length})` },
                 { id: 'plugins', label: `Plugins (${allStandardPlugins.length})` },
                 { id: 'themes', label: `Themes (${themeCatalog.length + dashboardThemeCatalog.length})` },
                 { id: 'master', label: `Master (${MASTER_PLUGIN_CATALOG.length})` },
                 { id: 'framework-packages', label: `Packages (${FRAMEWORK_PACKAGES_CATALOG.length})` },
                 { id: 'widgets', label: `Widgets (${WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length})` },
-                { id: 'core', label: `Core (${coreCatalog.length})` },
               ] as const
             ).map((opt) => (
               <button
@@ -1437,6 +1407,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
       ) : null}
 
       {/* Filter, Tag, Status, Sort & Search Bar */}
+      {!effectiveShowCore ? (
       <div className="rounded-lg border border-slate-200 bg-white p-3.5 sm:p-4 space-y-3 min-w-0">
         <div className={`flex flex-col gap-3 lg:flex-row lg:items-start ${!effectiveShowFrameworkPackages && categories.length > 1 ? 'lg:justify-between' : 'lg:justify-end'} min-w-0`}>
           {!effectiveShowFrameworkPackages && categories.length > 1 ? (
@@ -1618,11 +1589,12 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
           </div>
         ) : null}
       </div>
+      ) : null}
 
       {/* Tab 0: Unified All Catalog Overview */}
       {isAllOverview ? (
         <div className="space-y-8">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {(
               [
                 { label: 'Plugins', count: filteredPlugins.length, tab: 'plugins' as CatalogTab, Icon: Puzzle },
@@ -1630,7 +1602,6 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 { label: 'Master', count: filteredMasters.length, tab: 'master-plugins' as CatalogTab, Icon: Boxes },
                 { label: 'Packages', count: filteredFrameworkPackagesCount, tab: 'framework-packages' as CatalogTab, Icon: Package },
                 { label: 'Widgets', count: filteredWebsiteWidgets.length + filteredDashboardWidgets.length, tab: 'widgets' as CatalogTab, Icon: Layers },
-                { label: 'Core', count: filteredCorePlugins.length, tab: 'core' as CatalogTab, Icon: Cpu },
               ] as const
             ).map(({ label, count, tab, Icon }) => (
               <button
@@ -2049,66 +2020,25 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 </section>
               ) : null}
 
-              {filteredCorePlugins.length > 0 ? (
-                <section className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-base font-bold text-slate-900">
-                      Core ({filteredCorePlugins.length})
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => switchTab('core')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer"
-                    >
-                      View all core modules
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {filteredCorePlugins.slice(0, search.trim() || activeTag ? 16 : 6).map((entry) => {
-                      const effCat = resolveItemCategory(orgState, 'core', entry.id, entry.category);
-                      const effTags = resolveItemTags(orgState, 'core', entry.id, entry.tags);
-                      return (
-                        <div
-                          key={`all-c-${entry.id}`}
-                          onClick={() => openPluginInspector(entry.id, 'catalog-core')}
-                          className="flex flex-col justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-slate-300 cursor-pointer"
-                        >
-                          <div className="space-y-1.5">
-                            <span className="text-sm font-semibold text-slate-900 block truncate">{entry.plugin.manifest.name}</span>
-                            <p className="text-xs text-slate-600 line-clamp-2">{entry.plugin.manifest.description}</p>
-                            <CatalogTagChips tags={effTags} activeTag={activeTag} onSelectTag={handleSelectTag} maxVisible={3} />
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-slate-500">{effCat} · v{entry.plugin.manifest.version}</span>
-                            {canManage ? (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOrganizerTarget({
-                                    kind: 'core',
-                                    id: entry.id,
-                                    name: entry.plugin.manifest.name,
-                                    defaultCategory: entry.category,
-                                    defaultTags: entry.tags,
-                                    availableCategories: allCoreCategories,
-                                    suggestedTags,
-                                  });
-                                }}
-                                aria-label={`Edit tags and category for ${entry.plugin.manifest.name}`}
-                                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
-                              >
-                                <Tag className="h-3 w-3" aria-hidden="true" />
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              ) : null}
+              {/* Studio Core modules are excluded from Project Catalog overview */}
+              <section className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                <span className="inline-flex items-center gap-1.5">
+                  <Cpu className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
+                  <span>
+                    <strong>Studio Core modules</strong> are isolated from Project Catalog and cannot be installed into projects.
+                  </span>
+                </span>
+                {!activeProjectId ? (
+                  <button
+                    type="button"
+                    onClick={() => navigateAdmin(cmsRoutes.studioCatalog())}
+                    className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:underline cursor-pointer"
+                  >
+                    Open Studio Catalog
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </section>
             </>
           )}
         </div>
@@ -3393,342 +3323,37 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
         );
       })() : null}
 
-      {/* Tab 3: Core Catalog (Core SDK Pro Only) */}
+      {/* Tab 3: Core modules belong exclusively to Studio Catalog */}
       {effectiveShowCore ? (
         <div className="space-y-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-0.5">
-              <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <Cpu className="h-3.5 w-3.5 text-slate-700" aria-hidden="true" />
-                Core SDK Pro Exclusive Modules · {enabledCoreSet.size} / {coreCatalog.length} Extending Core Pro
-              </p>
-              <p className="text-xs text-slate-600">
-                Core Modules extend ValdevraCMS Core Pro exclusively and never install into user plugins or themes. Dock any module inside Core Pro for unified settings.
-              </p>
+          <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
+            <div className="flex items-center gap-2 text-slate-900">
+              <Cpu className="h-5 w-5 text-slate-700" aria-hidden="true" />
+              <h2 className="text-base font-bold">Moved to Studio Catalog</h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <p className="text-sm text-slate-600">
+              Studio Core modules are strictly separated from the Project Catalog and cannot be installed into individual projects. Super administrators can inspect the read-only Studio Core catalog inside Valdevra Studio.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {!activeProjectId ? (
+                <button
+                  type="button"
+                  onClick={() => navigateAdmin(cmsRoutes.studioCatalog())}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                >
+                  <span>Open Studio Catalog</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={() => setCoreConflictReport(kernel.verifyCoreStackConflicts())}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+                onClick={() => switchTab('plugins')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Verify Core Conflicts</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  navigateAdmin(
-                    activeProjectId
-                      ? cmsRoutes.projectCore(activeProjectId, 'core-catalog', { from: 'catalog-core' })
-                      : cmsRoutes.core('core-catalog', { from: 'catalog-core' })
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
-              >
-                <span>Open Core Pro Catalog</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Back to Project Catalog</span>
               </button>
             </div>
           </div>
-
-          {coreConflictReport ? (
-            <div className="rounded-lg border border-slate-200 bg-white overflow-hidden text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  {coreConflictReport.valid ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ShieldAlert className="h-4 w-4 text-red-700 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="font-semibold text-slate-900">
-                    Core Conflict Check: {coreConflictReport.valid ? 'Conflict-Free' : 'Conflicts Detected'} ·{' '}
-                    {coreConflictReport.activeCoreModuleCount} Active
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCoreConflictReport(null)}
-                  className="text-slate-500 hover:text-slate-900 font-medium cursor-pointer"
-                >
-                  Dismiss
-                </button>
-              </div>
-              <p className="px-4 py-2.5 text-slate-600">{coreConflictReport.summary}</p>
-              {coreConflictReport.blockingConflicts.length > 0 ||
-              coreConflictReport.warnings.length > 0 ? (
-                <div className="divide-y divide-slate-100 border-t border-slate-100">
-                  {[...coreConflictReport.blockingConflicts, ...coreConflictReport.warnings].map(
-                    (c) => (
-                      <div key={c.id} className="px-4 py-2 space-y-0.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-900">{c.title}</span>
-                          <span
-                            className={`font-mono text-[10px] uppercase font-semibold ${
-                              c.severity === 'block' ? 'text-red-700' : 'text-amber-700'
-                            }`}
-                          >
-                            {c.scope} · {c.severity}
-                          </span>
-                        </div>
-                        <p className="text-slate-600">{c.reason}</p>
-                        <p className="text-[11px] text-slate-500">Fix: {c.recommendation}</p>
-                      </div>
-                    )
-                  )}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          <CatalogSnapshotBar
-            kernel={kernel}
-            kind="core-plugin"
-            label="Core Modules"
-            items={filteredCorePlugins.map((e) => buildCoreInput(e))}
-            snapshots={snapshots}
-          />
-
-          {visibleCorePlugins.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-              No Core SDK Pro plugins match your search or category filter.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
-              {(() => {
-                const coreOrderedKeys = filteredCorePlugins.map((e) =>
-                  buildCatalogItemKey('core', e.id)
-                );
-                return visibleCorePlugins.map((entry, idx) => {
-                const { plugin } = entry;
-                const id = entry.id;
-                const itemKey = buildCatalogItemKey('core', id);
-                const effCat = resolveItemCategory(orgState, 'core', id, entry.category);
-                const effTags = resolveItemTags(orgState, 'core', id, entry.tags);
-                const isPinned = resolveItemPinned(orgState, 'core', id);
-                const isActive = enabledCoreSet.has(id);
-                const isDocked = dockedCoreSet.has(id);
-                const coreSnapInput = buildCoreInput(entry);
-                const openEditor = () =>
-                  setOrganizerTarget({
-                    kind: 'core',
-                    id,
-                    name: plugin.manifest.name,
-                    defaultCategory: entry.category,
-                    defaultTags: entry.tags,
-                    availableCategories: categories,
-                    suggestedTags,
-                  });
-
-                return (
-                  <div
-                    key={id}
-                    data-catalog-item="core-plugin"
-                    draggable={arrangeMode && canManage}
-                    onDragStart={() => arrangeMode && setDragKey(itemKey)}
-                    onDragOver={(e) => {
-                      if (arrangeMode && dragKey && dragKey !== itemKey) {
-                        e.preventDefault();
-                        if (dragOverKey !== itemKey) setDragOverKey(itemKey);
-                      }
-                    }}
-                    onDragLeave={() => {
-                      if (dragOverKey === itemKey) setDragOverKey(null);
-                    }}
-                    onDrop={(e) => {
-                      if (!arrangeMode || !dragKey || dragKey === itemKey) return;
-                      e.preventDefault();
-                      saveCatalogOrganizationState(
-                        reorderCatalogItemsByDrop(orgState, coreOrderedKeys, dragKey, itemKey)
-                      );
-                      setDragKey(null);
-                      setDragOverKey(null);
-                    }}
-                    onDragEnd={() => {
-                      setDragKey(null);
-                      setDragOverKey(null);
-                    }}
-                    className={`min-w-0 rounded-lg border bg-white p-4 sm:p-5 flex flex-col justify-between gap-4 transition-shadow ${
-                      dragOverKey === itemKey
-                        ? 'border-sky-500 ring-2 ring-sky-400/60'
-                        : isPinned
-                          ? 'border-sky-300 ring-1 ring-sky-100'
-                          : isDocked
-                            ? 'border-emerald-300'
-                            : 'border-slate-200'
-                    } ${arrangeMode && canManage ? 'cursor-grab active:cursor-grabbing' : ''} ${
-                      dragKey === itemKey ? 'opacity-60' : ''
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      {arrangeMode && canManage ? (
-                        <CatalogArrangeControls
-                          label={plugin.manifest.name}
-                          position={idx}
-                          total={filteredCorePlugins.length}
-                          pinned={isPinned}
-                          onMoveUp={() =>
-                            saveCatalogOrganizationState(
-                              moveCatalogItem(orgState, coreOrderedKeys, itemKey, 'up')
-                            )
-                          }
-                          onMoveDown={() =>
-                            saveCatalogOrganizationState(
-                              moveCatalogItem(orgState, coreOrderedKeys, itemKey, 'down')
-                            )
-                          }
-                          onPinTop={() =>
-                            saveCatalogOrganizationState(
-                              moveCatalogItem(orgState, coreOrderedKeys, itemKey, 'top')
-                            )
-                          }
-                          onEdit={openEditor}
-                        />
-                      ) : null}
-                      <FeaturedImageBanner
-                        kernel={kernel}
-                        input={coreSnapInput}
-                        snapshotRecord={snapshots[buildSnapshotKey('core-plugin', id)]}
-                        compact
-                      />
-                      <div className="space-y-2">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h2 className="text-base font-semibold text-slate-900">{plugin.manifest.name}</h2>
-                          {canManage ? (
-                            <button
-                              type="button"
-                              onClick={openEditor}
-                              title={`Edit tags & category for ${plugin.manifest.name}`}
-                              aria-label={`Edit tags and category for ${plugin.manifest.name}`}
-                              className="inline-flex items-center justify-center rounded border border-slate-200 bg-white p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer shrink-0"
-                            >
-                              <Tag className="h-3 w-3" aria-hidden="true" />
-                            </button>
-                          ) : null}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {effCat} ·{' '}
-                          <span className="font-mono">v{plugin.manifest.version}</span> ·{' '}
-                          {isDocked ? (
-                            <span className="font-semibold text-emerald-700">
-                              Active · Docked in Core Pro
-                            </span>
-                          ) : isActive ? (
-                            <span className="font-medium text-amber-700">
-                              Active globally (Not docked in Core Pro)
-                            </span>
-                          ) : (
-                            'Core Catalog'
-                          )}
-                        </p>
-                      </div>
-                      <p className="text-sm text-slate-600">{plugin.manifest.description}</p>
-                      <CatalogTagChips
-                        tags={effTags}
-                        activeTag={activeTag}
-                        onSelectTag={handleSelectTag}
-                        maxVisible={5}
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 pt-3 border-t border-slate-100">
-                      <div className="flex min-w-0 flex-nowrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={!canManage}
-                          aria-label={`${isActive ? 'Deactivate' : 'Activate'} ${plugin.manifest.name} in Core SDK`}
-                          onClick={async () => {
-                            if (isActive) {
-                              await kernel.deactivateCorePlugin(id);
-                            } else {
-                              await kernel.activateCorePlugin(id);
-                              void autoCaptureComponentFeaturedImage(kernel, coreSnapInput, { quiet: true, isAutoTrigger: true });
-                            }
-                          }}
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap disabled:opacity-40 cursor-pointer ${
-                            isActive
-                              ? 'border border-red-300 bg-red-50 text-red-800 hover:bg-red-100'
-                              : 'bg-slate-900 text-white hover:bg-slate-800'
-                          }`}
-                        >
-                          <Power className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {isActive ? 'Deactivate' : 'Activate'}
-                        </button>
-
-                        {isDocked ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              navigateAdmin(
-                                activeProjectId
-                                  ? cmsRoutes.projectCore(activeProjectId, id, { from: 'catalog-core' })
-                                  : cmsRoutes.core(id, { from: 'catalog-core' })
-                              )
-                            }
-                            aria-label={`Open ${plugin.manifest.name} inside ValdevraCMS Core Pro`}
-                            title="Open this docked module inside ValdevraCMS Core Pro"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap cursor-pointer"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>Core Pro</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!canManage}
-                            aria-label={`${isActive ? 'Link' : 'Install'} ${plugin.manifest.name} in Core Pro`}
-                            title="Install, activate, and dock settings inside ValdevraCMS Core Pro"
-                            onClick={async () => {
-                              await kernel.activateModuleFromCorePro(id);
-                              void autoCaptureComponentFeaturedImage(kernel, coreSnapInput, { quiet: true, isAutoTrigger: true });
-                            }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 whitespace-nowrap cursor-pointer"
-                          >
-                            <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>Core Pro</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={checkingCoreId === id}
-                          aria-label={`Check Core conflicts for ${plugin.manifest.name}`}
-                          title="Run dry-run Core SDK Pro & module conflict check"
-                          onClick={() => {
-                            setCheckingCoreId(id);
-                            void kernel
-                              .previewCoreModuleActivation(id, { linkToCorePro: false })
-                              .finally(() => setCheckingCoreId(null));
-                          }}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 whitespace-nowrap cursor-pointer"
-                        >
-                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{checkingCoreId === id ? '...' : 'Check'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`Settings for ${plugin.manifest.name}`}
-                          title={`Configure ${plugin.manifest.name} settings`}
-                          onClick={() => openPluginInspector(id, 'catalog-core')}
-                          className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-                        >
-                          <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-
-                      <span className="font-mono text-[10px] text-slate-400">Core SDK Pro</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              });
-              })()}
-            </div>
-          )}
         </div>
       ) : null}
 
@@ -3797,7 +3422,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
       ) : null}
 
       {/* Infinite Scroll Sentinel & Batch Status */}
-      {!isAllOverview && !isWidgetTab && !isMasterTab && !effectiveShowFrameworkPackages && totalCount > 0 ? (
+      {!isAllOverview && !isWidgetTab && !isMasterTab && !effectiveShowFrameworkPackages && !effectiveShowCore && totalCount > 0 ? (
         <div
           ref={sentinelRef}
           data-testid="catalog-infinite-sentinel"

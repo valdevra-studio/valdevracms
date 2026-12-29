@@ -393,6 +393,9 @@ export const cmsRoutes = {
         : '/admin/core';
     return appendQuery(path, { from: options?.from });
   },
+  studioCatalog: () => '/admin/studio-catalog',
+  studioReconstruction: (projectId?: string) =>
+    appendQuery('/admin/reconstruction', { project: projectId || undefined }),
   api: (tab: DeveloperApiTabId = 'builder') => `/admin/api/${tab}`,
   docs: (chapter?: DocsChapterRouteId) =>
     !chapter || chapter === 'all' ? '/admin/docs' : `/admin/docs/${chapter}`,
@@ -463,6 +466,10 @@ export const cmsRoutes = {
     appendQuery(`/admin/projects/${encodeSeg(projectId)}/packages`, {
       tab: options?.tab,
       pkg: options?.pkg,
+    }),
+  projectSource: (projectId: string, options?: { tab?: string }) =>
+    appendQuery(`/admin/projects/${encodeSeg(projectId)}/source`, {
+      tab: options?.tab,
     }),
   projectDatabases: (projectId: string) =>
     `/admin/projects/${encodeSeg(projectId)}/databases`,
@@ -642,6 +649,8 @@ export type ParsedAdminRoute =
   | { kind: 'catalog-theme'; themeId: string; sectionId?: string }
   | { kind: 'catalog-dashboard-theme'; themeId: string; sectionId?: string }
   | { kind: 'core'; sectionId: string }
+  | { kind: 'studio-catalog' }
+  | { kind: 'studio-reconstruction' }
   | { kind: 'api'; tab: DeveloperApiTabId }
   | { kind: 'docs'; chapter: DocsChapterRouteId }
   | { kind: 'settings'; section: SystemSettingsSectionId }
@@ -674,6 +683,7 @@ export type ParsedAdminRoute =
   | { kind: 'project-api'; projectId: string; tab: DeveloperApiTabId }
   | { kind: 'project-catalog'; projectId: string; tab: CatalogTabId }
   | { kind: 'project-packages'; projectId: string }
+  | { kind: 'project-source'; projectId: string }
   | { kind: 'project-databases'; projectId: string }
   | { kind: 'project-section'; projectId: string; section: ProjectOpsSectionId }
   | { kind: 'project-ext'; projectId: string; pluginId: string; routeId: string }
@@ -710,6 +720,8 @@ export function parseAdminRoute(rawPathname: string): ParsedAdminRoute {
   if (first === 'ai-builder' && segments.length === 1) return { kind: 'ai-builder' };
   if (first === 'agent-studio' && segments.length === 1) return { kind: 'agent-studio' };
   if (first === 'domains' && segments.length === 1) return { kind: 'domains' };
+  if (first === 'studio-catalog' && segments.length === 1) return { kind: 'studio-catalog' };
+  if (first === 'reconstruction' && segments.length === 1) return { kind: 'studio-reconstruction' };
 
   if (first === 'projects') {
     if (!second) return { kind: 'projects' };
@@ -795,6 +807,9 @@ export function parseAdminRoute(rawPathname: string): ParsedAdminRoute {
     }
     if (third === 'packages' && segments.length === 3) {
       return { kind: 'project-packages', projectId };
+    }
+    if (third === 'source' && segments.length === 3) {
+      return { kind: 'project-source', projectId };
     }
     if (third === 'databases' && segments.length === 3) {
       return { kind: 'project-databases', projectId };

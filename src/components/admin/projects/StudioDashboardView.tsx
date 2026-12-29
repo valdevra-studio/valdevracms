@@ -54,16 +54,20 @@ export function StudioDashboardView() {
   const totalDomains = projects.reduce((acc, p) => acc + p.domains.length, 0);
   const blueprintCount = defaultBlueprintRegistry.list().length;
   const activeCount = projects.filter((p) => p.status === 'active').length;
+  const exclusiveMasterCount = snapshot.pluginCatalogIds.filter(
+    (id) => id === AI_PLATFORM_PLUGIN_ID || id === SOCIAL_MASTER_PLUGIN_ID
+  ).length;
   const catalogPluginsCount = snapshot.pluginCatalogIds.filter(
     (id) => id !== AI_PLATFORM_PLUGIN_ID && id !== SOCIAL_MASTER_PLUGIN_ID
   ).length;
+  const catalogMasterCount = MASTER_PLUGIN_CATALOG.length + exclusiveMasterCount;
   const catalogThemesCount =
     snapshot.themeCatalogIds.length + snapshot.dashboardThemeCatalogIds.length;
   const catalogWidgetsCount =
     WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length;
   const catalogTotalCount =
     catalogPluginsCount +
-    MASTER_PLUGIN_CATALOG.length +
+    catalogMasterCount +
     FRAMEWORK_PACKAGES_CATALOG.length +
     catalogThemesCount +
     catalogWidgetsCount +
@@ -202,7 +206,7 @@ export function StudioDashboardView() {
           {
             label: 'Blueprints',
             value: String(blueprintCount),
-            sub: `${snapshot.users.length} platform users`,
+            sub: 'Reusable architectures',
             Icon: Package,
             onClick: undefined as (() => void) | undefined,
           },
