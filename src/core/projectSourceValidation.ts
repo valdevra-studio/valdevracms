@@ -163,15 +163,11 @@ export function hasUnsafeObjectKey(value: unknown, depth = 0): boolean {
 export function safeParseJsonObject(
   rawText: string
 ): { ok: true; data: Record<string, unknown> } | { ok: false; error: string } {
-  if (typeof rawText !== 'string') {
-    return { ok: false, error: 'JSON payload must be a non-empty string.' };
-  }
-  const cleaned = rawText.charCodeAt(0) === 0xfeff ? rawText.slice(1) : rawText;
-  if (!cleaned.trim()) {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
     return { ok: false, error: 'JSON payload must be a non-empty string.' };
   }
   try {
-    const parsed = JSON.parse(cleaned, (key, value) => {
+    const parsed = JSON.parse(rawText, (key, value) => {
       if (FORBIDDEN_JSON_KEYS.has(key)) {
         throw new Error(`Forbidden object key "${key}" rejected.`);
       }

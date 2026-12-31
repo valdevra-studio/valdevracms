@@ -3,7 +3,6 @@ import { ValdevraLoadingPage } from '@/src/plugins/valdevra-loading-page/compone
 import {
   Activity,
   AlertTriangle,
-  Archive,
   Bell,
   BookOpen,
   Boxes,
@@ -16,12 +15,9 @@ import {
   ExternalLink,
   Files,
   FolderOpen,
-  GitBranch,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
-  ListChecks,
-  Lock,
   Menu,
   Moon,
   Navigation,
@@ -29,7 +25,6 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
-  Plug,
   Puzzle,
   Search,
   Settings,
@@ -75,15 +70,6 @@ type PrimaryMenuId =
   | 'catalog'
   | 'studio-catalog'
   | 'reconstruction'
-  | 'ai-engineering'
-  | 'workflows'
-  | 'releases'
-  | 'dependencies'
-  | 'monitoring'
-  | 'security'
-  | 'backups'
-  | 'governance'
-  | 'integrations'
   | 'deploy'
   | 'docs'
   | 'system';
@@ -116,18 +102,10 @@ const STUDIO_PRIMARY_ITEMS: {
 }[] = [
   { id: 'dashboard', label: 'Dashboard', defaultPath: cmsRoutes.admin(), icon: LayoutDashboard },
   { id: 'projects', label: 'Projects', defaultPath: cmsRoutes.projects(), icon: Layers },
+  { id: 'domains', label: 'Domains', defaultPath: cmsRoutes.domains(), icon: Globe },
   { id: 'catalog', label: 'Project Catalog', defaultPath: cmsRoutes.catalog('plugins'), icon: Store },
   { id: 'studio-catalog', label: 'Studio Catalog', defaultPath: cmsRoutes.studioCatalog(), icon: Cpu },
   { id: 'reconstruction', label: 'Reconstruction', defaultPath: cmsRoutes.studioReconstruction(), icon: Code2 },
-  { id: 'ai-engineering', label: 'AI Engineering', defaultPath: cmsRoutes.aiEngineering(), icon: GitBranch },
-  { id: 'workflows', label: 'Workflows', defaultPath: cmsRoutes.workflows(), icon: ListChecks },
-  { id: 'releases', label: 'Releases', defaultPath: cmsRoutes.releases(), icon: Server },
-  { id: 'dependencies', label: 'Dependencies', defaultPath: cmsRoutes.dependencies(), icon: Package },
-  { id: 'monitoring', label: 'Monitoring', defaultPath: cmsRoutes.monitoring(), icon: Activity },
-  { id: 'security', label: 'Security', defaultPath: cmsRoutes.security(), icon: Lock },
-  { id: 'backups', label: 'Backups', defaultPath: cmsRoutes.backups(), icon: Archive },
-  { id: 'governance', label: 'Governance', defaultPath: cmsRoutes.governance(), icon: ShieldCheck },
-  { id: 'integrations', label: 'Integrations', defaultPath: cmsRoutes.integrations(), icon: Plug },
   { id: 'docs', label: 'Docs', defaultPath: cmsRoutes.docs(), icon: BookOpen },
   { id: 'system', label: 'System', defaultPath: cmsRoutes.settings(), icon: Settings },
 ];
@@ -182,38 +160,6 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
   }
   if (pathname === '/admin/reconstruction' || pathname.startsWith('/admin/reconstruction/')) {
     return 'reconstruction';
-  }
-  if (pathname === '/admin/ai-engineering' || pathname.startsWith('/admin/ai-engineering/')) {
-    return 'ai-engineering';
-  }
-  if (pathname === '/admin/workflows' || pathname.startsWith('/admin/workflows/')) {
-    return 'workflows';
-  }
-  if (pathname === '/admin/releases' || pathname.startsWith('/admin/releases/')) {
-    return 'releases';
-  }
-  if (pathname === '/admin/dependencies' || pathname.startsWith('/admin/dependencies/')) {
-    return 'dependencies';
-  }
-  if (pathname === '/admin/monitoring' || pathname.startsWith('/admin/monitoring/')) {
-    return 'monitoring';
-  }
-  if (pathname === '/admin/security' || pathname.startsWith('/admin/security/')) {
-    return 'security';
-  }
-  if (pathname === '/admin/backups' || pathname.startsWith('/admin/backups/')) {
-    return 'backups';
-  }
-  if (
-    pathname === '/admin/governance' ||
-    pathname.startsWith('/admin/governance/') ||
-    pathname === '/admin/audit' ||
-    pathname.startsWith('/admin/audit/')
-  ) {
-    return 'governance';
-  }
-  if (pathname === '/admin/integrations' || pathname.startsWith('/admin/integrations/')) {
-    return 'integrations';
   }
   if (
     pathname.startsWith('/admin/catalog') ||
@@ -647,7 +593,6 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
         items: [
           { id: 'projects-all', label: 'All Projects', path: cmsRoutes.projects(), icon: Layers, badge: String((snapshot.projects ?? []).length) },
           { id: 'projects-new', label: 'Create Project', path: cmsRoutes.projectNew(), icon: FolderOpen },
-          { id: 'projects-domains', label: 'Domains & Routing', path: cmsRoutes.domains(), icon: Globe },
           ...(rootProject
             ? [
                 { id: 'projects-root', label: `Root: ${rootProject.name}`, path: cmsRoutes.project(rootProject.id), icon: Globe, badge: 'ROOT' },
@@ -709,99 +654,6 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             icon: Layers,
             badge: String((snapshot.projects ?? []).length),
           },
-        ],
-      };
-    }
-
-    if (primary === 'ai-engineering') {
-      return {
-        title: 'AI Engineering',
-        items: [
-          { id: 'ai-ledger', label: 'Scope & Governance Ledger', path: cmsRoutes.aiEngineering(), icon: GitBranch },
-          { id: 'ai-recon', label: 'Reconstruction Engine', path: cmsRoutes.studioReconstruction(), icon: Code2 },
-        ],
-      };
-    }
-
-    if (primary === 'workflows') {
-      return {
-        title: 'Workflows',
-        items: [
-          { id: 'wf-runs', label: 'Workflow Runs & Gates', path: cmsRoutes.workflows(), icon: ListChecks },
-          { id: 'wf-releases', label: 'Builds & Releases', path: cmsRoutes.releases(), icon: Server },
-          { id: 'wf-monitoring', label: 'Platform Monitoring', path: cmsRoutes.monitoring(), icon: Activity },
-        ],
-      };
-    }
-
-    if (primary === 'releases') {
-      return {
-        title: 'Releases',
-        items: [
-          { id: 'rel-overview', label: 'Builds & Releases', path: cmsRoutes.releases(), icon: Server },
-          { id: 'rel-workflows', label: 'Workflows & Gates', path: cmsRoutes.workflows(), icon: ListChecks },
-        ],
-      };
-    }
-
-    if (primary === 'dependencies') {
-      return {
-        title: 'Dependencies',
-        items: [
-          { id: 'dep-inventory', label: 'Dependency Inventory', path: cmsRoutes.dependencies(), icon: Package },
-          { id: 'dep-catalog', label: 'Project Catalog', path: cmsRoutes.catalog('framework-packages'), icon: Store },
-        ],
-      };
-    }
-
-    if (primary === 'monitoring') {
-      return {
-        title: 'Monitoring',
-        items: [
-          { id: 'mon-overview', label: 'Platform Monitoring', path: cmsRoutes.monitoring(), icon: Activity },
-          { id: 'mon-health', label: 'Kernel Diagnostics', path: cmsRoutes.health(), icon: ShieldCheck },
-        ],
-      };
-    }
-
-    if (primary === 'security') {
-      return {
-        title: 'Security Center',
-        items: [
-          { id: 'sec-posture', label: 'Isolation & Posture', path: cmsRoutes.security(), icon: Lock },
-          { id: 'sec-audit', label: 'Governance & Audit', path: cmsRoutes.governance(), icon: ShieldCheck },
-          { id: 'sec-backups', label: 'Backups & Recovery', path: cmsRoutes.backups(), icon: Archive },
-        ],
-      };
-    }
-
-    if (primary === 'backups') {
-      return {
-        title: 'Backups & Recovery',
-        items: [
-          { id: 'bak-overview', label: 'Project Backup Index', path: cmsRoutes.backups(), icon: Archive },
-          { id: 'bak-settings', label: 'Platform Backup Tools', path: cmsRoutes.settings('backup'), icon: FolderOpen },
-        ],
-      };
-    }
-
-    if (primary === 'governance') {
-      return {
-        title: 'Governance & Audit',
-        items: [
-          { id: 'gov-policies', label: 'Policies & Audit Trail', path: cmsRoutes.governance(), icon: ShieldCheck },
-          { id: 'gov-security', label: 'Security Center', path: cmsRoutes.security(), icon: Lock },
-          { id: 'gov-rbac', label: 'Users & RBAC', path: cmsRoutes.users(), icon: Settings },
-        ],
-      };
-    }
-
-    if (primary === 'integrations') {
-      return {
-        title: 'Integrations',
-        items: [
-          { id: 'int-registry', label: 'Provider Metadata Registry', path: cmsRoutes.integrations(), icon: Plug },
-          { id: 'int-settings', label: 'Platform Settings', path: cmsRoutes.settings('api'), icon: Settings },
         ],
       };
     }

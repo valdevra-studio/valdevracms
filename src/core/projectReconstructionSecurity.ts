@@ -319,104 +319,10 @@ const TEXT_RULES: Array<{
     message: 'Direct import into Valdevra Studio internal src/core/ detected.',
     fileFilter: isCodeFile,
   },
-  {
-    ruleId: 'VALDEVRA_CATALOG_IMPORT',
-    category: 'unsafe-reference',
-    severity: 'high',
-    pattern: /(?:from|require\s*\()\s*['"][^'"]*(?:src\/catalog\/|src\/server\/|studio-catalog|project-catalog)/,
-    message: 'Direct reference to Valdevra Studio server or protected catalog internals detected.',
-    fileFilter: isCodeFile,
-  },
-  {
-    ruleId: 'EXEC_PHP_SYSTEM',
-    category: 'executable-code',
-    severity: 'high',
-    pattern: /\b(?:system|shell_exec|passthru|exec|proc_open|popen|eval)\s*\(/,
-    message: 'Potentially dangerous PHP OS command or dynamic code execution call detected.',
-    fileFilter: isPhpFile,
-  },
-  {
-    ruleId: 'EXEC_PYTHON_SYSTEM',
-    category: 'executable-code',
-    severity: 'high',
-    pattern: /\b(?:os\.system|os\.popen|subprocess\.(?:Popen|run|call|check_output)|pickle\.loads?|eval|exec)\s*\(/,
-    message: 'Potentially dangerous Python command execution, deserialization, or eval call detected.',
-    fileFilter: isPythonFile,
-  },
-  {
-    ruleId: 'SW_UNEXPECTED_REGISTER',
-    category: 'dangerous-config',
-    severity: 'medium',
-    pattern: /\bnavigator\.serviceWorker\.register\s*\(/,
-    message: 'Service worker registration detected; verify scope and origin before approval.',
-    fileFilter: isCodeFile,
-  },
-  {
-    ruleId: 'REDIRECT_META_REFRESH',
-    category: 'external-resource',
-    severity: 'medium',
-    pattern: /<meta[^>]+http-equiv\s*=\s*["']refresh["'][^>]*url\s*=\s*https?:\/\//i,
-    message: 'HTML meta refresh redirect to an external URL detected.',
-    fileFilter: isHtmlFile,
-  },
-  {
-    ruleId: 'REDIRECT_JS_EXTERNAL',
-    category: 'external-resource',
-    severity: 'medium',
-    pattern: /\blocation\.(?:href\s*=|replace\s*\(|assign\s*\()\s*['"]https?:\/\//i,
-    message: 'Hardcoded JavaScript redirect to an external URL detected.',
-    fileFilter: isCodeFile,
-  },
-  {
-    ruleId: 'PERM_BROWSER_ABUSE',
-    category: 'dangerous-config',
-    severity: 'medium',
-    pattern: /\b(?:Notification\.requestPermission|navigator\.mediaDevices\.getUserMedia|navigator\.clipboard\.writeText)\s*\(/,
-    message: 'Sensitive browser permission API usage detected; verify user intent.',
-    fileFilter: isCodeFile,
-  },
-  {
-    ruleId: 'SVG_INLINE_SCRIPT',
-    category: 'dom-xss-sink',
-    severity: 'high',
-    pattern: /<script\b|\bon(?:load|error|click|mouseover|focus)\s*=/i,
-    message: 'Embedded script or inline event handler detected inside SVG asset.',
-    fileFilter: isSvgFile,
-  },
-  {
-    ruleId: 'SECRET_PRIVATE_KEY_HEADER',
-    category: 'credential-theft',
-    severity: 'critical',
-    pattern: /-----BEGIN\s+(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED)\s+)?PRIVATE\s+KEY-----/,
-    message: 'Embedded private cryptographic key material detected in file content.',
-  },
-  {
-    ruleId: 'SECRET_PROVIDER_TOKEN',
-    category: 'credential-theft',
-    severity: 'high',
-    pattern: /\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk_live_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{16,})\b/,
-    message: 'Potential hardcoded cloud/API secret token detected; verify and strip before reconstruction.',
-  },
 ];
 
 function isCodeFile(file: IRFileRecord): boolean {
   return ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.astro', '.html', '.htm'].includes(file.extension);
-}
-
-function isPhpFile(file: IRFileRecord): boolean {
-  return file.extension === '.php';
-}
-
-function isPythonFile(file: IRFileRecord): boolean {
-  return file.extension === '.py';
-}
-
-function isHtmlFile(file: IRFileRecord): boolean {
-  return file.extension === '.html' || file.extension === '.htm';
-}
-
-function isSvgFile(file: IRFileRecord): boolean {
-  return file.extension === '.svg';
 }
 
 function findLineNumber(text: string, matchIndex: number): number {
@@ -705,29 +611,6 @@ export function inspectInternalProjectIR(ir: InternalProjectIR): SecurityInspect
         category: 'dangerous-build-script',
         severity: 'medium',
         message: `Shell/command script "${file.name}" requires manual review before reconstruction.`,
-      });
-    }
-
-    // 3b. Sensitive credential / private key / dotenv filenames (allow .example/.sample/.template)
-    const lowerName = file.name.toLowerCase();
-    const isEnvTemplate =
-      lowerName.endsWith('.example') ||
-      lowerName.endsWith('.sample') ||
-      lowerName.endsWith('.template');
-    if (
-      !isEnvTemplate &&
-      (lowerName === '.env' ||
-        /^\.env\.(?:local|prod|production|dev|development|staging|secret)$/i.test(lowerName) ||
-        lowerName === 'id_rsa' ||
-        lowerName === 'id_ed25519' ||
-        file.extension === '.pem' ||
-        file.extension === '.key')
-    ) {
-      add({
-        ruleId: 'DOTENV_SENSITIVE_FILE',
-        category: 'credential-theft',
-        severity: 'high',
-        message: `Sensitive environment or key file "${file.name}" requires explicit manual review before reconstruction.`,
       });
     }
 

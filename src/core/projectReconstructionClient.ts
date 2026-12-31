@@ -43,12 +43,6 @@ export interface ReconstructionSessionSummary {
   excludedPaths: string[];
   rejectedDependencies: string[];
   exact100PercentFaithful?: boolean;
-  outcomeClassification?:
-    | 'EXACT RECONSTRUCTION'
-    | 'FILTERED RECONSTRUCTION'
-    | 'MODIFIED RECONSTRUCTION'
-    | 'PARTIAL RECONSTRUCTION'
-    | 'FAILED RECONSTRUCTION';
 }
 
 export interface ReconstructionIRSummary {
@@ -70,7 +64,6 @@ export interface ReconstructionIRSummary {
   skippedReadErrors: InternalProjectIR['skippedReadErrors'];
   lineEndings: Record<string, number>;
   encodings: Record<string, number>;
-  boms?: Record<string, number>;
 }
 
 export interface ReconstructionVerificationReport {
@@ -83,12 +76,6 @@ export interface ReconstructionVerificationReport {
   backupId?: string;
   disclaimer: string;
   exact100PercentFaithful: boolean;
-  outcomeClassification?:
-    | 'EXACT RECONSTRUCTION'
-    | 'FILTERED RECONSTRUCTION'
-    | 'MODIFIED RECONSTRUCTION'
-    | 'PARTIAL RECONSTRUCTION'
-    | 'FAILED RECONSTRUCTION';
   nonFaithfulReasons: string[];
   counts: {
     readSuccessfully: number;
@@ -110,7 +97,6 @@ export interface ReconstructionVerificationReport {
     hashMismatches: string[];
     encodingMismatches: string[];
     lineEndingMismatches: string[];
-    bomMismatches?: string[];
     binaryMismatches: string[];
     incompleteWrites: string[];
     alteredForSecurity: string[];
@@ -122,13 +108,10 @@ export interface ReconstructionVerificationReport {
     status: string;
     reason?: string;
     expectedSha256: string;
-    expectedAlteredSha256?: string;
     actualSha256?: string;
     encoding: 'utf8' | 'base64';
     lineEndingExpected: IRFileRecord['lineEnding'];
     lineEndingActual?: IRFileRecord['lineEnding'];
-    bomExpected?: IRFileRecord['bom'];
-    bomActual?: IRFileRecord['bom'];
     sizeBytesExpected: number;
     sizeBytesActual?: number;
     verified: boolean;
@@ -221,56 +204,6 @@ export function fetchReconstructionFileDetail(
     security: FileSecurityReport | null;
   }>(
     `${reconBase(projectId)}/sessions/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(filePath)}`
-  );
-}
-
-export interface ReconstructionPreviewResponse {
-  sessionId: string;
-  dryRun: true;
-  destinationPrefix: string;
-  conflictStrategy: SourceConflictStrategy;
-  willAbortOnConflict: boolean;
-  conflicts: string[];
-  predictedOutcomeClassification: NonNullable<ReconstructionVerificationReport['outcomeClassification']>;
-  summary: {
-    totalFiles: number;
-    willCreate: number;
-    willUpdate: number;
-    willUnchanged: number;
-    willPreserveExisting: number;
-    willAlterSecurity: number;
-    willBlock: number;
-    willExclude: number;
-    willSkipUnsupported: number;
-    needsManualApproval: number;
-    conflictCount: number;
-  };
-  plan: Array<{
-    path: string;
-    destinationPath: string;
-    action: string;
-    conflict: boolean;
-    reason?: string;
-  }>;
-}
-
-export function previewProjectReconstruction(
-  projectId: string,
-  sessionId: string,
-  payload: {
-    approvedPaths: string[];
-    excludedPaths: string[];
-    rejectedDependencies: string[];
-    destinationPrefix?: string;
-    conflictStrategy: SourceConflictStrategy;
-  }
-) {
-  return reqJson<ReconstructionPreviewResponse>(
-    `${reconBase(projectId)}/sessions/${encodeURIComponent(sessionId)}/preview`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }
   );
 }
 

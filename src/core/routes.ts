@@ -396,16 +396,6 @@ export const cmsRoutes = {
   studioCatalog: () => '/admin/studio-catalog',
   studioReconstruction: (projectId?: string) =>
     appendQuery('/admin/reconstruction', { project: projectId || undefined }),
-  workflows: () => '/admin/workflows',
-  releases: () => '/admin/releases',
-  dependencies: () => '/admin/dependencies',
-  monitoring: () => '/admin/monitoring',
-  security: () => '/admin/security',
-  backups: () => '/admin/backups',
-  governance: () => '/admin/governance',
-  audit: () => '/admin/audit',
-  integrations: () => '/admin/integrations',
-  aiEngineering: () => '/admin/ai-engineering',
   api: (tab: DeveloperApiTabId = 'builder') => `/admin/api/${tab}`,
   docs: (chapter?: DocsChapterRouteId) =>
     !chapter || chapter === 'all' ? '/admin/docs' : `/admin/docs/${chapter}`,
@@ -661,16 +651,6 @@ export type ParsedAdminRoute =
   | { kind: 'core'; sectionId: string }
   | { kind: 'studio-catalog' }
   | { kind: 'studio-reconstruction' }
-  | { kind: 'workflows' }
-  | { kind: 'releases' }
-  | { kind: 'dependencies' }
-  | { kind: 'monitoring' }
-  | { kind: 'security' }
-  | { kind: 'backups' }
-  | { kind: 'governance' }
-  | { kind: 'audit' }
-  | { kind: 'integrations' }
-  | { kind: 'ai-engineering' }
   | { kind: 'api'; tab: DeveloperApiTabId }
   | { kind: 'docs'; chapter: DocsChapterRouteId }
   | { kind: 'settings'; section: SystemSettingsSectionId }
@@ -742,16 +722,6 @@ export function parseAdminRoute(rawPathname: string): ParsedAdminRoute {
   if (first === 'domains' && segments.length === 1) return { kind: 'domains' };
   if (first === 'studio-catalog' && segments.length === 1) return { kind: 'studio-catalog' };
   if (first === 'reconstruction' && segments.length === 1) return { kind: 'studio-reconstruction' };
-  if (first === 'workflows' && segments.length === 1) return { kind: 'workflows' };
-  if (first === 'releases' && segments.length === 1) return { kind: 'releases' };
-  if (first === 'dependencies' && segments.length === 1) return { kind: 'dependencies' };
-  if (first === 'monitoring' && segments.length === 1) return { kind: 'monitoring' };
-  if (first === 'security' && segments.length === 1) return { kind: 'security' };
-  if (first === 'backups' && segments.length === 1) return { kind: 'backups' };
-  if (first === 'governance' && segments.length === 1) return { kind: 'governance' };
-  if (first === 'audit' && segments.length === 1) return { kind: 'audit' };
-  if (first === 'integrations' && segments.length === 1) return { kind: 'integrations' };
-  if (first === 'ai-engineering' && segments.length === 1) return { kind: 'ai-engineering' };
 
   if (first === 'projects') {
     if (!second) return { kind: 'projects' };

@@ -46,7 +46,6 @@ This hub organizes every guide in the repository using the [Diátaxis](https://d
 | [VALDEVRA_WEB_AI.md](./VALDEVRA_WEB_AI.md) | Valdevra Web AI Master Plugin architecture & compatibility matrix |
 | [AI_WEB_BUILDER_PRO_THEME.md](./AI_WEB_BUILDER_PRO_THEME.md) | AI Web Builder Pro administration theme tokens & workspace routes |
 | [AI_SOFTWARE_ENGINEERING_BUILDER.md](./AI_SOFTWARE_ENGINEERING_BUILDER.md) | Three-layer AI Software Engineering Builder ecosystem |
-| [PROJECT_SOURCE_RECONSTRUCTION_ENGINE.md](./PROJECT_SOURCE_RECONSTRUCTION_ENGINE.md) | Read-only source-to-IR reconstruction pipeline, security rules, routes & limits |
 | [src/sdk/README.md](../src/sdk/README.md) | Quick summary of the frozen `@cmsvaldevra/sdk` boundary rules |
 
 ## 4. Explanation (Architecture & Decisions)
@@ -61,8 +60,6 @@ This hub organizes every guide in the repository using the [Diátaxis](https://d
 
 | Document | Status / Scope |
 | --- | --- |
-| [ESDP_ARCHITECTURE_AND_MIGRATION_AUDIT.md](./ESDP_ARCHITECTURE_AND_MIGRATION_AUDIT.md) | Enterprise Software Development Platform (ESDP) three-domain architecture, migration mapping & honest limits |
-| [ESDP_PLATFORM_SPEC.md](./ESDP_PLATFORM_SPEC.md) | ESDP control plane specification: 30 `/api/studio/v1/*` routes, 12-state lifecycle, live isolation verifier & boundaries |
 | [VALDEVRA_STUDIO_PRO_V1_2_AUDIT.md](./VALDEVRA_STUDIO_PRO_V1_2_AUDIT.md) | Latest master engineering audit (`v1.2`), verified counts & honest external limits |
 | [rendering/RENDERING-IMPLEMENTATION-STATUS.md](./rendering/RENDERING-IMPLEMENTATION-STATUS.md) | Rendering engine implementation status snapshot |
 | [VALDEVRA_STUDIO_AUDIT.md](./VALDEVRA_STUDIO_AUDIT.md) | Earlier Studio & Projects phased architecture audit |

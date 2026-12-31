@@ -33,7 +33,6 @@ import { AI_WEB_BUILDER_PRO_THEME_ID } from '@/src/catalog/dashboard-themes/ai-w
 import { DEFAULT_DASHBOARD_THEME_ID } from '@/src/catalog/dashboardThemesCatalog';
 import { DashboardDisplayModeToggle } from '../shared/DashboardDisplayModeToggle';
 import { useDashboardDisplayMode } from '../shared/dashboardLayoutMode';
-import { EsdpProjectLifecyclePanel } from '../esdp/EsdpProjectLifecyclePanel';
 
 interface ProjectOverviewViewProps {
   projectId: string;
@@ -443,8 +442,6 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
           <span className="font-mono text-[11px] opacity-65 hidden md:inline">{project.isolationStrategy}</span>
         </div>
       </section>
-
-      <EsdpProjectLifecyclePanel projectId={project.id} />
 
       {/* Key Snapshot Strip */}
       {(() => {

@@ -3431,7 +3431,11 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
           <p className="tabular-nums">
             Showing <strong className="text-slate-800">{Math.min(visibleCount, totalCount)}</strong> of{' '}
             <strong className="text-slate-800">{totalCount}</strong>{' '}
-            {primarySection === 'themes' ? 'themes' : 'plugins'}{' '}
+            {primarySection === 'core'
+              ? 'core modules'
+              : primarySection === 'themes'
+                ? 'themes'
+                : 'plugins'}{' '}
             in catalog
           </p>
           {hasMore ? (

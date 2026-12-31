@@ -117,7 +117,7 @@ export interface ProjectSourceBackupMeta {
 }
 
 interface ProjectSourceBackupRecord extends ProjectSourceBackupMeta {
-  files: Record<string, { content: string; encoding?: 'utf8' | 'base64'; origin: SourceOrigin; sha256: string }>;
+  files: Record<string, { content: string; origin: SourceOrigin; sha256: string }>;
 }
 
 export interface ProjectBlueprintRecord {
@@ -436,16 +436,14 @@ export function mountProjectSourceRoutes(
 
   const readWorkspaceMap = (dirs: ProjectDirs): {
     contentMap: Map<string, string>;
-    bytesMap: Map<string, Buffer>;
     entries: ProjectSourceFileEntry[];
     totalBytes: number;
   } => {
     const contentMap = new Map<string, string>();
-    const bytesMap = new Map<string, Buffer>();
     const entries: ProjectSourceFileEntry[] = [];
     let totalBytes = 0;
     if (!fs.existsSync(dirs.workspace)) {
-      return { contentMap, bytesMap, entries, totalBytes };
+      return { contentMap, entries, totalBytes };
     }
     const origins = loadOrigins(dirs);
     const walk = (dir: string) => {
@@ -459,15 +457,13 @@ export function mountProjectSourceRoutes(
         } else if (dirent.isFile()) {
           const rel = path.relative(dirs.workspace, full).split(path.sep).join('/');
           const st = fs.statSync(full);
-          const rawBuf = fs.readFileSync(full);
-          const text = rawBuf.toString('utf8');
+          const text = fs.readFileSync(full, 'utf8');
           totalBytes += st.size;
-          bytesMap.set(rel, rawBuf);
           contentMap.set(rel, text);
           entries.push({
             path: rel,
             sizeBytes: st.size,
-            sha256: sha256Hex(rawBuf),
+            sha256: sha256Hex(text),
             updatedAt: st.mtime.toISOString(),
             origin: origins[rel] ?? 'manual',
           });
@@ -476,7 +472,7 @@ export function mountProjectSourceRoutes(
     };
     walk(dirs.workspace);
     entries.sort((a, b) => a.path.localeCompare(b.path));
-    return { contentMap, bytesMap, entries, totalBytes };
+    return { contentMap, entries, totalBytes };
   };
 
   const loadHistory = (dirs: ProjectDirs): ProjectSourceHistoryEntry[] => {
@@ -542,26 +538,17 @@ export function mountProjectSourceRoutes(
     label: string,
     reason: string
   ): ProjectSourceBackupMeta => {
-    const { bytesMap, totalBytes } = readWorkspaceMap(dirs);
+    const { contentMap, totalBytes } = readWorkspaceMap(dirs);
     const origins = loadOrigins(dirs);
     const files: ProjectSourceBackupRecord['files'] = {};
-    const sortedPaths = Array.from(bytesMap.keys()).sort();
+    const sortedPaths = Array.from(contentMap.keys()).sort();
     for (const rel of sortedPaths) {
-      const rawBuf = bytesMap.get(rel)!;
-      const utf8Text = rawBuf.toString('utf8');
-      const isLosslessUtf8 = Buffer.from(utf8Text, 'utf8').equals(rawBuf);
-      files[rel] = isLosslessUtf8
-        ? {
-            content: utf8Text,
-            origin: origins[rel] ?? 'manual',
-            sha256: sha256Hex(rawBuf),
-          }
-        : {
-            content: rawBuf.toString('base64'),
-            encoding: 'base64',
-            origin: origins[rel] ?? 'manual',
-            sha256: sha256Hex(rawBuf),
-          };
+      const content = contentMap.get(rel)!;
+      files[rel] = {
+        content,
+        origin: origins[rel] ?? 'manual',
+        sha256: sha256Hex(content),
+      };
     }
     const digest = sha256Hex(JSON.stringify(files));
     const id = `srcbk-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -889,9 +876,7 @@ export function mountProjectSourceRoutes(
       res.status(404).json({ error: `Source file "${resolved.relPath}" not found in project.` });
       return;
     }
-    const rawBuf = fs.readFileSync(resolved.absPath);
-    const utf8Text = rawBuf.toString('utf8');
-    const isLosslessUtf8 = Buffer.from(utf8Text, 'utf8').equals(rawBuf);
+    const content = fs.readFileSync(resolved.absPath, 'utf8');
     const st = fs.statSync(resolved.absPath);
     const origins = loadOrigins(ctx.dirs);
     res.json({
@@ -899,10 +884,9 @@ export function mountProjectSourceRoutes(
       projectId: ctx.dirs.projectId,
       file: {
         path: resolved.relPath,
-        content: isLosslessUtf8 ? utf8Text : rawBuf.toString('base64'),
-        encoding: isLosslessUtf8 ? 'utf8' : 'base64',
+        content,
         sizeBytes: st.size,
-        sha256: sha256Hex(rawBuf),
+        sha256: sha256Hex(content),
         updatedAt: st.mtime.toISOString(),
         origin: origins[resolved.relPath] ?? 'manual',
       },
@@ -934,33 +918,22 @@ export function mountProjectSourceRoutes(
     }
 
     const exists = fs.existsSync(resolved.absPath);
-    if (exists) {
-      const existingRaw = fs.readFileSync(resolved.absPath);
-      const isLosslessUtf8 = Buffer.from(existingRaw.toString('utf8'), 'utf8').equals(existingRaw);
-      if (!isLosslessUtf8) {
-        res.status(400).json({
-          code: 'BINARY_FILE_READ_ONLY',
-          error: 'Binary file cannot be overwritten as UTF-8 text. Use Reconstruction or Backups to replace or restore it.',
+    if (exists && typeof body.expectedSha256 === 'string' && body.expectedSha256.trim()) {
+      const currentHash = sha256Hex(fs.readFileSync(resolved.absPath, 'utf8'));
+      if (currentHash !== body.expectedSha256.trim()) {
+        res.status(409).json({
+          code: 'VERSION_CONFLICT',
+          error: 'File was modified since you opened it. Reload before saving.',
+          currentSha256: currentHash,
         });
         return;
       }
-      if (typeof body.expectedSha256 === 'string' && body.expectedSha256.trim()) {
-        const currentHash = sha256Hex(existingRaw);
-        if (currentHash !== body.expectedSha256.trim()) {
-          res.status(409).json({
-            code: 'VERSION_CONFLICT',
-            error: 'File was modified since you opened it. Reload before saving.',
-            currentSha256: currentHash,
-          });
-          return;
-        }
-      }
     }
 
-    const { bytesMap, totalBytes } = readWorkspaceMap(ctx.dirs);
-    const oldBytes = exists ? (bytesMap.get(resolved.relPath)?.byteLength ?? 0) : 0;
+    const { contentMap, totalBytes } = readWorkspaceMap(ctx.dirs);
+    const oldBytes = exists ? Buffer.byteLength(contentMap.get(resolved.relPath) ?? '', 'utf8') : 0;
     const newBytes = Buffer.byteLength(body.content, 'utf8');
-    if (!exists && bytesMap.size + 1 > MAX_TOTAL_WORKSPACE_FILES) {
+    if (!exists && contentMap.size + 1 > MAX_TOTAL_WORKSPACE_FILES) {
       res.status(400).json({ error: `Project file limit (${MAX_TOTAL_WORKSPACE_FILES}) reached.` });
       return;
     }
@@ -1549,9 +1522,9 @@ export function mountProjectSourceRoutes(
       res.status(404).json({ error: `Backup "${backupId}" not found for this project.` });
       return;
     }
-    const tarFiles: Record<string, string | Buffer> = {};
+    const tarFiles: Record<string, string> = {};
     for (const [rel, entry] of Object.entries(rec.files)) {
-      tarFiles[rel] = entry.encoding === 'base64' ? Buffer.from(entry.content, 'base64') : entry.content;
+      tarFiles[rel] = entry.content;
     }
     if (!tarFiles['package.json']) {
       tarFiles['package.json'] = JSON.stringify(
@@ -1600,14 +1573,14 @@ export function mountProjectSourceRoutes(
       'auto-before-rollback'
     );
 
-    const { bytesMap } = readWorkspaceMap(ctx.dirs);
+    const { contentMap } = readWorkspaceMap(ctx.dirs);
     const filesDeleted: string[] = [];
     const filesAdded: string[] = [];
     const filesUpdated: string[] = [];
     const nextOrigins: Record<string, SourceOrigin> = {};
 
     // Remove files that were not present in snapshot
-    for (const rel of bytesMap.keys()) {
+    for (const rel of contentMap.keys()) {
       if (!Object.prototype.hasOwnProperty.call(rec.files, rel)) {
         const resolved = resolveWorkspaceFile(ctx.dirs, rel);
         if (resolved.ok && fs.existsSync(resolved.absPath)) {
@@ -1617,18 +1590,13 @@ export function mountProjectSourceRoutes(
       }
     }
 
-    // Restore files from snapshot (lossless Buffer decode for binary/non-UTF-8 assets)
+    // Restore files from snapshot
     for (const [rel, entry] of Object.entries(rec.files)) {
       const resolved = resolveWorkspaceFile(ctx.dirs, rel);
       if (!resolved.ok) continue;
-      const existingBytes = bytesMap.get(rel);
-      const restoreBytes =
-        entry.encoding === 'base64'
-          ? Buffer.from(entry.content, 'base64')
-          : Buffer.from(entry.content, 'utf8');
-      const existed = Boolean(existingBytes);
-      const changed = !existingBytes || !existingBytes.equals(restoreBytes);
-      writeFileAtomic(resolved.absPath, restoreBytes);
+      const existed = contentMap.has(rel);
+      const changed = contentMap.get(rel) !== entry.content;
+      writeFileAtomic(resolved.absPath, entry.content);
       nextOrigins[rel] = entry.origin ?? 'rollback';
       if (!existed) filesAdded.push(rel);
       else if (changed) filesUpdated.push(rel);
