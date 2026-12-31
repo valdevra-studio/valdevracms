@@ -1,0 +1,902 @@
+VALDEVRA STUDIO PRO
+PROJECT SOURCE RECONSTRUCTION ENGINE
+ULTIMATE MASTER ENGINEERING AND IMPLEMENTATION PROMPT
+Organization: Valdevra
+ Platform: Valdevra Studio Pro
+ CMS and Application Platform: ValdevraCMS
+ Framework: Valdevra.js
+ Engine: Project Source Reconstruction Engine
+ Architecture: Studio-Managed · Project-Scoped Execution · Internally Generated JSON · Complete Source Reconstruction · Strict Project Isolation · Production-Ready
+
+1. MISSION AND PRIMARY OBJECTIVE
+Develop and integrate the Valdevra Project Source Reconstruction Engine as a professional, production-ready capability within Valdevra Studio.
+The engine must allow users to select an existing application, website, CMS, software project, or source-code directory and reconstruct its complete supported source-code structure inside a selected Valdevra Project.
+The system must:
+Read an existing source project in strict read-only mode.
+Recursively discover its directories and files.
+Preserve the original source without modifying it.
+Internally convert the discovered source into a complete, structured, versioned JSON representation.
+Validate and inspect that JSON representation.
+Analyze source code, dependencies, and security risks.
+Present the user with a complete reconstruction preview.
+Reconstruct actual source-code files exclusively from the internally generated JSON.
+Write the reconstructed application only inside the selected individual Project.
+Verify file integrity and reconstruction completeness.
+Provide detailed reports, history, backups, and rollback.
+The engine must support complete applications, not just individual files or small code snippets.
+It must be capable of reconstructing frontend applications, backend applications, full-stack applications, websites, CMS installations, plugins, themes, modules, packages, widgets, components, and other supported software projects.
+The objective is to transform an existing source directory into a complete, validated internal JSON representation and then reconstruct its actual source files inside an isolated Valdevra Project.
+
+2. MANDATORY ECOSYSTEM ARCHITECTURE
+The implementation must respect the separation between three architectural domains:
+Valdevra Studio.
+Individual Valdevra Projects.
+Valdevra Catalogs.
+These domains must have different responsibilities, permissions, storage, and execution boundaries.
+2.1 Valdevra Studio — Engine ownership and administration
+The Project Source Reconstruction Engine is part of Valdevra Studio.
+Studio is responsible for:
+Engine administration.
+Engine configuration.
+User interface and workflow management.
+Project selection.
+User authorization.
+Generation policy management.
+Security policy administration.
+Operation monitoring.
+Project operation requests.
+Reconstruction reports.
+Administrative audit records.
+Studio must not become the shared source-processing environment or the destination for reconstructed Project files.
+Studio may initiate and administer reconstruction operations, but actual source processing and writing must execute within the authorized Project boundary.
+2.2 Individual Projects — Processing and reconstruction ownership
+Each Project must have its own authorized reconstruction environment.
+The selected Project owns:
+Source-reading operations.
+Internal JSON representation.
+Project-specific processing state.
+Source analysis.
+Reconstruction operations.
+Reconstructed source files.
+Project-local staging.
+Project-local backups.
+Reconstruction history.
+Integrity verification.
+Project-specific security findings.
+Each Project must operate independently.
+Project A must never access, modify, execute, or inherit the reconstruction data or source files of Project B.
+2.3 Project Catalog
+Project Catalog is the distribution repository for resources intended for individual Projects.
+It contains complete distributable source-code packages for:
+Plugins.
+Themes.
+Master templates intended for Projects.
+Modules.
+Packages.
+Widgets.
+Components.
+Extensions.
+Other project-installable resources.
+Project Catalog is not the reconstruction destination and must not be used as global writable generation storage.
+The reconstruction engine must not write reconstructed applications into Project Catalog.
+2.4 Studio Catalog
+Studio Catalog contains the Studio core module only, together with the files and metadata necessary to maintain it.
+The reconstruction engine must never write reconstructed Project source code into Studio Catalog.
+Projects must never modify Studio Catalog or its core module.
+2.5 Absolute architecture rule
+Studio administers. The selected Project processes and reconstructs. Catalogs distribute or maintain their respective resources.
+The engine is Studio-managed but Project-scoped in execution and filesystem permissions.
+
+3. UNIVERSAL PROJECT-SCOPED GENERATION RULE
+The Project Source Reconstruction Engine must follow the same isolation rules as every other Valdevra generation engine.
+Every generated resource must belong to one explicitly selected Project.
+This applies to:
+Complete JSON-generated applications.
+Reconstructed applications.
+AI-generated source code.
+Plugins.
+Themes.
+Modules.
+Packages.
+Widgets.
+Components.
+Extensions.
+Templates.
+Backend services.
+Frontend applications.
+APIs.
+Configuration files.
+Assets.
+Tests.
+Documentation.
+Build and deployment files.
+Every generation request must identify and validate its destination Project before processing or writing.
+No generator may use an arbitrary filesystem destination.
+No global writable generation directory is permitted.
+Every Project must have its own independent generation state, generated files, dependencies, configurations, and history.
+The engine must not affect another Project, Studio core, Project Catalog, or Studio Catalog.
+
+4. COMPLETE SOURCE DIRECTORY SELECTION
+Create a professional source-selection workflow inside the selected Project's authorized interface.
+Allow users to select an existing local source directory using an authorized filesystem selection mechanism.
+Support appropriate directory access methods according to the host operating system and runtime.
+The user must not be required to upload the complete application to Studio or an external server.
+The engine must not require the user to prepare or upload a JSON file.
+The source directory is the original input. The internal JSON representation is generated automatically by the engine.
+4.1 Source selection requirements
+Support:
+Complete application directories.
+Nested directory structures.
+Frontend projects.
+Backend projects.
+Full-stack applications.
+Websites.
+CMS projects.
+Plugins.
+Themes.
+Modules.
+Packages.
+Widgets.
+Components.
+Other supported source-code projects.
+Before reading, verify:
+Source access permissions.
+Destination Project identity.
+Available disk space where measurable.
+Supported file types.
+File access restrictions.
+Symlink handling.
+Source and destination separation.
+Read-only enforcement.
+Display the selected source location and destination Project clearly.
+The engine must never confuse the original source with the reconstruction destination.
+
+5. STRICT READ-ONLY SOURCE READER
+The original source must remain unchanged throughout the entire reading and inspection process.
+The source reader must operate in strict read-only mode.
+It must never:
+Modify original files.
+Rename original files.
+Delete original files.
+Move original files.
+Rewrite original code.
+Change original permissions.
+Execute original code.
+Run original build scripts.
+Install original dependencies.
+Run package installation scripts.
+Modify original manifests.
+Create processing files inside the original directory.
+Use authorized read-only access and verify that the source cannot be modified by the engine.
+5.1 Recursive discovery
+Discover the complete supported source structure.
+Record:
+Root directory.
+Nested directories.
+File paths.
+File names.
+Extensions.
+File types.
+File sizes.
+Encoding.
+Line endings.
+Byte-order marks where applicable.
+File hashes.
+Relevant metadata.
+Supported permissions.
+Symlink information.
+Unsupported filesystem features.
+Do not silently skip files.
+Every discovered item must receive an explicit processing status.
+5.2 Complete source inventory
+Identify relevant application structures, including:
+Entry points.
+Source directories.
+Public directories.
+Backend directories.
+Frontend directories.
+Components.
+Pages.
+Routes.
+Controllers.
+Models.
+Services.
+APIs.
+Plugins.
+Themes.
+Modules.
+Assets.
+Tests.
+Documentation.
+Database migrations.
+Configuration.
+Package manifests.
+Lockfiles.
+Build scripts.
+Deployment files.
+Environment templates.
+Runtime configuration.
+Preserve the original directory hierarchy.
+
+6. INTERNAL JSON CONVERSION ENGINE
+This is one of the most important parts of the architecture.
+The engine must internally convert the entire discovered source project into a complete, structured, versioned JSON representation.
+The internal JSON representation is mandatory. Reconstruction must use this representation as its source of truth.
+Do not bypass this stage by directly copying original files into the destination.
+Do not require external JSON imports for this source reconstruction workflow.
+6.1 JSON representation
+The internal JSON schema must support:
+Project metadata.
+Project identity.
+Source root information.
+Directory structure.
+Complete relative file paths.
+File names.
+File extensions.
+File types.
+File contents.
+Encoding.
+Line endings.
+BOM information.
+File sizes.
+Hashes.
+Relevant metadata.
+Permissions where supported.
+Imports and exports.
+Components and module relationships.
+Dependencies.
+Package manifests.
+Lockfiles.
+Entry points.
+Configuration.
+Build and runtime information.
+Assets.
+Binary files.
+Database migrations.
+Tests.
+Documentation.
+Deployment configuration.
+Security findings.
+Reconstruction instructions.
+Processing status.
+6.2 Exact text preservation
+For supported text files, preserve:
+Exact source contents.
+Original encoding.
+Original line endings.
+Original BOM where applicable.
+Original relative paths.
+Relevant metadata.
+Do not automatically format, optimize, simplify, or rewrite code.
+6.3 Binary file preservation
+Binary files must be represented losslessly.
+Use a suitable binary encoding such as Base64, together with:
+Original file path.
+File size.
+Media type where known.
+File extension.
+Cryptographic hash.
+Relevant metadata.
+Do not truncate large binary files.
+6.4 JSON schema and validation
+Create a versioned schema with:
+Schema version.
+Project metadata.
+Directory manifest.
+File records.
+Content representation.
+Dependency manifest.
+Relationship manifest.
+Security metadata.
+Reconstruction instructions.
+Integrity information.
+Processing status.
+Validate:
+JSON syntax.
+Schema compliance.
+Required fields.
+Unique file paths.
+Valid content representations.
+File hashes.
+Dependency references.
+Path normalization.
+Directory relationships.
+Reconstruction compatibility.
+Invalid records must be reported and must not silently proceed.
+6.5 Large project support
+Use streaming, incremental processing, controlled batches, and checkpoints.
+Support large applications without loading the entire source into memory unnecessarily.
+Implement:
+Progress tracking.
+Memory management.
+File-size limits.
+Configurable processing limits.
+Recovery after interruption.
+Checkpoint validation.
+Resumable conversion.
+Limits must be explicit and reported, never silently applied.
+6.6 Internal JSON security and ownership
+The JSON representation must remain inside the selected Project's protected processing environment.
+It must not be written into global Studio storage or another Project's storage.
+The JSON must not be treated as trusted merely because it was internally generated.
+It must undergo validation and security inspection before reconstruction.
+
+7. SOURCE ANALYSIS AND DEPENDENCY INSPECTION
+Analyze the complete source structure without executing imported code.
+Identify:
+Programming languages.
+Frameworks.
+Runtime requirements.
+Application architecture.
+Module relationships.
+Dependency relationships.
+Entry points.
+Build systems.
+Configuration systems.
+Backend and frontend boundaries.
+External integrations.
+Database requirements.
+Environment requirements.
+Inspect dependency manifests and lockfiles.
+Identify:
+Direct dependencies.
+Transitive dependencies where determinable.
+Versions.
+Package sources.
+Install scripts.
+Post-install scripts.
+Build scripts.
+Suspicious package names.
+Untrusted registries.
+Dependency confusion risks.
+Known vulnerabilities where reliable vulnerability data is available.
+Do not install dependencies during inspection.
+Do not execute imported application code to understand its behavior.
+
+8. SECURITY INSPECTION ENGINE
+Security inspection is mandatory before reconstruction.
+JSON conversion does not make source code safe.
+The engine must inspect both the source representation and the actual content represented by it.
+8.1 Source inspection
+Inspect supported:
+JavaScript.
+TypeScript.
+JSX.
+TSX.
+PHP.
+Python.
+Shell scripts.
+Build scripts.
+HTML.
+CSS.
+SVG.
+XML.
+YAML.
+JSON.
+Configuration files.
+Other supported executable and declarative formats.
+Use static analysis, AST inspection where supported, pattern analysis, and dependency analysis.
+8.2 Security findings
+Detect and report suspicious or dangerous behavior, including:
+Obfuscated code.
+Dynamic code execution.
+Suspicious script injection.
+Credential theft.
+Credential exposure.
+Unauthorized filesystem operations.
+Unauthorized network communication.
+Data exfiltration.
+Suspicious redirects.
+Hidden payloads.
+Dangerous startup behavior.
+Unexpected service workers.
+Browser permission abuse.
+Suspicious executable files.
+Unsafe configuration.
+Dangerous dependency scripts.
+Suspicious dependency sources.
+Do not claim that static analysis guarantees malware-free code.
+8.3 Security classifications
+Use explicit classifications:
+APPROVED.
+APPROVED WITH WARNINGS.
+SUSPICIOUS.
+BLOCKED.
+UNSUPPORTED.
+MANUAL REVIEW REQUIRED.
+Every finding must include:
+File path.
+Finding identifier.
+Severity.
+Description.
+Reason.
+Evidence where available.
+Recommended action.
+Reconstruction eligibility.
+Blocked content must not be silently reconstructed.
+Users must be able to review findings, exclude files, reject dependencies, approve eligible content, or cancel the operation.
+
+9. RECONSTRUCTION PREVIEW AND USER APPROVAL
+Before writing any files, present a complete reconstruction preview.
+Display:
+Source project.
+Destination Project.
+Directory structure.
+Discovered file count.
+Supported file count.
+Unsupported file count.
+JSON conversion status.
+Security findings.
+Dependencies.
+File conflicts.
+New files.
+Updated files.
+Files requiring manual review.
+Excluded files.
+Expected storage requirements where measurable.
+Allow users to:
+Approve the reconstruction.
+Exclude selected files.
+Reject dependencies.
+Resolve conflicts.
+Review warnings.
+Cancel reconstruction.
+No file may be overwritten without explicit authorization.
+
+10. RECONSTRUCTION ENGINE
+10.1 Mandatory JSON-driven reconstruction
+Reconstruct actual source files exclusively from the validated internal JSON representation.
+Do not directly copy the original source files as a substitute for JSON-driven reconstruction.
+Do not generate placeholder applications when complete source content is available.
+Do not silently replace original code with newly generated code.
+Do not silently omit supported source files.
+The engine must create actual directories and source files in the destination Project.
+10.2 Supported reconstruction formats
+Support all applicable formats, including:
+JS.
+TS.
+JSX.
+TSX.
+CSS.
+SCSS.
+HTML.
+PHP.
+JSON.
+XML.
+YAML.
+Markdown.
+SVG.
+Images.
+Fonts.
+Binary assets.
+Configuration files.
+Other supported application formats.
+10.3 Complete application reconstruction
+Support reconstruction of:
+Frontend applications.
+Backend applications.
+Full-stack applications.
+Websites.
+CMS projects.
+Plugins.
+Themes.
+Modules.
+Packages.
+Widgets.
+Components.
+Extensions.
+API services.
+Supporting libraries.
+Preserve the original application structure and relationships.
+The engine must reconstruct actual source code, not just compiled output, generated placeholders, or application descriptions.
+10.4 Existing Project integration
+The destination Project may already contain an application.
+Analyze the destination before reconstruction.
+Support controlled operations:
+CREATE.
+UPDATE.
+EXTEND.
+MERGE.
+REPLACE.
+MOVE.
+RENAME.
+REGISTER.
+Present conflicts before applying changes.
+Preserve unrelated destination functionality.
+Never overwrite existing source files without explicit user approval.
+
+11. PROJECT-SCOPED GENERATION AND INSTALLATION
+Every reconstructed application and generated resource must belong to the selected Project.
+This requirement applies to every Valdevra generation and installation system, including:
+JSON application generators.
+AI code generators.
+Plugin generators.
+Theme generators.
+Module generators.
+Package generators.
+Widget generators.
+Component generators.
+Application generators.
+Reconstruction engines.
+If a resource originates from Project Catalog, the destination Project must receive its own independent installed copy.
+Project Catalog is a source repository, not a shared runtime.
+11.1 Project ownership
+Every generated resource must be registered with its owning Project.
+Every resource must have:
+Project identity.
+Resource identity.
+Version.
+Destination path.
+Dependencies.
+Configuration.
+Installation or generation status.
+Integrity information.
+11.2 Cross-project isolation
+Project A must not access or modify Project B's generated or reconstructed resources.
+Installing, generating, updating, configuring, or removing a resource in one Project must not affect another Project.
+No shared mutable generation state is permitted.
+
+12. TRANSACTIONAL FILE WRITING
+Reconstruction must use a safe transactional process.
+12.1 Destination verification
+Before writing, verify:
+Project identity.
+Project authorization.
+Authorized destination root.
+Destination path.
+Available storage.
+File conflicts.
+Path normalization.
+Symlink safety.
+Applicable permissions.
+12.2 Staging
+Stage reconstructed files inside protected, Project-local temporary storage.
+Never use a global writable staging directory.
+Validate staged content against the internal JSON representation before committing.
+12.3 Commit
+Commit approved files through a controlled transaction.
+Maintain:
+Transaction identity.
+Operation history.
+File change records.
+Original destination hashes.
+New file hashes.
+Backup references.
+Completion status.
+12.4 Rollback
+Support recovery from:
+Interrupted processing.
+Failed reconstruction.
+Partial writes.
+Integrity mismatches.
+Insufficient storage.
+Permission failures.
+Application conflicts.
+Backups and rollback information must remain Project-local.
+Rollback must not modify unrelated files or other Projects.
+
+13. STRICT FILESYSTEM AND PROJECT SECURITY
+Filesystem isolation is a non-negotiable requirement.
+Enforce access restrictions through operating-system permissions, filesystem boundaries, process isolation, and application authorization.
+Do not rely exclusively on frontend checks.
+Implement:
+Canonical destination-root validation.
+Path traversal prevention.
+Symlink escape prevention.
+Unauthorized path rejection.
+Project-specific access tokens or capabilities where appropriate.
+Least-privilege execution.
+Project-specific processing identities.
+Restricted temporary storage.
+Controlled filesystem operations.
+The engine must be unable to write outside the selected Project's authorized boundary.
+It must never write into:
+Studio core.
+Studio Catalog.
+Project Catalog.
+Another Project.
+Global shared directories.
+Unauthorized user storage.
+Read-only source access is permitted only through the user's explicit authorization and must not grant write access to the original source.
+
+14. PROJECT INDEPENDENCE
+Each Project must maintain independent:
+Runtime.
+Filesystem.
+Source code.
+Generated applications.
+Reconstructed applications.
+Plugins.
+Themes.
+Modules.
+Packages.
+Widgets.
+Dependencies.
+Configuration.
+Resource registry.
+Database and project data.
+Security policies.
+Logs.
+Backups.
+Reconstruction history.
+A Project must not require another Project's installed resources to function.
+Where a shared read-only catalog package is used as an installation source, the installed Project must receive its own independent resource instance.
+Studio administration availability must not automatically invalidate the Project's existing runtime or installed resources.
+
+15. PROJECT-LOCAL USER INTERFACE
+The engine must be accessible through Studio administration and the selected Project's authorized interface.
+Studio provides administration and monitoring.
+The selected Project provides the execution and destination context.
+Do not create a global source-processing workspace that can write into arbitrary Projects.
+15.1 Suggested Project interface
+Project Dashboard
+Application.
+Source Reconstruction.
+Plugins.
+Themes.
+Modules.
+Packages.
+Widgets.
+Components.
+Dependencies.
+Files.
+Settings.
+15.2 Source Reconstruction workflow
+Provide these sections:
+Select Original Source.
+Read-Only Analysis.
+Internal JSON Conversion.
+JSON Validation.
+Source and Dependency Analysis.
+Security Inspection.
+Reconstruction Preview.
+User Approval.
+Reconstruct Application.
+Integrity Verification.
+History and Recovery.
+15.3 Dashboard information
+Display:
+Source directory.
+Destination Project.
+Discovered directories.
+Discovered files.
+Successfully read files.
+JSON-converted files.
+Validated files.
+Security findings.
+Approved files.
+Blocked files.
+Excluded files.
+Unsupported files.
+Reconstructed files.
+Failed files.
+Integrity status.
+Processing progress.
+Use existing Valdevra components and navigation systems where possible.
+Do not duplicate existing engines, modules, or UI systems.
+
+16. INTEGRITY VERIFICATION
+Verify reconstructed files against the internal JSON representation.
+Use cryptographic hashes such as SHA-256.
+Verify:
+File existence.
+File paths.
+File sizes.
+File contents.
+File hashes.
+Directory structure.
+Binary content.
+Encoding.
+Line endings.
+BOM where applicable.
+Relevant metadata.
+Resource relationships.
+Where applicable, compare the original source hash, internal JSON content hash, and reconstructed file hash.
+Report any mismatch.
+16.1 Reconstruction outcome classifications
+Use the following outcomes:
+EXACT RECONSTRUCTION
+All approved and supported source files were reconstructed with matching content and required metadata.
+FILTERED RECONSTRUCTION
+Some files were intentionally excluded by the user or policy.
+MODIFIED RECONSTRUCTION
+Some approved content was intentionally modified.
+PARTIAL RECONSTRUCTION
+Some files or structures could not be reconstructed because they were unsupported, unavailable, or incomplete.
+FAILED RECONSTRUCTION
+The reconstruction could not complete successfully or failed required integrity checks.
+Never report 100% exact reconstruction if any approved content was altered, skipped, truncated, or left unreconstructed.
+
+17. LOGGING, HISTORY AND AUDIT
+Maintain a complete reconstruction history for each Project.
+Record:
+Operation identity.
+User identity.
+Project identity.
+Source identifier.
+Destination.
+Start and completion status.
+Processing timestamps.
+JSON schema version.
+Security findings.
+User approvals.
+Excluded files.
+File changes.
+Integrity results.
+Errors.
+Recovery operations.
+Logs must not expose secrets or sensitive file contents unnecessarily.
+Project operation records must remain isolated.
+Studio may display authorized administrative summaries, but must not use a shared writable project log directory.
+
+18. REPOSITORY AUDIT AND IMPLEMENTATION
+Before coding, audit the real current source code of:
+ValdevraCMS.
+Valdevra.js.
+Existing Studio architecture.
+Existing project management systems.
+Existing resource management.
+Existing SDK integration.
+Verify the actual repository URLs and repository structure.
+Audit:
+Project provisioning.
+Filesystem management.
+Runtime isolation.
+Source management.
+JSON generation.
+Import and export systems.
+Plugin architecture.
+Theme architecture.
+Module architecture.
+Package management.
+Widget architecture.
+Catalog registries.
+Resource installation.
+Security.
+Permissions.
+Backup and rollback.
+@cmsvaldevra/sdk.
+Build and deployment systems.
+Do not assume file paths or APIs without inspecting the actual repositories.
+Do not invent existing functionality.
+Identify reusable engines and existing integration points.
+Extend existing functionality where appropriate.
+Do not create duplicate engines or competing registries.
+Preserve compatibility with the actual Valdevra architecture.
+18.1 Architecture decisions before implementation
+Produce an implementation report containing:
+Existing architecture.
+Existing engines.
+Existing resource locations.
+Project isolation mechanisms.
+Studio and Catalog boundaries.
+Required changes.
+Required new modules.
+Existing modules to extend.
+Dependencies.
+Migration plan.
+Security risks.
+Testing strategy.
+Only begin implementation after the architecture and filesystem boundaries have been verified.
+
+19. IMPLEMENTATION PHASES
+Implement in controlled phases.
+PHASE 1 — Repository and Architecture Audit
+Verify actual source code, existing systems, dependencies, and project boundaries.
+PHASE 2 — Studio and Project Separation
+Establish the Studio-managed, Project-scoped execution model.
+PHASE 3 — Project Filesystem Isolation
+Enforce project-specific filesystem permissions and restricted processing environments.
+PHASE 4 — Read-Only Source Reader
+Implement recursive, non-modifying source discovery.
+PHASE 5 — Internal JSON Conversion
+Implement the complete, versioned JSON representation and validation.
+PHASE 6 — Source and Dependency Analysis
+Implement framework detection, dependency analysis, and relationship mapping.
+PHASE 7 — Security Inspection
+Implement static source analysis, dependency inspection, findings, and security classifications.
+PHASE 8 — Reconstruction Engine
+Reconstruct actual source files exclusively from validated internal JSON.
+PHASE 9 — Transaction and Recovery Manager
+Implement staging, approval, backups, commit, integrity checks, and rollback.
+PHASE 10 — Project Interface
+Integrate the workflow into the Project interface and Studio administration.
+PHASE 11 — Integration and Compatibility
+Integrate with ValdevraCMS, Valdevra.js, existing resource systems, and the SDK.
+PHASE 12 — Production Hardening
+Perform security testing, isolation testing, performance testing, failure testing, and deployment validation.
+
+20. MANDATORY ACCEPTANCE TESTS
+The engine must not be considered production-ready until all applicable tests pass.
+Source reader
+Reads complete supported source directories.
+Preserves the original source.
+Discovers nested files.
+Records unsupported items.
+Does not execute imported code.
+Does not modify original files.
+JSON conversion
+Generates internal JSON automatically.
+Requires no external JSON upload.
+Represents complete supported text files.
+Represents binary files losslessly.
+Preserves paths and relevant metadata.
+Validates schemas and hashes.
+Handles large applications without silent truncation.
+Security
+Detects suspicious code patterns.
+Inspects dependency manifests.
+Identifies risky scripts and configurations.
+Blocks content classified as blocked.
+Supports manual review.
+Does not execute imported code during inspection.
+Reconstruction
+Uses internal JSON as its source of truth.
+Creates actual source-code files.
+Preserves supported content.
+Reconstructs nested structures.
+Handles existing destination conflicts.
+Requires approval before overwriting.
+Verifies reconstructed files.
+Project isolation
+Project A cannot write into Project B.
+Project B cannot write into Project A.
+Reconstruction cannot write into Studio core.
+Reconstruction cannot write into Studio Catalog.
+Reconstruction cannot write into Project Catalog.
+Global writable reconstruction storage is prohibited.
+Project-local processing and backups work independently.
+Filesystem-level restrictions prevent unauthorized writes.
+Generation integration
+JSON-generated applications are Project-scoped.
+AI-generated code is Project-scoped.
+Plugins are installed as independent Project-local copies.
+Themes are installed as independent Project-local copies.
+Modules, packages, widgets, and components are Project-scoped.
+Resource changes in one Project cannot affect another.
+Recovery and production readiness
+Interrupted operations can recover safely.
+Failed transactions can roll back.
+Integrity mismatches are detected.
+Backups are recoverable.
+Large projects can be processed incrementally.
+Logs and audit records are maintained.
+Permissions are tested at filesystem level.
+
+21. FINAL NON-NEGOTIABLE ENGINEERING RULES
+The Project Source Reconstruction Engine is part of Valdevra Studio.
+Studio administers and monitors the engine.
+Actual source processing and reconstruction execute within the selected Project's authorized boundary.
+Original source directories are strictly read-only.
+The engine automatically generates its own complete internal JSON representation.
+External JSON upload is not required for this source reconstruction workflow.
+Reconstruction must use the internal JSON as its source of truth.
+Reconstructed source code must be written only inside the selected Project.
+Every generated application and resource must belong to one specific Project.
+Every plugin, theme, module, package, widget, and component must be installed or generated independently inside its destination Project.
+Project Catalog contains distributable Project resource source code.
+Studio Catalog contains the Studio core module only.
+Neither catalog is a shared writable reconstruction destination.
+No Project may modify another Project.
+No Project may modify Studio core.
+No global writable reconstruction or generation directory is permitted.
+Filesystem-level isolation is mandatory.
+No imported source code may be executed during inspection.
+No approved source content may be silently altered or omitted.
+All reconstruction operations must be auditable, recoverable, and verifiable.
+FINAL ARCHITECTURAL DEFINITION
+VALDEVRA STUDIO
+Owns and administers the Project Source Reconstruction Engine, manages Projects, and administers the catalogs.
+STUDIO CATALOG
+Maintains the Studio core module only.
+PROJECT CATALOG
+Maintains complete distributable source packages for project plugins, themes, master templates, modules, packages, widgets, components, extensions, and other Project resources.
+INDIVIDUAL PROJECT
+Owns its application source code, generated applications, reconstructed applications, installed plugins, themes, modules, packages, widgets, dependencies, configuration, processing state, and runtime.
+PROJECT SOURCE RECONSTRUCTION ENGINE
+Is administered by Studio, reads original source in strict read-only mode, generates internal JSON, validates and inspects it, and reconstructs actual source files exclusively inside the selected Project.
+The final ecosystem must guarantee:
+ONE STUDIO ADMINISTRATION PLATFORM. TWO DISTINCT CATALOGS. MANY INDEPENDENT PROJECTS. PROJECT-SCOPED GENERATION. COMPLETE RESOURCE ISOLATION. JSON-DRIVEN SOURCE RECONSTRUCTION.
+No cross-project writes. No shared mutable Project resources. No reconstruction into Studio infrastructure. No accidental resource inheritance. No unauthorized filesystem access.
+Implement, test, document, and verify every requirement before declaring the engine production-ready.
+

@@ -37,6 +37,7 @@ async function startServer() {
     { mountPackageRegistryRoutes },
     { mountProjectSourceRoutes },
     { mountCatalogDomainRoutes },
+    { mountEsdpControlPlaneRoutes },
   ] = await Promise.all([
     import('./src/server/valdevraServer.ts'),
     import('./src/server/aiRoutes.ts'),
@@ -49,6 +50,7 @@ async function startServer() {
     import('./src/server/packageRegistryRoutes.ts'),
     import('./src/server/projectSourceRoutes.ts'),
     import('./src/server/catalogDomainRoutes.ts'),
+    import('./src/server/esdpControlPlaneRoutes.ts'),
   ]);
 
   const app = express();
@@ -128,6 +130,14 @@ async function startServer() {
     storageBridge: projectSourceRoutes.storageBridge,
     logger: runtime.logger,
   });
+  const esdpRoutes = mountEsdpControlPlaneRoutes(app, {
+    authService: studioAuth,
+    getProjects: studioRoutes.getProjects,
+    createProject: studioRoutes.createProject,
+    authorizeProjectPermission: studioRoutes.authorizeProjectPermission,
+    storageBridge: projectSourceRoutes.storageBridge,
+    logger: runtime.logger,
+  });
   studioRoutes.onProjectDeleted((deletedProjectId) => {
     runtimeEnvConfig.purgeProjectData(deletedProjectId);
     multiDatabaseRoutes.purgeProjectData(deletedProjectId);
@@ -135,6 +145,7 @@ async function startServer() {
     webAiRoutes.purgeProjectData(deletedProjectId);
     packageRegistryRoutes.purgeProjectData(deletedProjectId);
     projectSourceRoutes.purgeProjectData(deletedProjectId);
+    esdpRoutes.purgeProjectData(deletedProjectId);
   });
   studioAuth.onAccountDeleted((deletedUserId) => {
     studioRoutes.removeUserMemberships(deletedUserId);
@@ -308,6 +319,7 @@ async function startServer() {
   attachGracefulShutdown(server, {
     hooks: [
       async () => {
+        await esdpRoutes.studioCore.shutdown();
         await runtime.vwfApp.stop();
       },
     ],
@@ -317,7 +329,7 @@ async function startServer() {
 
   server.listen(PORT, '0.0.0.0', () => {
     runtime.logger.info(
-      `ValdevraCMS Pro (Valdevra.js) listening on http://0.0.0.0:${PORT}`,
+      `Valdevra Studio Pro (Valdevra.js) listening on http://0.0.0.0:${PORT}`,
       {
         port: PORT,
         mode: IS_PROD ? 'production' : 'development',
@@ -329,7 +341,8 @@ async function startServer() {
           envConfigRoutes.length +
           aiEngRoutes.routes.length +
           webAiRoutes.routes.length +
-          packageRegistryRoutes.routes.length,
+          packageRegistryRoutes.routes.length +
+          esdpRoutes.routes.length,
         aiRoutes: aiRoutes.routes.length,
       }
     );

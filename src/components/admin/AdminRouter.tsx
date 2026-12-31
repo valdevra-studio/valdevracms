@@ -17,8 +17,35 @@ import {
 import { useValdevraStore } from '@/src/core/store';
 import { AdminShell } from './AdminShell';
 
-const StudioDashboardView = lazy(() =>
-  import('./projects/StudioDashboardView').then((mod) => ({ default: mod.StudioDashboardView }))
+const EsdpOverviewDashboard = lazy(() =>
+  import('./esdp/EsdpOverviewDashboard').then((mod) => ({ default: mod.EsdpOverviewDashboard }))
+);
+const EsdpWorkflowsView = lazy(() =>
+  import('./esdp/EsdpWorkflowsView').then((mod) => ({ default: mod.EsdpWorkflowsView }))
+);
+const EsdpGovernanceAuditView = lazy(() =>
+  import('./esdp/EsdpGovernanceAuditView').then((mod) => ({ default: mod.EsdpGovernanceAuditView }))
+);
+const EsdpMonitoringView = lazy(() =>
+  import('./esdp/EsdpMonitoringView').then((mod) => ({ default: mod.EsdpMonitoringView }))
+);
+const EsdpIntegrationsView = lazy(() =>
+  import('./esdp/EsdpIntegrationsView').then((mod) => ({ default: mod.EsdpIntegrationsView }))
+);
+const EsdpDependenciesView = lazy(() =>
+  import('./esdp/EsdpDependenciesView').then((mod) => ({ default: mod.EsdpDependenciesView }))
+);
+const EsdpAiGovernanceView = lazy(() =>
+  import('./esdp/EsdpAiGovernanceView').then((mod) => ({ default: mod.EsdpAiGovernanceView }))
+);
+const EsdpSecurityView = lazy(() =>
+  import('./esdp/EsdpSecurityView').then((mod) => ({ default: mod.EsdpSecurityView }))
+);
+const EsdpReleasesView = lazy(() =>
+  import('./esdp/EsdpReleasesView').then((mod) => ({ default: mod.EsdpReleasesView }))
+);
+const EsdpBackupsView = lazy(() =>
+  import('./esdp/EsdpBackupsView').then((mod) => ({ default: mod.EsdpBackupsView }))
 );
 const ProjectsStudioView = lazy(() =>
   import('./projects/ProjectsStudioView').then((mod) => ({ default: mod.ProjectsStudioView }))
@@ -275,8 +302,8 @@ export function AdminRouter() {
     }
   }, [legacyRedirect]);
 
-  let breadcrumb = 'Studio Overview';
-  let content: React.ReactNode = <StudioDashboardView />;
+  let breadcrumb = 'Enterprise Overview';
+  let content: React.ReactNode = <EsdpOverviewDashboard />;
   let boundaryKey = pathname;
 
   // Check plugin-registered admin routes first (supports exact, :param, and * patterns)
@@ -326,8 +353,8 @@ export function AdminRouter() {
     const route = parsedRoute;
     switch (route.kind) {
       case 'dashboard':
-        breadcrumb = 'Studio Overview';
-        content = <StudioDashboardView />;
+        breadcrumb = 'Enterprise Overview';
+        content = <EsdpOverviewDashboard />;
         break;
       case 'workspace':
         breadcrumb = 'Developer Workspace';
@@ -758,6 +785,52 @@ export function AdminRouter() {
             initialProjectId={typeof queryParams.project === 'string' ? queryParams.project : undefined}
           />
         );
+        break;
+      case 'workflows':
+        breadcrumb = 'Workflows & Gates';
+        boundaryKey = '/admin/workflows';
+        content = <EsdpWorkflowsView />;
+        break;
+      case 'releases':
+        breadcrumb = 'Builds & Releases';
+        boundaryKey = '/admin/releases';
+        content = <EsdpReleasesView />;
+        break;
+      case 'dependencies':
+        breadcrumb = 'Dependency Inventory';
+        boundaryKey = '/admin/dependencies';
+        content = <EsdpDependenciesView />;
+        break;
+      case 'monitoring':
+        breadcrumb = 'Platform Monitoring';
+        boundaryKey = '/admin/monitoring';
+        content = <EsdpMonitoringView />;
+        break;
+      case 'security':
+        breadcrumb = 'Security Center';
+        boundaryKey = '/admin/security';
+        content = <EsdpSecurityView />;
+        break;
+      case 'backups':
+        breadcrumb = 'Backups & Recovery';
+        boundaryKey = '/admin/backups';
+        content = <EsdpBackupsView />;
+        break;
+      case 'governance':
+      case 'audit':
+        breadcrumb = 'Governance & Audit';
+        boundaryKey = '/admin/governance';
+        content = <EsdpGovernanceAuditView />;
+        break;
+      case 'integrations':
+        breadcrumb = 'Integrations Registry';
+        boundaryKey = '/admin/integrations';
+        content = <EsdpIntegrationsView />;
+        break;
+      case 'ai-engineering':
+        breadcrumb = 'AI Engineering Governance';
+        boundaryKey = '/admin/ai-engineering';
+        content = <EsdpAiGovernanceView />;
         break;
       case 'core': {
         const isBuiltIn = isValidCoreProBuiltinSection(route.sectionId);

@@ -40,6 +40,7 @@ export interface ProjectSourceFileEntry {
 
 export interface ProjectSourceFileDetail extends ProjectSourceFileEntry {
   content: string;
+  encoding?: 'utf8' | 'base64';
 }
 
 export interface ProjectBlueprintItem {

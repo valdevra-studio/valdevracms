@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Cpu,
+  Download,
   Eye,
   FolderOpen,
   Lock,
@@ -36,10 +37,12 @@ import {
   fetchReconstructionManifest,
   fetchReconstructionSession,
   fetchReconstructionSessions,
+  previewProjectReconstruction,
   readLocalProjectReadOnly,
   verifyProjectReconstruction,
   type ReconstructionEngineManifest,
   type ReconstructionIRSummary,
+  type ReconstructionPreviewResponse,
   type ReconstructionSessionSummary,
   type ReconstructionVerificationReport,
 } from '@/src/core/projectReconstructionClient';
@@ -104,6 +107,8 @@ export function ProjectReconstructionTab({
   const [rejectedDeps, setRejectedDeps] = useState<Set<string>>(new Set());
   const [destinationPrefix, setDestinationPrefix] = useState('');
   const [conflictStrategy, setConflictStrategy] = useState<SourceConflictStrategy>('preserve-existing');
+  const [dryRunPreview, setDryRunPreview] = useState<ReconstructionPreviewResponse | null>(null);
+  const [outcomeStatusFilter, setOutcomeStatusFilter] = useState<string>('all');
 
   // File inspector state
   const [inspectedFile, setInspectedFile] = useState<{
@@ -150,6 +155,8 @@ export function ProjectReconstructionTab({
     setRejectedDeps(new Set(payload.session.rejectedDependencies));
     setDestinationPrefix(payload.session.destinationPrefix || '');
     setConflictStrategy(payload.session.conflictStrategy || 'preserve-existing');
+    setDryRunPreview(null);
+    setOutcomeStatusFilter('all');
     setInspectedFile(null);
     setStage(payload.verificationReport ? 'verify' : 'security');
   };
@@ -157,10 +164,11 @@ export function ProjectReconstructionTab({
   const ingestDiscoveredFiles = async (
     rawFiles: Awaited<ReturnType<typeof pickAndReadDirectoryReadOnly>>['files'],
     sourceName: string,
-    stripCommonRoot: boolean
+    stripCommonRoot: boolean,
+    skippedReadErrors: Array<{ path: string; reason: string }> = []
   ) => {
     setProgressText('Converting discovered source files into internal JSON representation…');
-    const ir = buildInternalProjectIR(rawFiles, { sourceName, stripCommonRoot });
+    const ir = buildInternalProjectIR(rawFiles, { sourceName, stripCommonRoot, skippedReadErrors });
     const localCheck = validateInternalProjectIR(ir);
     if (!localCheck.ok) {
       setNotice({
@@ -227,7 +235,7 @@ export function ProjectReconstructionTab({
     setBusy(true);
     try {
       setProgressText('Opening read-only directory handle…');
-      const { sourceName, files } = await pickAndReadDirectoryReadOnly({
+      const { sourceName, files, skippedReadErrors } = await pickAndReadDirectoryReadOnly({
         onProgress: (count, currentPath) => {
           setProgressText(`Reading (${count}): ${currentPath}`);
         },
@@ -236,7 +244,7 @@ export function ProjectReconstructionTab({
         setNotice({ kind: 'err', text: 'Selected directory contained no readable files.' });
         return;
       }
-      await ingestDiscoveredFiles(files, sourceName, false);
+      await ingestDiscoveredFiles(files, sourceName, false, skippedReadErrors);
     } catch (err) {
       if ((err as { name?: string })?.name !== 'AbortError') {
         setNotice({
@@ -273,6 +281,46 @@ export function ProjectReconstructionTab({
     setInspectedFile({ file: res.file, security: res.security });
   };
 
+  const handlePreviewImpact = async () => {
+    if (!activeSession) return;
+    setNotice(null);
+    setBusy(true);
+    setProgressText('Computing read-only preflight dry-run against project workspace…');
+    const res = await previewProjectReconstruction(projectId, activeSession.id, {
+      approvedPaths: Array.from(approvedManualPaths),
+      excludedPaths: Array.from(excludedPaths),
+      rejectedDependencies: Array.from(rejectedDeps),
+      destinationPrefix: destinationPrefix.trim(),
+      conflictStrategy,
+    });
+    setBusy(false);
+    setProgressText('');
+    if (!res.ok) {
+      setNotice({ kind: 'err', text: res.error });
+      return;
+    }
+    setDryRunPreview(res);
+    setNotice({
+      kind: res.willAbortOnConflict ? 'err' : 'ok',
+      text: res.willAbortOnConflict
+        ? `Dry-run aborted prediction: ${res.conflicts.length} conflicting file(s) under fail-on-conflict strategy. Zero files were written.`
+        : `Dry-run complete (zero files written): ${res.summary.willCreate} create, ${res.summary.willUpdate} update, ${res.summary.willPreserveExisting} preserved, ${res.summary.willBlock} blocked, ${res.summary.needsManualApproval} awaiting review.`,
+    });
+  };
+
+  const handleDownloadReport = () => {
+    if (!verificationReport) return;
+    const blob = new Blob([JSON.stringify(verificationReport, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reconstruction-report-${verificationReport.sessionId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleReconstruct = async () => {
     if (!activeSession) return;
     setNotice(null);
@@ -293,6 +341,7 @@ export function ProjectReconstructionTab({
     }
     setActiveSession(res.session);
     setVerificationReport(res.verificationReport);
+    setDryRunPreview(null);
     setStage('verify');
     setNotice({
       kind: 'ok',
@@ -333,6 +382,14 @@ export function ProjectReconstructionTab({
       setIrSummary(null);
       setSecurityReport(null);
       setVerificationReport(null);
+      setValidationWarnings([]);
+      setApprovedManualPaths(new Set());
+      setExcludedPaths(new Set());
+      setRejectedDeps(new Set());
+      setFilterClass('all');
+      setSearchQuery('');
+      setDryRunPreview(null);
+      setOutcomeStatusFilter('all');
       setInspectedFile(null);
       setStage('read');
     }
@@ -345,8 +402,14 @@ export function ProjectReconstructionTab({
     const q = searchQuery.trim().toLowerCase();
     return securityReport.files.filter((f) => {
       if (filterClass !== 'all' && f.classification !== filterClass) return false;
-      if (q && !f.path.toLowerCase().includes(q)) return false;
-      return true;
+      if (!q) return true;
+      if (f.path.toLowerCase().includes(q)) return true;
+      return f.findings.some(
+        (fd) =>
+          fd.ruleId.toLowerCase().includes(q) ||
+          fd.message.toLowerCase().includes(q) ||
+          fd.category.toLowerCase().includes(q)
+      );
     });
   }, [filterClass, searchQuery, securityReport]);
 
@@ -362,6 +425,7 @@ export function ProjectReconstructionTab({
       next.delete(relPath);
       return next;
     });
+    setDryRunPreview(null);
   };
 
   const toggleExclude = (relPath: string) => {
@@ -376,6 +440,7 @@ export function ProjectReconstructionTab({
       next.delete(relPath);
       return next;
     });
+    setDryRunPreview(null);
   };
 
   const toggleRejectDep = (pkgName: string) => {
@@ -385,7 +450,72 @@ export function ProjectReconstructionTab({
       else next.add(pkgName);
       return next;
     });
+    setDryRunPreview(null);
   };
+
+  const bulkApproveVisibleReview = () => {
+    setApprovedManualPaths((prev) => {
+      const next = new Set(prev);
+      for (const f of filteredSecurityFiles) {
+        if (f.canReconstruct && f.requiresExplicitApproval) next.add(f.path);
+      }
+      return next;
+    });
+    setExcludedPaths((prev) => {
+      const next = new Set(prev);
+      for (const f of filteredSecurityFiles) {
+        if (f.canReconstruct && f.requiresExplicitApproval) next.delete(f.path);
+      }
+      return next;
+    });
+    setDryRunPreview(null);
+  };
+
+  const bulkExcludeVisible = () => {
+    setExcludedPaths((prev) => {
+      const next = new Set(prev);
+      for (const f of filteredSecurityFiles) {
+        if (f.classification !== 'blocked' && f.classification !== 'unsupported') next.add(f.path);
+      }
+      return next;
+    });
+    setApprovedManualPaths((prev) => {
+      const next = new Set(prev);
+      for (const f of filteredSecurityFiles) next.delete(f.path);
+      return next;
+    });
+    setDryRunPreview(null);
+  };
+
+  const resetManualDecisions = () => {
+    setApprovedManualPaths(new Set());
+    setExcludedPaths(new Set());
+    setRejectedDeps(new Set());
+    setDryRunPreview(null);
+  };
+
+  const filteredOutcomes = useMemo(() => {
+    if (!verificationReport) return [];
+    if (outcomeStatusFilter === 'all') return verificationReport.outcomes;
+    return verificationReport.outcomes.filter((o) => o.status === outcomeStatusFilter);
+  }, [outcomeStatusFilter, verificationReport]);
+
+  const liveImpact = useMemo(() => {
+    if (!securityReport) return null;
+    let readyToWrite = 0;
+    let pendingApproval = 0;
+    let blocked = 0;
+    let excluded = 0;
+    let unsupported = 0;
+    for (const f of securityReport.files) {
+      if (f.classification === 'blocked') blocked++;
+      else if (f.classification === 'unsupported') unsupported++;
+      else if (excludedPaths.has(f.path)) excluded++;
+      else if (f.requiresExplicitApproval && !approvedManualPaths.has(f.path)) pendingApproval++;
+      else readyToWrite++;
+    }
+    return { readyToWrite, pendingApproval, blocked, excluded, unsupported };
+  }, [approvedManualPaths, excludedPaths, securityReport]);
 
   const nativePickerAvailable = supportsDirectoryPicker();
 
@@ -523,7 +653,7 @@ export function ProjectReconstructionTab({
                   value={localSourcePath}
                   onChange={(e) => setLocalSourcePath(e.target.value)}
                   placeholder="/path/to/existing-web-application"
-                  className="min-w-[220px] flex-1 rounded-lg border px-3 py-2 font-mono text-xs"
+                  className="min-w-[220px] flex-1 rounded-lg border bg-white px-3 py-2 font-mono text-xs text-slate-900 dark:bg-slate-950 dark:text-slate-100"
                   style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
                 />
                 <button
@@ -617,9 +747,11 @@ export function ProjectReconstructionTab({
                       <p className="opacity-60 font-mono text-[11px]">
                         {s.irTotals.fileCount} files · {s.status}
                         {s.status === 'reconstructed'
-                          ? s.exact100PercentFaithful
-                            ? ' · 100% verified'
-                            : ' · partial/reviewed'
+                          ? s.outcomeClassification
+                            ? ` · ${s.outcomeClassification}`
+                            : s.exact100PercentFaithful
+                              ? ' · EXACT RECONSTRUCTION'
+                              : ' · partial/reviewed'
                           : ''}
                       </p>
                     </div>
@@ -721,10 +853,24 @@ export function ProjectReconstructionTab({
               <p className="font-mono opacity-80">
                 Line endings: {Object.entries(irSummary.lineEndings).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}
               </p>
-              {irSummary.skippedReadErrors.length > 0 && (
-                <p className="text-amber-700 dark:text-amber-300">
-                  {irSummary.skippedReadErrors.length} entry/entries excluded during read-only discovery (e.g. node_modules/.git).
+              {irSummary.boms && (
+                <p className="font-mono opacity-80">
+                  BOM: {Object.entries(irSummary.boms).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}
                 </p>
+              )}
+              {irSummary.skippedReadErrors.length > 0 && (
+                <div className="space-y-1 text-amber-700 dark:text-amber-300">
+                  <p className="font-medium">
+                    {irSummary.skippedReadErrors.length} entry/entries explicitly skipped during read-only discovery:
+                  </p>
+                  <ul className="max-h-24 overflow-y-auto pl-4 list-disc font-mono text-[11px] space-y-0.5">
+                    {irSummary.skippedReadErrors.slice(0, 12).map((se, idx) => (
+                      <li key={`${se.path}-${idx}`} className="truncate">
+                        {se.path}: {se.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
             <div className="rounded-lg border p-3.5 space-y-2" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
@@ -741,6 +887,9 @@ export function ProjectReconstructionTab({
                   ))}
                 </ul>
               )}
+              <p className="pt-1 font-mono text-[11px] opacity-75">
+                Deps: runtime={Object.keys(irSummary.dependencies.runtime).length} · dev={Object.keys(irSummary.dependencies.dev).length} · peer={Object.keys(irSummary.dependencies.peer).length} · optional={Object.keys(irSummary.dependencies.optional).length}
+              </p>
             </div>
           </div>
         </section>
@@ -802,21 +951,46 @@ export function ProjectReconstructionTab({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter inspected files…"
-                    className="w-full rounded-lg border pl-8 pr-3 py-1.5 text-xs"
+                    placeholder="Filter by path, rule, or finding…"
+                    className="w-full rounded-lg border bg-white pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:bg-slate-950 dark:text-slate-100"
                     style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
                   />
                 </div>
-                {filterClass !== 'all' && (
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setFilterClass('all')}
-                    className="rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer"
+                    onClick={bulkApproveVisibleReview}
+                    className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200 cursor-pointer"
+                  >
+                    Approve Visible Review
+                  </button>
+                  <button
+                    type="button"
+                    onClick={bulkExcludeVisible}
+                    className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                     style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
                   >
-                    Show All ({securityReport.files.length})
+                    Exclude Visible
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={resetManualDecisions}
+                    className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                  >
+                    Reset
+                  </button>
+                  {filterClass !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setFilterClass('all')}
+                      className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium cursor-pointer"
+                      style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                    >
+                      Show All ({securityReport.files.length})
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="max-h-[420px] overflow-y-auto overflow-x-auto rounded-lg border" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
@@ -935,9 +1109,12 @@ export function ProjectReconstructionTab({
                     id="recon-dest-prefix"
                     type="text"
                     value={destinationPrefix}
-                    onChange={(e) => setDestinationPrefix(e.target.value)}
+                    onChange={(e) => {
+                      setDestinationPrefix(e.target.value);
+                      setDryRunPreview(null);
+                    }}
                     placeholder="(project workspace root)"
-                    className="w-full rounded-lg border px-2.5 py-1.5 font-mono text-xs"
+                    className="w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:bg-slate-950 dark:text-slate-100"
                     style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
                   />
                 </div>
@@ -948,8 +1125,11 @@ export function ProjectReconstructionTab({
                   <select
                     id="recon-strategy"
                     value={conflictStrategy}
-                    onChange={(e) => setConflictStrategy(e.target.value as SourceConflictStrategy)}
-                    className="w-full rounded-lg border px-2.5 py-1.5 text-xs"
+                    onChange={(e) => {
+                      setConflictStrategy(e.target.value as SourceConflictStrategy);
+                      setDryRunPreview(null);
+                    }}
+                    className="w-full rounded-lg border bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:bg-slate-950 dark:text-slate-100"
                     style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
                   >
                     <option value="preserve-existing">Preserve existing project files</option>
@@ -957,6 +1137,45 @@ export function ProjectReconstructionTab({
                     <option value="fail-on-conflict">Abort if any file conflicts</option>
                   </select>
                 </div>
+                {liveImpact && (
+                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border p-2.5 font-mono text-[11px]" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+                    <span className="text-emerald-700 dark:text-emerald-300">Ready: {liveImpact.readyToWrite}</span>
+                    <span className="text-amber-700 dark:text-amber-300">Pending: {liveImpact.pendingApproval}</span>
+                    <span className="text-rose-700 dark:text-rose-300">Blocked: {liveImpact.blocked}</span>
+                    <span className="opacity-70">Excluded: {liveImpact.excluded}</span>
+                  </div>
+                )}
+                {dryRunPreview && (
+                  <div
+                    className={`rounded-lg border p-2.5 text-[11px] space-y-1.5 ${
+                      dryRunPreview.willAbortOnConflict
+                        ? 'border-rose-300 bg-rose-50 text-rose-950 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200'
+                        : 'border-sky-300 bg-sky-50 text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200'
+                    }`}
+                  >
+                    <p className="font-semibold">Dry-Run: {dryRunPreview.predictedOutcomeClassification}</p>
+                    <p className="font-mono">
+                      +{dryRunPreview.summary.willCreate} create · ~{dryRunPreview.summary.willUpdate} update · {dryRunPreview.summary.willPreserveExisting} preserved · {dryRunPreview.summary.willAlterSecurity} altered · {dryRunPreview.summary.willBlock} blocked · {dryRunPreview.summary.needsManualApproval} review · {dryRunPreview.summary.conflictCount} conflict(s)
+                    </p>
+                    {dryRunPreview.conflicts.length > 0 && (
+                      <ul className="max-h-20 overflow-y-auto pl-4 list-disc font-mono text-[10px] space-y-0.5">
+                        {dryRunPreview.conflicts.slice(0, 10).map((c) => (
+                          <li key={c} className="truncate">conflict: {c}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handlePreviewImpact()}
+                  disabled={busy}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Preview Impact (Dry-Run)
+                </button>
                 <button
                   type="button"
                   onClick={() => void handleReconstruct()}
@@ -1012,6 +1231,21 @@ export function ProjectReconstructionTab({
                   </div>
                 )}
               </div>
+
+              {securityReport.lifecycleScripts.length > 0 && (
+                <div
+                  className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-2 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                  <h3 className="text-sm font-semibold">Lifecycle Scripts (Never Executed)</h3>
+                  <ul className="space-y-1.5 max-h-40 overflow-y-auto font-mono text-[11px]">
+                    {securityReport.lifecycleScripts.map((ls, idx) => (
+                      <li key={`${ls.manifestPath}-${ls.scriptName}-${idx}`} className="break-all">
+                        <span className="font-bold">{ls.scriptName}</span> ({ls.manifestPath}): {ls.command}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
           </div>
 
@@ -1028,8 +1262,14 @@ export function ProjectReconstructionTab({
                 <div>
                   <h4 className="font-mono text-xs font-semibold">{inspectedFile.file.path}</h4>
                   <p className="text-[11px] opacity-65">
-                    {inspectedFile.file.encoding} · line ending: {inspectedFile.file.lineEnding} · {formatBytes(inspectedFile.file.sizeBytes)} · SHA-256: <code className="font-mono">{inspectedFile.file.sha256.slice(0, 16)}…</code>
+                    {inspectedFile.file.mimeType} · {inspectedFile.file.encoding} · line ending: {inspectedFile.file.lineEnding} · BOM: {inspectedFile.file.bom ?? 'none'} · {formatBytes(inspectedFile.file.sizeBytes)}
+                    {inspectedFile.file.permissions ? ` · mode ${inspectedFile.file.permissions}` : ''} · SHA-256: <code className="font-mono">{inspectedFile.file.sha256}</code>
                   </p>
+                  {inspectedFile.file.contentTruncated && (
+                    <p className="mt-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      Binary Base64 preview truncated to first 4,096 characters; full bytes are preserved inside the session IR.
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -1074,21 +1314,22 @@ export function ProjectReconstructionTab({
             }`}
           >
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {verificationReport.exact100PercentFaithful ? (
                   <ShieldCheck className="h-5 w-5" />
                 ) : (
                   <Shield className="h-5 w-5" />
                 )}
                 <h3 className="text-sm font-semibold">
-                  {verificationReport.exact100PercentFaithful
-                    ? '100% Faithful Reconstruction Verified'
-                    : 'Partial or Modified Reconstruction Report'}
+                  {verificationReport.outcomeClassification ??
+                    (verificationReport.exact100PercentFaithful
+                      ? 'EXACT RECONSTRUCTION'
+                      : 'PARTIAL RECONSTRUCTION')}
                 </h3>
               </div>
               <p className="text-xs opacity-85">
                 {verificationReport.exact100PercentFaithful
-                  ? `All ${verificationReport.counts.reconstructedSuccessfully} files matched SHA-256 checksums, byte sizes, encoding, and line endings exactly.`
+                  ? `All ${verificationReport.counts.reconstructedSuccessfully} files matched SHA-256 checksums, byte sizes, encoding, BOM, and line endings exactly.`
                   : verificationReport.nonFaithfulReasons.join(' · ')}
               </p>
             </div>
@@ -1109,6 +1350,15 @@ export function ProjectReconstructionTab({
                 className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900 cursor-pointer"
               >
                 Browse Files
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadReport}
+                className="inline-flex items-center gap-1.5 rounded-lg border bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
+                style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export Report JSON
               </button>
               <button
                 type="button"
@@ -1162,12 +1412,77 @@ export function ProjectReconstructionTab({
               <p>Missing files: {verificationReport.integrityChecks.missingFiles.length}</p>
               <p>Hash mismatches: {verificationReport.integrityChecks.hashMismatches.length}</p>
               <p>Line-ending diffs: {verificationReport.integrityChecks.lineEndingMismatches.length}</p>
+              <p>BOM diffs: {verificationReport.integrityChecks.bomMismatches?.length ?? 0}</p>
               <p>Binary mismatches: {verificationReport.integrityChecks.binaryMismatches.length}</p>
               <p>Altered for security: {verificationReport.integrityChecks.alteredForSecurity.length}</p>
               <p>Unexpected files: {verificationReport.integrityChecks.unexpectedFiles.length}</p>
+              <p>Skipped on read: {verificationReport.integrityChecks.skippedReadErrors}</p>
               <p>Safety backup: {verificationReport.backupId ?? 'none'}</p>
             </div>
             <p className="pt-2 text-[11px] opacity-65">{verificationReport.disclaimer}</p>
+          </section>
+
+          <section
+            className="rounded-xl border p-4 space-y-3 text-xs"
+            style={{
+              borderColor: 'var(--dash-border, #e2e8f0)',
+              backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-semibold">Per-File Reconstruction Outcomes ({filteredOutcomes.length})</h4>
+              <select
+                aria-label="Filter outcomes by status"
+                value={outcomeStatusFilter}
+                onChange={(e) => setOutcomeStatusFilter(e.target.value)}
+                className="rounded-lg border bg-white px-2.5 py-1 text-[11px] text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+                style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+              >
+                <option value="all">All Statuses ({verificationReport.outcomes.length})</option>
+                {Array.from(new Set(verificationReport.outcomes.map((o) => o.status))).sort().map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="max-h-72 overflow-y-auto overflow-x-auto rounded-lg border" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+              <table className="w-full text-left text-[11px]">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-900">
+                  <tr className="border-b" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
+                    <th className="px-3 py-2 font-semibold">File</th>
+                    <th className="px-3 py-2 font-semibold">Outcome</th>
+                    <th className="px-3 py-2 font-semibold">EOL / BOM</th>
+                    <th className="px-3 py-2 font-semibold">SHA-256</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredOutcomes.map((o) => (
+                    <tr key={o.path} className="border-b last:border-b-0" style={{ borderColor: 'var(--dash-border, #f1f5f9)' }}>
+                      <td className="px-3 py-2 font-mono">
+                        <p className="break-all font-medium">{o.destinationPath}</p>
+                        {o.reason && <p className="mt-0.5 font-sans text-[10px] opacity-70">{o.reason}</p>}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap font-mono font-semibold">{o.status}</td>
+                      <td className="px-3 py-2 whitespace-nowrap font-mono opacity-80">
+                        {o.lineEndingActual ?? o.lineEndingExpected} / {o.bomActual ?? o.bomExpected ?? 'none'}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap font-mono opacity-80">
+                        {o.status === 'blocked' ||
+                        o.status === 'unsupported' ||
+                        o.status === 'excluded' ||
+                        o.status === 'pending-manual-review'
+                          ? 'not written'
+                          : o.verified
+                            ? 'match'
+                            : 'mismatch'}{' '}
+                        · {(o.actualSha256 ?? o.expectedSha256).slice(0, 12)}…
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         </div>
       )}

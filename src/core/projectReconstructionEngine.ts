@@ -19,6 +19,7 @@ export const RECONSTRUCTION_IR_SCHEMA = 'valdevra.project.reconstruction-ir/v1' 
 
 export type SourceLineEnding = 'lf' | 'crlf' | 'cr' | 'mixed' | 'none';
 export type SourceFileEncoding = 'utf8' | 'base64';
+export type SourceBom = 'none' | 'utf8' | 'utf16le' | 'utf16be';
 
 export type SourceFileRole =
   | 'manifest'
@@ -72,6 +73,7 @@ export interface IRFileRecord {
   mimeType: string;
   encoding: SourceFileEncoding;
   lineEnding: SourceLineEnding;
+  bom?: SourceBom;
   sizeBytes: number;
   sha256: string;
   lastModified?: string;
@@ -237,7 +239,7 @@ const MIME_BY_EXT: Record<string, string> = {
   '.tgz': 'application/gzip',
 };
 
-const SKIPPED_READ_DIRECTORIES = new Set(['node_modules', '.git']);
+const SKIPPED_READ_DIRECTORIES = new Set(['node_modules', '.git', '.valdevra-data']);
 
 // --- Isomorphic Base64 & UTF-8 helpers ---
 
@@ -271,7 +273,21 @@ export function utf8ToBytes(text: string): Uint8Array {
 }
 
 export function bytesToUtf8(bytes: Uint8Array): string {
-  return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  // ignoreBOM: true preserves leading UTF-8 BOM bytes (0xEF 0xBB 0xBF) so SHA-256 and BOM round-trip faithfully.
+  return new TextDecoder('utf-8', { fatal: false, ignoreBOM: true }).decode(bytes);
+}
+
+export function detectBom(bytes: Uint8Array): SourceBom {
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return 'utf8';
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return 'utf16le';
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return 'utf16be';
+  }
+  return 'none';
 }
 
 /**
@@ -701,8 +717,12 @@ export function normalizeDiscoveredBatchPaths(
   for (const item of cleaned) {
     const rel = stripPrefix ? item.path.slice(stripPrefix.length) : item.path;
     const segments = rel.split('/');
-    if (segments.some((s) => SKIPPED_READ_DIRECTORIES.has(s))) {
-      skipped.push({ path: rel, reason: 'Excluded VCS/dependency cache directory (node_modules/.git).' });
+    const excludedSeg = segments.find((s) => SKIPPED_READ_DIRECTORIES.has(s));
+    if (excludedSeg) {
+      skipped.push({
+        path: rel,
+        reason: `Excluded VCS/dependency/Studio data directory (${excludedSeg}).`,
+      });
       continue;
     }
     files.push({ ...item, path: rel });
@@ -733,6 +753,7 @@ export function buildInternalProjectIR(
     sourceName?: string;
     stripCommonRoot?: boolean;
     generatedAt?: string;
+    skippedReadErrors?: Array<{ path: string; reason: string }>;
   } = {}
 ): InternalProjectIR {
   const { sourceName, files: normalizedInputs, skipped } = options.stripCommonRoot
@@ -742,6 +763,9 @@ export function buildInternalProjectIR(
         files: rawInputs.map((f) => ({ ...f, path: stripLeadingRootFolder(f.path) })),
         skipped: [] as Array<{ path: string; reason: string }>,
       };
+  if (options.skippedReadErrors && options.skippedReadErrors.length > 0) {
+    skipped.push(...options.skippedReadErrors);
+  }
 
   const directories = new Set<string>();
   const irFiles: IRFileRecord[] = [];
@@ -790,6 +814,7 @@ export function buildInternalProjectIR(
     const fileType: 'text' | 'binary' = isBinary ? 'binary' : 'text';
     const encoding: SourceFileEncoding = isBinary ? 'base64' : 'utf8';
     const content = isBinary ? bytesToBase64(bytes) : bytesToUtf8(bytes);
+    const bom: SourceBom = detectBom(bytes);
     const lineEnding: SourceLineEnding = isBinary ? 'none' : detectLineEnding(content);
     const role = classifyFileRole(recordPath, name, extension, isHidden, fileType);
     const mimeType = guessMimeType(name, extension, input.mimeType, fileType);
@@ -863,6 +888,7 @@ export function buildInternalProjectIR(
       mimeType,
       encoding,
       lineEnding,
+      bom,
       sizeBytes: bytes.byteLength,
       sha256,
       lastModified,
@@ -1015,6 +1041,43 @@ export function validateInternalProjectIR(raw: unknown): IRValidationResult {
     }
   }
 
+  if (ir.directories !== undefined) {
+    if (!Array.isArray(ir.directories)) {
+      errors.push('IR directories must be an array.');
+    } else {
+      for (const dirPath of ir.directories) {
+        if (typeof dirPath !== 'string' || !dirPath || dirPath.includes('\0')) {
+          errors.push('IR directories contains an invalid directory path entry.');
+          break;
+        }
+        const dirCheck = normalizeSafeRelativePath(dirPath);
+        if (!dirCheck.ok) {
+          errors.push(`IR directory path "${dirPath}" is unsafe: ${dirCheck.error}`);
+        }
+      }
+    }
+  }
+
+  if (ir.relationships !== undefined) {
+    if (!Array.isArray(ir.relationships)) {
+      errors.push('IR relationships must be an array.');
+    } else {
+      for (let i = 0; i < ir.relationships.length; i++) {
+        const rel = ir.relationships[i];
+        if (!rel || typeof rel !== 'object' || typeof rel.from !== 'string' || typeof rel.specifier !== 'string') {
+          errors.push(`IR relationship entry at index ${i} is invalid.`);
+          break;
+        }
+      }
+    }
+  }
+
+  if (ir.totals && typeof ir.totals === 'object') {
+    if (typeof ir.totals.fileCount === 'number' && ir.totals.fileCount !== ir.files.length) {
+      errors.push(`IR totals.fileCount (${ir.totals.fileCount}) does not match files length (${ir.files.length}).`);
+    }
+  }
+
   if (ir.files.length === 0) {
     warnings.push('Internal JSON IR contains zero discovered files.');
   }
@@ -1083,7 +1146,11 @@ export async function pickAndReadDirectoryReadOnly(options: {
   maxFiles?: number;
   maxTotalBytes?: number;
   onProgress?: (discovered: number, currentPath: string) => void;
-} = {}): Promise<{ sourceName: string; files: DiscoveredFileInput[] }> {
+} = {}): Promise<{
+  sourceName: string;
+  files: DiscoveredFileInput[];
+  skippedReadErrors: Array<{ path: string; reason: string }>;
+}> {
   const picker = (window as unknown as {
     showDirectoryPicker?: (opts?: { mode?: 'read' }) => Promise<MinimalDirHandle>;
   }).showDirectoryPicker;
@@ -1095,13 +1162,20 @@ export async function pickAndReadDirectoryReadOnly(options: {
   const maxFiles = options.maxFiles ?? 800;
   const maxTotalBytes = options.maxTotalBytes ?? 32 * 1024 * 1024;
   const files: DiscoveredFileInput[] = [];
+  const skippedReadErrors: Array<{ path: string; reason: string }> = [];
   let totalBytes = 0;
 
   const walk = async (dir: MinimalDirHandle, prefix: string): Promise<void> => {
     for await (const entry of dir.values()) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.kind === 'directory') {
-        if (SKIPPED_READ_DIRECTORIES.has(entry.name)) continue;
+        if (SKIPPED_READ_DIRECTORIES.has(entry.name)) {
+          skippedReadErrors.push({
+            path: rel,
+            reason: `Excluded VCS/dependency/Studio data directory (${entry.name}).`,
+          });
+          continue;
+        }
         await walk(entry as MinimalDirHandle, rel);
         continue;
       }
@@ -1125,5 +1199,5 @@ export async function pickAndReadDirectoryReadOnly(options: {
   };
 
   await walk(root, '');
-  return { sourceName: root.name || 'selected-application', files };
+  return { sourceName: root.name || 'selected-application', files, skippedReadErrors };
 }

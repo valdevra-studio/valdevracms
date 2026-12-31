@@ -155,6 +155,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
   const [fileFilter, setFileFilter] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [editorContent, setEditorContent] = useState('');
+  const [editorEncoding, setEditorEncoding] = useState<'utf8' | 'base64'>('utf8');
   const [editorSha, setEditorSha] = useState<string | undefined>(undefined);
   const [editorDirty, setEditorDirty] = useState(false);
   const [newFilePath, setNewFilePath] = useState('');
@@ -353,6 +354,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
     }
     setSelectedPath(res.file.path);
     setEditorContent(res.file.content);
+    setEditorEncoding(res.file.encoding === 'base64' ? 'base64' : 'utf8');
     setEditorSha(res.file.sha256);
     setRenameTarget(res.file.path);
     setEditorDirty(false);
@@ -360,7 +362,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
   };
 
   const handleSaveFile = async () => {
-    if (!selectedPath) return;
+    if (!selectedPath || editorEncoding === 'base64') return;
     setBusy(true);
     setStatusMsg(null);
     const res = await saveProjectSourceFile(projectId, {
@@ -430,6 +432,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
     if (selectedPath === relPath) {
       setSelectedPath(null);
       setEditorContent('');
+      setEditorEncoding('utf8');
       setEditorSha(undefined);
       setEditorDirty(false);
     }
@@ -897,7 +900,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
                         <button
                           type="button"
                           onClick={() => void handleSaveFile()}
-                          disabled={busy || !editorDirty}
+                          disabled={busy || !editorDirty || editorEncoding === 'base64'}
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-45 cursor-pointer"
                         >
                           <Save className="h-3.5 w-3.5" />
@@ -924,10 +927,17 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
                         )}
                       </div>
                     </div>
+                    {editorEncoding === 'base64' && (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        Binary asset (read-only Base64 preview). Use Reconstruction or Backups to replace or restore this file without corrupting it.
+                      </p>
+                    )}
                     <textarea
                       rows={18}
                       value={editorContent}
+                      readOnly={editorEncoding === 'base64'}
                       onChange={(e) => {
+                        if (editorEncoding === 'base64') return;
                         setEditorContent(e.target.value);
                         setEditorDirty(true);
                       }}
@@ -940,7 +950,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
                       }}
                     />
                     <p className="font-mono text-[10px] opacity-60">
-                      SHA-256: {editorSha ?? 'new'} {editorDirty ? '· Unsaved changes' : '· Clean'}
+                      SHA-256: {editorSha ?? 'new'} · {editorEncoding} {editorDirty ? '· Unsaved changes' : '· Clean'}
                     </p>
                   </>
                 ) : (

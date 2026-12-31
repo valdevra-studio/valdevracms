@@ -22,11 +22,13 @@ import {
   buildInternalProjectIR,
   bytesToUtf8,
   decodeIRFileBytes,
+  detectBom,
   detectLineEnding,
   validateInternalProjectIR,
   type DiscoveredFileInput,
   type IRFileRecord,
   type InternalProjectIR,
+  type SourceBom,
 } from '../core/projectReconstructionEngine.ts';
 import {
   SECURITY_DISCLAIMER,
@@ -92,6 +94,13 @@ export interface ProjectReconstructionRouteDeps {
   ) => void;
 }
 
+export type ReconstructionOutcomeClassification =
+  | 'EXACT RECONSTRUCTION'
+  | 'FILTERED RECONSTRUCTION'
+  | 'MODIFIED RECONSTRUCTION'
+  | 'PARTIAL RECONSTRUCTION'
+  | 'FAILED RECONSTRUCTION';
+
 export interface ReconstructionSessionMeta {
   id: string;
   projectId: string;
@@ -111,6 +120,7 @@ export interface ReconstructionSessionMeta {
   excludedPaths: string[];
   rejectedDependencies: string[];
   exact100PercentFaithful?: boolean;
+  outcomeClassification?: ReconstructionOutcomeClassification;
 }
 
 export interface ReconstructionFileOutcome {
@@ -128,10 +138,13 @@ export interface ReconstructionFileOutcome {
     | 'failed';
   reason?: string;
   expectedSha256: string;
+  expectedAlteredSha256?: string;
   actualSha256?: string;
   encoding: 'utf8' | 'base64';
   lineEndingExpected: IRFileRecord['lineEnding'];
   lineEndingActual?: IRFileRecord['lineEnding'];
+  bomExpected?: SourceBom;
+  bomActual?: SourceBom;
   sizeBytesExpected: number;
   sizeBytesActual?: number;
   verified: boolean;
@@ -147,6 +160,7 @@ export interface ReconstructionVerificationReport {
   backupId?: string;
   disclaimer: string;
   exact100PercentFaithful: boolean;
+  outcomeClassification: ReconstructionOutcomeClassification;
   nonFaithfulReasons: string[];
   /** Mandatory 8-bucket accounting per specification Section 11. */
   counts: {
@@ -169,6 +183,7 @@ export interface ReconstructionVerificationReport {
     hashMismatches: string[];
     encodingMismatches: string[];
     lineEndingMismatches: string[];
+    bomMismatches: string[];
     binaryMismatches: string[];
     incompleteWrites: string[];
     alteredForSecurity: string[];
@@ -221,6 +236,11 @@ function summarizeIR(ir: InternalProjectIR) {
       acc[f.encoding] = (acc[f.encoding] ?? 0) + 1;
       return acc;
     }, {}),
+    boms: ir.files.reduce<Record<string, number>>((acc, f) => {
+      const b = f.bom ?? 'none';
+      acc[b] = (acc[b] ?? 0) + 1;
+      return acc;
+    }, {}),
   };
 }
 
@@ -261,10 +281,12 @@ function stripRejectedDependencies(
     pkg[field] = nextSection;
   }
   if (removed.length === 0) return { content, removed: [] };
+  const hasBom = content.charCodeAt(0) === 0xfeff;
   const useCrlf = content.includes('\r\n');
   const serialized = `${JSON.stringify(pkg, null, 2)}\n`;
+  const normalized = useCrlf ? serialized.replace(/\n/g, '\r\n') : serialized;
   return {
-    content: useCrlf ? serialized.replace(/\n/g, '\r\n') : serialized,
+    content: hasBom ? `\uFEFF${normalized}` : normalized,
     removed,
   };
 }
@@ -294,7 +316,7 @@ function listWorkspaceFilesUnderPrefix(
   return out.sort();
 }
 
-const SKIPPED_LOCAL_DIRS = new Set(['node_modules', '.git']);
+const SKIPPED_LOCAL_DIRS = new Set(['node_modules', '.git', '.valdevra-data']);
 
 function validateLocalReadOnlySourcePath(
   rawPath: unknown,
@@ -370,17 +392,71 @@ function validateLocalReadOnlySourcePath(
     return { ok: false, status: 400, error: 'Source path must point to a directory.' };
   }
 
+  // Canonicalize full path (resolving any parent directory symlinks) and re-check boundaries
+  let realResolved: string;
+  try {
+    realResolved = fs.realpathSync(resolved);
+  } catch {
+    return { ok: false, status: 403, error: 'Unable to canonicalize source directory path.' };
+  }
+  if (allowedEnv) {
+    const allowedRoots = allowedEnv
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => {
+        try {
+          return fs.realpathSync(path.resolve(s));
+        } catch {
+          return path.resolve(s);
+        }
+      });
+    const realAllowed = allowedRoots.some(
+      (root) => realResolved === root || realResolved.startsWith(root + path.sep)
+    );
+    if (!realAllowed) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Canonical source directory resolves outside VALDEVRA_RECON_ALLOWED_ROOTS.',
+      };
+    }
+  }
+  for (const blocked of hardBlockedPrefixes) {
+    let realBlocked = blocked;
+    try {
+      realBlocked = fs.realpathSync(blocked);
+    } catch {
+      // Blocked path may not exist on host; keep lexical path check.
+    }
+    if (
+      realResolved === blocked ||
+      realResolved.startsWith(blocked + path.sep) ||
+      realResolved === realBlocked ||
+      realResolved.startsWith(realBlocked + path.sep)
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Access to system, credential, or Valdevra Studio internal directories is blocked.',
+      };
+    }
+  }
+
   return {
     ok: true,
-    resolvedPath: resolved,
+    resolvedPath: realResolved,
     sourceName: path.basename(resolved) || 'local-application',
   };
 }
 
 function readLocalDirectoryReadOnly(
   rootDir: string
-): { ok: true; files: DiscoveredFileInput[] } | { ok: false; error: string } {
+):
+  | { ok: true; files: DiscoveredFileInput[]; skippedReadErrors: Array<{ path: string; reason: string }> }
+  | { ok: false; error: string } {
   const files: DiscoveredFileInput[] = [];
+  const skippedReadErrors: Array<{ path: string; reason: string }> = [];
   let totalBytes = 0;
 
   const walk = (dir: string, relPrefix: string): string | null => {
@@ -397,7 +473,11 @@ function readLocalDirectoryReadOnly(
       let st: fs.Stats;
       try {
         st = fs.lstatSync(abs);
-      } catch {
+      } catch (err) {
+        skippedReadErrors.push({
+          path: rel,
+          reason: `Unable to stat entry: ${err instanceof Error ? err.message : 'permission denied'}.`,
+        });
         continue;
       }
 
@@ -417,13 +497,25 @@ function readLocalDirectoryReadOnly(
       }
 
       if (st.isDirectory()) {
-        if (SKIPPED_LOCAL_DIRS.has(entry.name)) continue;
+        if (SKIPPED_LOCAL_DIRS.has(entry.name)) {
+          skippedReadErrors.push({
+            path: rel,
+            reason: `Excluded VCS/dependency/Studio data directory (${entry.name}).`,
+          });
+          continue;
+        }
         const err = walk(abs, rel);
         if (err) return err;
         continue;
       }
 
-      if (!st.isFile()) continue;
+      if (!st.isFile()) {
+        skippedReadErrors.push({
+          path: rel,
+          reason: 'Skipped non-regular filesystem entry (FIFO, socket, or device node).',
+        });
+        continue;
+      }
 
       if (files.length >= MAX_IR_FILES) {
         return `Directory exceeds the ${MAX_IR_FILES}-file reconstruction limit.`;
@@ -436,7 +528,11 @@ function readLocalDirectoryReadOnly(
       let rawBuf: Buffer;
       try {
         rawBuf = fs.readFileSync(abs);
-      } catch {
+      } catch (err) {
+        skippedReadErrors.push({
+          path: rel,
+          reason: `Unable to read file: ${err instanceof Error ? err.message : 'permission denied'}.`,
+        });
         continue;
       }
       files.push({
@@ -451,7 +547,7 @@ function readLocalDirectoryReadOnly(
 
   const err = walk(rootDir, '');
   if (err) return { ok: false, error: err };
-  return { ok: true, files };
+  return { ok: true, files, skippedReadErrors };
 }
 
 export function mountProjectReconstructionRoutes(
@@ -502,6 +598,7 @@ export function mountProjectReconstructionRoutes(
     const hashMismatches: string[] = [];
     const encodingMismatches: string[] = [];
     const lineEndingMismatches: string[] = [];
+    const bomMismatches: string[] = [];
     const binaryMismatches: string[] = [];
     const incompleteWrites: string[] = [];
     const alteredForSecurity: string[] = [];
@@ -610,14 +707,16 @@ export function mountProjectReconstructionRoutes(
         continue;
       }
 
-      if (!fs.existsSync(resolved.absPath)) {
+      if (!fs.existsSync(resolved.absPath) || !fs.lstatSync(resolved.absPath).isFile()) {
         missingFiles.push(file.path);
         couldNotReconstructFaithfully.push(file.path);
         outcomes.push({
           path: file.path,
           destinationPath: destRel,
           status: 'failed',
-          reason: 'File missing on disk after reconstruction.',
+          reason: fs.existsSync(resolved.absPath)
+            ? 'Destination path is not a regular file (directory or symlink collision).'
+            : 'File missing on disk after reconstruction.',
           expectedSha256: file.sha256,
           encoding: file.encoding,
           lineEndingExpected: file.lineEnding,
@@ -631,25 +730,40 @@ export function mountProjectReconstructionRoutes(
       const actualSha256 = sha256Hex(diskBytes);
       const sizeBytesActual = diskBytes.byteLength;
       const lineEndingActual = file.fileType === 'text' ? detectLineEnding(bytesToUtf8(diskBytes)) : 'none';
+      const bomExpected: SourceBom = file.bom ?? 'none';
+      const bomActual: SourceBom = detectBom(new Uint8Array(diskBytes));
 
       const alteredInfo = alteredMap?.get(file.path);
       if (alteredInfo || prev?.status === 'altered-security') {
+        const expectedAlteredSha256 = alteredInfo?.sha256 ?? prev?.expectedAlteredSha256;
+        const alteredMatches =
+          !expectedAlteredSha256 || actualSha256 === expectedAlteredSha256;
+        if (!alteredMatches) {
+          hashMismatches.push(file.path);
+        }
         alteredForSecurity.push(file.path);
         couldNotReconstructFaithfully.push(file.path);
-        reconstructedSuccessfully.push(file.path);
+        if (alteredMatches) {
+          reconstructedSuccessfully.push(file.path);
+        }
         outcomes.push({
           path: file.path,
           destinationPath: destRel,
-          status: 'altered-security',
-          reason: alteredInfo?.reason ?? prev?.reason ?? 'Modified per explicit user security decision.',
+          status: alteredMatches ? 'altered-security' : 'failed',
+          reason: alteredMatches
+            ? alteredInfo?.reason ?? prev?.reason ?? 'Modified per explicit user security decision.'
+            : 'Security-modified file hash no longer matches the recorded reconstruction output.',
           expectedSha256: file.sha256,
+          expectedAlteredSha256,
           actualSha256,
           encoding: file.encoding,
           lineEndingExpected: file.lineEnding,
           lineEndingActual,
+          bomExpected,
+          bomActual,
           sizeBytesExpected: file.sizeBytes,
           sizeBytesActual,
-          verified: true,
+          verified: alteredMatches,
         });
         continue;
       }
@@ -666,6 +780,8 @@ export function mountProjectReconstructionRoutes(
           encoding: file.encoding,
           lineEndingExpected: file.lineEnding,
           lineEndingActual,
+          bomExpected,
+          bomActual,
           sizeBytesExpected: file.sizeBytes,
           sizeBytesActual,
           verified: actualSha256 === file.sha256,
@@ -683,8 +799,15 @@ export function mountProjectReconstructionRoutes(
       if (file.fileType === 'text' && lineEndingActual !== file.lineEnding) {
         lineEndingMismatches.push(file.path);
       }
+      if (file.bom !== undefined && bomActual !== bomExpected) {
+        bomMismatches.push(file.path);
+      }
 
-      const faithful = sizeBytesActual === file.sizeBytes && actualSha256 === file.sha256;
+      const faithful =
+        sizeBytesActual === file.sizeBytes &&
+        actualSha256 === file.sha256 &&
+        (file.fileType !== 'text' || lineEndingActual === file.lineEnding) &&
+        (file.bom === undefined || bomActual === bomExpected);
       if (faithful) {
         reconstructedSuccessfully.push(file.path);
       } else {
@@ -701,6 +824,8 @@ export function mountProjectReconstructionRoutes(
         encoding: file.encoding,
         lineEndingExpected: file.lineEnding,
         lineEndingActual,
+        bomExpected,
+        bomActual,
         sizeBytesExpected: file.sizeBytes,
         sizeBytesActual,
         verified: faithful,
@@ -742,6 +867,7 @@ export function mountProjectReconstructionRoutes(
     if (missingFiles.length > 0) nonFaithfulReasons.push(`${missingFiles.length} approved file(s) missing on disk.`);
     if (hashMismatches.length > 0) nonFaithfulReasons.push(`${hashMismatches.length} file(s) failed SHA-256 verification.`);
     if (lineEndingMismatches.length > 0) nonFaithfulReasons.push(`${lineEndingMismatches.length} file(s) had line-ending differences.`);
+    if (bomMismatches.length > 0) nonFaithfulReasons.push(`${bomMismatches.length} file(s) had BOM differences.`);
     if (incompleteWrites.length > 0) nonFaithfulReasons.push(`${incompleteWrites.length} file(s) had byte-size mismatches.`);
     if (couldNotReconstructFaithfully.length > 0 && nonFaithfulReasons.length === 0) {
       nonFaithfulReasons.push(`${couldNotReconstructFaithfully.length} file(s) could not be reconstructed faithfully.`);
@@ -758,10 +884,32 @@ export function mountProjectReconstructionRoutes(
       hashMismatches.length === 0 &&
       encodingMismatches.length === 0 &&
       lineEndingMismatches.length === 0 &&
+      bomMismatches.length === 0 &&
       binaryMismatches.length === 0 &&
       incompleteWrites.length === 0 &&
       alteredForSecurity.length === 0 &&
       reconstructedSuccessfully.length === ir.files.length;
+
+    const hasHardFailure =
+      ir.files.length === 0 ||
+      missingFiles.length > 0 ||
+      hashMismatches.length > 0 ||
+      encodingMismatches.length > 0 ||
+      lineEndingMismatches.length > 0 ||
+      bomMismatches.length > 0 ||
+      binaryMismatches.length > 0 ||
+      incompleteWrites.length > 0 ||
+      (approvedBucket.length > 0 && reconstructedSuccessfully.length === 0 && outcomes.some((o) => o.status === 'failed'));
+
+    const outcomeClassification: ReconstructionOutcomeClassification = hasHardFailure
+      ? 'FAILED RECONSTRUCTION'
+      : exact100PercentFaithful
+        ? 'EXACT RECONSTRUCTION'
+        : alteredForSecurity.length > 0
+          ? 'MODIFIED RECONSTRUCTION'
+          : requiresManualReviewBucket.length > 0
+            ? 'PARTIAL RECONSTRUCTION'
+            : 'FILTERED RECONSTRUCTION';
 
     return {
       verifiedAt: new Date().toISOString(),
@@ -773,6 +921,7 @@ export function mountProjectReconstructionRoutes(
       backupId: meta.backupId,
       disclaimer: SECURITY_DISCLAIMER,
       exact100PercentFaithful,
+      outcomeClassification,
       nonFaithfulReasons,
       counts: {
         readSuccessfully: readSuccessfully.length,
@@ -794,6 +943,7 @@ export function mountProjectReconstructionRoutes(
         hashMismatches,
         encodingMismatches,
         lineEndingMismatches,
+        bomMismatches,
         binaryMismatches,
         incompleteWrites,
         alteredForSecurity,
@@ -896,6 +1046,7 @@ export function mountProjectReconstructionRoutes(
       const ir = buildInternalProjectIR(readRes.files, {
         sourceName: pathCheck.sourceName,
         stripCommonRoot: false,
+        skippedReadErrors: readRes.skippedReadErrors,
       });
       const validation = validateInternalProjectIR(ir);
       if (!validation.ok) {
@@ -1098,11 +1249,12 @@ export function mountProjectReconstructionRoutes(
         res.status(400).json({ error: 'Query parameter "path" is required.' });
         return;
       }
+      const meta = deps.readJsonSafe<ReconstructionSessionMeta>(path.join(sd.dir, 'session.json'));
       const ir = deps.readJsonSafe<InternalProjectIR>(path.join(sd.dir, 'ir.json'));
       const securityReport = deps.readJsonSafe<SecurityInspectionReport>(
         path.join(sd.dir, 'security-report.json')
       );
-      if (!ir || !securityReport) {
+      if (!meta || !ir || !securityReport || meta.projectId !== ctx.dirs.projectId) {
         res.status(404).json({ error: 'Reconstruction session not found for this project.' });
         return;
       }
@@ -1125,6 +1277,266 @@ export function mountProjectReconstructionRoutes(
           contentTruncated: file.fileType === 'binary' && file.content.length > 4096,
         },
         security,
+      });
+    }
+  );
+
+  const sanitizeStringList = (raw: unknown): string[] => {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of raw) {
+      if (typeof item !== 'string' || !item || item.length > 512) continue;
+      if (seen.has(item)) continue;
+      seen.add(item);
+      out.push(item);
+      if (out.length >= MAX_IR_FILES) break;
+    }
+    return out;
+  };
+
+  // --- 5b. Read-only preflight dry-run preview (zero bytes written) ---
+  app.post(
+    '/api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId/preview',
+    jsonParser,
+    (req: Request, res: Response) => {
+      const ctx = deps.authorize(req, res, 'projects:read');
+      if (!ctx) return;
+      const sd = getSessionDir(ctx.dirs, String(req.params.sessionId ?? ''));
+      if (!sd.ok) {
+        res.status(400).json({ error: sd.error });
+        return;
+      }
+      const meta = deps.readJsonSafe<ReconstructionSessionMeta>(path.join(sd.dir, 'session.json'));
+      const ir = deps.readJsonSafe<InternalProjectIR>(path.join(sd.dir, 'ir.json'));
+      const securityReport = deps.readJsonSafe<SecurityInspectionReport>(
+        path.join(sd.dir, 'security-report.json')
+      );
+      if (!meta || !ir || !securityReport || meta.projectId !== ctx.dirs.projectId) {
+        res.status(404).json({ error: 'Reconstruction session not found for this project.' });
+        return;
+      }
+
+      const body = (req.body ?? {}) as {
+        approvedPaths?: unknown;
+        excludedPaths?: unknown;
+        rejectedDependencies?: unknown;
+        destinationPrefix?: unknown;
+        conflictStrategy?: unknown;
+      };
+      const prefixCheck = sanitizeDestinationPrefix(body.destinationPrefix);
+      if (!prefixCheck.ok) {
+        res.status(400).json({ error: prefixCheck.error });
+        return;
+      }
+      const destinationPrefix = prefixCheck.prefix;
+      const conflictStrategy: SourceConflictStrategy =
+        body.conflictStrategy === 'overwrite-changed' ||
+        body.conflictStrategy === 'fail-on-conflict' ||
+        body.conflictStrategy === 'preserve-existing'
+          ? body.conflictStrategy
+          : 'preserve-existing';
+
+      const approvedSet = new Set(sanitizeStringList(body.approvedPaths));
+      const excludedSet = new Set(sanitizeStringList(body.excludedPaths));
+      const rejectedDepSet = new Set(sanitizeStringList(body.rejectedDependencies));
+      const secByPath = new Map(securityReport.files.map((f) => [f.path, f]));
+
+      const conflicts: string[] = [];
+      const plan: Array<{
+        path: string;
+        destinationPath: string;
+        action:
+          | 'create'
+          | 'update'
+          | 'unchanged'
+          | 'preserve-existing'
+          | 'alter-security'
+          | 'block'
+          | 'exclude'
+          | 'skip-unsupported'
+          | 'needs-approval';
+        conflict: boolean;
+        reason?: string;
+      }> = [];
+
+      let willCreate = 0;
+      let willUpdate = 0;
+      let willUnchanged = 0;
+      let willPreserveExisting = 0;
+      let willAlterSecurity = 0;
+      let willBlock = 0;
+      let willExclude = 0;
+      let willSkipUnsupported = 0;
+      let needsManualApproval = 0;
+
+      for (const file of ir.files) {
+        const sec = secByPath.get(file.path);
+        const destRel = joinDestPath(destinationPrefix, file.path);
+
+        if (!sec || sec.classification === 'blocked') {
+          willBlock++;
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'block',
+            conflict: false,
+            reason: sec?.findings[0]?.message ?? 'Blocked by static security policy.',
+          });
+          continue;
+        }
+        if (sec.classification === 'unsupported') {
+          willSkipUnsupported++;
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'skip-unsupported',
+            conflict: false,
+            reason: sec.findings[0]?.message ?? 'Unsupported format for reconstruction.',
+          });
+          continue;
+        }
+        if (excludedSet.has(file.path)) {
+          willExclude++;
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'exclude',
+            conflict: false,
+            reason: 'Excluded by user.',
+          });
+          continue;
+        }
+        if (sec.requiresExplicitApproval && !approvedSet.has(file.path)) {
+          needsManualApproval++;
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'needs-approval',
+            conflict: false,
+            reason: 'Awaiting explicit manual approval.',
+          });
+          continue;
+        }
+
+        const resolved = deps.resolveWorkspaceFile(ctx.dirs, destRel);
+        if (!resolved.ok) {
+          willBlock++;
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'block',
+            conflict: false,
+            reason: resolved.error,
+          });
+          continue;
+        }
+
+        const pathExists = fs.existsSync(resolved.absPath);
+        const existingStat = pathExists ? fs.lstatSync(resolved.absPath) : null;
+        if (existingStat && !existingStat.isFile()) {
+          willBlock++;
+          conflicts.push(destRel);
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'block',
+            conflict: true,
+            reason: 'Destination path already exists as a directory or non-regular entry.',
+          });
+          continue;
+        }
+        const exists = Boolean(existingStat);
+        const existingDiffers =
+          exists && sha256Hex(fs.readFileSync(resolved.absPath)) !== file.sha256;
+        if (existingDiffers) {
+          conflicts.push(destRel);
+          if (conflictStrategy === 'preserve-existing') {
+            willPreserveExisting++;
+            plan.push({
+              path: file.path,
+              destinationPath: destRel,
+              action: 'preserve-existing',
+              conflict: true,
+              reason: 'Existing project file differs and will be preserved.',
+            });
+            continue;
+          }
+        }
+
+        if (file.role === 'manifest' && file.fileType === 'text' && rejectedDepSet.size > 0) {
+          const stripped = stripRejectedDependencies(file.content, rejectedDepSet);
+          if (stripped.removed.length > 0) {
+            willAlterSecurity++;
+            plan.push({
+              path: file.path,
+              destinationPath: destRel,
+              action: 'alter-security',
+              conflict: existingDiffers,
+              reason: `Will strip rejected dependencies: ${stripped.removed.join(', ')}.`,
+            });
+            continue;
+          }
+        }
+
+        if (!exists) {
+          willCreate++;
+          plan.push({ path: file.path, destinationPath: destRel, action: 'create', conflict: false });
+        } else if (existingDiffers) {
+          willUpdate++;
+          plan.push({
+            path: file.path,
+            destinationPath: destRel,
+            action: 'update',
+            conflict: true,
+            reason: 'Will overwrite differing project file after creating a safety backup.',
+          });
+        } else {
+          willUnchanged++;
+          plan.push({ path: file.path, destinationPath: destRel, action: 'unchanged', conflict: false });
+        }
+      }
+
+      const willAbortOnConflict = conflictStrategy === 'fail-on-conflict' && conflicts.length > 0;
+      const predictedOutcomeClassification: ReconstructionOutcomeClassification =
+        ir.files.length === 0 || willAbortOnConflict
+          ? 'FAILED RECONSTRUCTION'
+          : willAlterSecurity > 0
+            ? 'MODIFIED RECONSTRUCTION'
+            : needsManualApproval > 0
+              ? 'PARTIAL RECONSTRUCTION'
+              : ir.skippedReadErrors.length > 0 ||
+                  willBlock > 0 ||
+                  willExclude > 0 ||
+                  willSkipUnsupported > 0 ||
+                  willPreserveExisting > 0
+                ? 'FILTERED RECONSTRUCTION'
+                : 'EXACT RECONSTRUCTION';
+
+      res.json({
+        ok: true,
+        projectId: ctx.dirs.projectId,
+        sessionId: meta.id,
+        dryRun: true,
+        destinationPrefix,
+        conflictStrategy,
+        willAbortOnConflict,
+        conflicts,
+        predictedOutcomeClassification,
+        summary: {
+          totalFiles: ir.files.length,
+          willCreate,
+          willUpdate,
+          willUnchanged,
+          willPreserveExisting,
+          willAlterSecurity,
+          willBlock,
+          willExclude,
+          willSkipUnsupported,
+          needsManualApproval,
+          conflictCount: conflicts.length,
+        },
+        plan,
       });
     }
   );
@@ -1179,15 +1591,9 @@ export function mountProjectReconstructionRoutes(
           ? body.conflictStrategy
           : 'preserve-existing';
 
-      const approvedPaths = Array.isArray(body.approvedPaths)
-        ? body.approvedPaths.filter((p): p is string => typeof p === 'string')
-        : [];
-      const excludedPaths = Array.isArray(body.excludedPaths)
-        ? body.excludedPaths.filter((p): p is string => typeof p === 'string')
-        : [];
-      const rejectedDependencies = Array.isArray(body.rejectedDependencies)
-        ? body.rejectedDependencies.filter((d): d is string => typeof d === 'string')
-        : [];
+      const approvedPaths = sanitizeStringList(body.approvedPaths);
+      const excludedPaths = sanitizeStringList(body.excludedPaths);
+      const rejectedDependencies = sanitizeStringList(body.rejectedDependencies);
 
       const approvedSet = new Set(approvedPaths);
       const excludedSet = new Set(excludedPaths);
@@ -1204,8 +1610,13 @@ export function mountProjectReconstructionRoutes(
           const destRel = joinDestPath(destinationPrefix, file.path);
           const resolved = deps.resolveWorkspaceFile(ctx.dirs, destRel);
           if (resolved.ok && fs.existsSync(resolved.absPath)) {
-            const diskSha = sha256Hex(fs.readFileSync(resolved.absPath));
-            if (diskSha !== file.sha256) conflicts.push(destRel);
+            const st = fs.lstatSync(resolved.absPath);
+            if (!st.isFile()) {
+              conflicts.push(destRel);
+            } else {
+              const diskSha = sha256Hex(fs.readFileSync(resolved.absPath));
+              if (diskSha !== file.sha256) conflicts.push(destRel);
+            }
           }
         }
         if (conflicts.length > 0) {
@@ -1232,91 +1643,184 @@ export function mountProjectReconstructionRoutes(
       const initialOutcomes: ReconstructionFileOutcome[] = [];
       const alteredMap = new Map<string, { sha256: string; reason: string }>();
 
-      for (const file of ir.files) {
-        const sec = secByPath.get(file.path);
-        const destRel = joinDestPath(destinationPrefix, file.path);
+      interface StagedWrite {
+        file: IRFileRecord;
+        destRel: string;
+        absPath: string;
+        stagingPath: string;
+        expectedWriteSha256: string;
+        expectedWriteSize: number;
+        exists: boolean;
+        securityModifiedReason?: string;
+      }
 
-        // HARD SECURITY GATE: blocked files can NEVER be written
-        if (!sec || sec.classification === 'blocked') {
-          filesSkipped.push(file.path);
-          continue;
-        }
-        if (sec.classification === 'unsupported' || excludedSet.has(file.path)) {
-          filesSkipped.push(file.path);
-          continue;
-        }
-        if (sec.requiresExplicitApproval && !approvedSet.has(file.path)) {
-          filesSkipped.push(file.path);
-          continue;
-        }
+      const stagingDir = path.join(sd.dir, `staging-${crypto.randomBytes(4).toString('hex')}`);
+      const stagedWrites: StagedWrite[] = [];
+      const rollbackBackups: Array<{ absPath: string; previousBytes: Buffer | null }> = [];
 
-        const resolved = deps.resolveWorkspaceFile(ctx.dirs, destRel);
-        if (!resolved.ok) {
-          filesSkipped.push(file.path);
-          continue;
-        }
+      try {
+        fs.mkdirSync(stagingDir, { recursive: true });
 
-        const exists = fs.existsSync(resolved.absPath);
-        if (exists && conflictStrategy === 'preserve-existing') {
-          const existingBytes = fs.readFileSync(resolved.absPath);
-          const existingSha = sha256Hex(existingBytes);
-          if (existingSha !== file.sha256) {
+        // Phase A: Decode, apply explicit security modifications, write & verify every file in project-local staging
+        for (let i = 0; i < ir.files.length; i++) {
+          const file = ir.files[i];
+          const sec = secByPath.get(file.path);
+          const destRel = joinDestPath(destinationPrefix, file.path);
+
+          // HARD SECURITY GATE: blocked files can NEVER be written
+          if (!sec || sec.classification === 'blocked') {
+            filesSkipped.push(file.path);
+            continue;
+          }
+          if (sec.classification === 'unsupported' || excludedSet.has(file.path)) {
+            filesSkipped.push(file.path);
+            continue;
+          }
+          if (sec.requiresExplicitApproval && !approvedSet.has(file.path)) {
+            filesSkipped.push(file.path);
+            continue;
+          }
+
+          const resolved = deps.resolveWorkspaceFile(ctx.dirs, destRel);
+          if (!resolved.ok) {
+            filesSkipped.push(file.path);
+            continue;
+          }
+
+          const pathExists = fs.existsSync(resolved.absPath);
+          const existingStat = pathExists ? fs.lstatSync(resolved.absPath) : null;
+          if (existingStat && !existingStat.isFile()) {
             filesSkipped.push(destRel);
             initialOutcomes.push({
               path: file.path,
               destinationPath: destRel,
-              status: 'skipped-existing',
-              reason: 'Existing project file preserved under preserve-existing strategy.',
+              status: 'failed',
+              reason: 'Destination path already exists as a directory or non-regular entry.',
               expectedSha256: file.sha256,
-              actualSha256: existingSha,
               encoding: file.encoding,
               lineEndingExpected: file.lineEnding,
+              bomExpected: file.bom ?? 'none',
               sizeBytesExpected: file.sizeBytes,
-              sizeBytesActual: existingBytes.byteLength,
               verified: false,
             });
             continue;
           }
+          const exists = Boolean(existingStat);
+          if (exists && conflictStrategy === 'preserve-existing') {
+            const existingBytes = fs.readFileSync(resolved.absPath);
+            const existingSha = sha256Hex(existingBytes);
+            if (existingSha !== file.sha256) {
+              filesSkipped.push(destRel);
+              initialOutcomes.push({
+                path: file.path,
+                destinationPath: destRel,
+                status: 'skipped-existing',
+                reason: 'Existing project file preserved under preserve-existing strategy.',
+                expectedSha256: file.sha256,
+                actualSha256: existingSha,
+                encoding: file.encoding,
+                lineEndingExpected: file.lineEnding,
+                bomExpected: file.bom ?? 'none',
+                bomActual: detectBom(new Uint8Array(existingBytes)),
+                sizeBytesExpected: file.sizeBytes,
+                sizeBytesActual: existingBytes.byteLength,
+                verified: false,
+              });
+              continue;
+            }
+          }
+
+          let bytesToWrite: Buffer = Buffer.from(decodeIRFileBytes(file));
+          let securityModifiedReason: string | undefined;
+
+          if (file.role === 'manifest' && file.fileType === 'text' && rejectedDepSet.size > 0) {
+            const stripped = stripRejectedDependencies(file.content, rejectedDepSet);
+            if (stripped.removed.length > 0) {
+              bytesToWrite = Buffer.from(stripped.content, 'utf8');
+              securityModifiedReason = `Rejected unsafe dependencies removed: ${stripped.removed.join(', ')}.`;
+              alteredMap.set(file.path, {
+                sha256: sha256Hex(bytesToWrite),
+                reason: securityModifiedReason,
+              });
+            }
+          }
+
+          const expectedWriteSha256 = sha256Hex(bytesToWrite);
+          const stagingPath = path.join(stagingDir, `${i}.tmp`);
+          fs.writeFileSync(stagingPath, bytesToWrite);
+          const stagedCheck = fs.readFileSync(stagingPath);
+          if (stagedCheck.byteLength !== bytesToWrite.byteLength || sha256Hex(stagedCheck) !== expectedWriteSha256) {
+            throw new Error(`Staging integrity check failed for "${file.path}".`);
+          }
+
+          stagedWrites.push({
+            file,
+            destRel,
+            absPath: resolved.absPath,
+            stagingPath,
+            expectedWriteSha256,
+            expectedWriteSize: bytesToWrite.byteLength,
+            exists,
+            securityModifiedReason,
+          });
         }
 
-        let bytesToWrite: Buffer = Buffer.from(decodeIRFileBytes(file));
-        let securityModifiedReason: string | undefined;
+        // Phase B: Commit staged files atomically into the project workspace with rollback snapshot
+        for (const item of stagedWrites) {
+          const previousBytes = item.exists && fs.existsSync(item.absPath)
+            ? fs.readFileSync(item.absPath)
+            : null;
+          rollbackBackups.push({ absPath: item.absPath, previousBytes });
 
-        if (file.role === 'manifest' && file.fileType === 'text' && rejectedDepSet.size > 0) {
-          const stripped = stripRejectedDependencies(file.content, rejectedDepSet);
-          if (stripped.removed.length > 0) {
-            bytesToWrite = Buffer.from(stripped.content, 'utf8');
-            securityModifiedReason = `Rejected unsafe dependencies removed: ${stripped.removed.join(', ')}.`;
-            alteredMap.set(file.path, {
-              sha256: sha256Hex(bytesToWrite),
-              reason: securityModifiedReason,
-            });
+          const stagedBytes = fs.readFileSync(item.stagingPath);
+          deps.writeFileAtomic(item.absPath, stagedBytes);
+          origins[item.destRel] = 'bundle';
+
+          if (item.exists) {
+            filesUpdated.push(item.destRel);
+          } else {
+            filesAdded.push(item.destRel);
+          }
+
+          initialOutcomes.push({
+            path: item.file.path,
+            destinationPath: item.destRel,
+            status: item.securityModifiedReason ? 'altered-security' : item.exists ? 'updated' : 'reconstructed',
+            reason: item.securityModifiedReason,
+            expectedSha256: item.file.sha256,
+            encoding: item.file.encoding,
+            lineEndingExpected: item.file.lineEnding,
+            bomExpected: item.file.bom ?? 'none',
+            sizeBytesExpected: item.file.sizeBytes,
+            verified: true,
+          });
+        }
+
+        deps.saveOrigins(ctx.dirs, origins);
+      } catch (err) {
+        // Roll back any workspace files modified during this aborted transaction
+        for (let i = rollbackBackups.length - 1; i >= 0; i--) {
+          const rb = rollbackBackups[i];
+          try {
+            if (rb.previousBytes === null) {
+              fs.rmSync(rb.absPath, { force: true });
+            } else {
+              deps.writeFileAtomic(rb.absPath, rb.previousBytes);
+            }
+          } catch {
+            // Best-effort rollback; safety backup remains available for full restore.
           }
         }
-
-        deps.writeFileAtomic(resolved.absPath, bytesToWrite);
-        origins[destRel] = 'bundle';
-
-        if (exists) {
-          filesUpdated.push(destRel);
-        } else {
-          filesAdded.push(destRel);
-        }
-
-        initialOutcomes.push({
-          path: file.path,
-          destinationPath: destRel,
-          status: securityModifiedReason ? 'altered-security' : exists ? 'updated' : 'reconstructed',
-          reason: securityModifiedReason,
-          expectedSha256: file.sha256,
-          encoding: file.encoding,
-          lineEndingExpected: file.lineEnding,
-          sizeBytesExpected: file.sizeBytes,
-          verified: true,
+        res.status(500).json({
+          ok: false,
+          outcomeClassification: 'FAILED RECONSTRUCTION',
+          backupId: backup.id,
+          error: `Reconstruction transaction failed and rolled back cleanly: ${err instanceof Error ? err.message : 'write error'}.`,
         });
+        return;
+      } finally {
+        fs.rmSync(stagingDir, { recursive: true, force: true });
       }
-
-      deps.saveOrigins(ctx.dirs, origins);
 
       // Update session metadata
       meta.status = 'reconstructed';
@@ -1338,6 +1842,7 @@ export function mountProjectReconstructionRoutes(
         alteredMap
       );
       meta.exact100PercentFaithful = verificationReport.exact100PercentFaithful;
+      meta.outcomeClassification = verificationReport.outcomeClassification;
 
       deps.writeJsonAtomic(path.join(sd.dir, 'session.json'), meta);
       deps.writeJsonAtomic(path.join(sd.dir, 'reconstruction-report.json'), verificationReport);
@@ -1394,6 +1899,7 @@ export function mountProjectReconstructionRoutes(
         prevReport?.outcomes
       );
       meta.exact100PercentFaithful = verificationReport.exact100PercentFaithful;
+      meta.outcomeClassification = verificationReport.outcomeClassification;
       meta.updatedAt = new Date().toISOString();
       deps.writeJsonAtomic(path.join(sd.dir, 'session.json'), meta);
       deps.writeJsonAtomic(path.join(sd.dir, 'reconstruction-report.json'), verificationReport);
@@ -1423,6 +1929,10 @@ export function mountProjectReconstructionRoutes(
         return;
       }
       const meta = deps.readJsonSafe<ReconstructionSessionMeta>(path.join(sd.dir, 'session.json'));
+      if (!meta || meta.projectId !== ctx.dirs.projectId) {
+        res.status(404).json({ error: 'Reconstruction session not found for this project.' });
+        return;
+      }
       fs.rmSync(sd.dir, { recursive: true, force: true });
       deps.appendHistory(ctx.dirs, ctx.actorId, {
         operation: 'reconstruction-cancel',
@@ -1444,6 +1954,7 @@ export function mountProjectReconstructionRoutes(
     'POST /api/studio/projects/:projectId/source/reconstruction/sessions',
     'GET /api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId',
     'GET /api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId/file',
+    'POST /api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId/preview',
     'POST /api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId/reconstruct',
     'POST /api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId/verify',
     'DELETE /api/studio/projects/:projectId/source/reconstruction/sessions/:sessionId',

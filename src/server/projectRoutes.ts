@@ -2738,6 +2738,7 @@ export function mountStudioProjectRoutes(app: Express, options: StudioProjectSto
     ],
     getRootProjectId: () => rootProjectId,
     getProjects: () => [...projects],
+    createProject: createProjectFromInput,
     getProjectSecretValue: (projectId: string, envName: string, key: string): string | null => {
       const normalizedKey = key.trim().toUpperCase();
       const envelope = projectSecretsMap.get(projectId)?.[envName]?.[normalizedKey];
