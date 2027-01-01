@@ -238,7 +238,7 @@ export function MenuBuilderView() {
         </form>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         <div className="min-w-0 lg:col-span-8 rounded-lg border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">

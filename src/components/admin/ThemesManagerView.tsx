@@ -423,7 +423,7 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
               <section
                 aria-label="Active dashboard theme"
                 data-testid="active-dashboard-theme-spotlight"
-                className="overflow-hidden rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-500 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-14px_rgba(16,185,129,0.22)] dark:border-slate-700/80 dark:border-l-emerald-500 dark:bg-slate-900"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
                   <div className="w-full sm:w-60 shrink-0">
@@ -846,7 +846,7 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
             <section
               aria-label="Active website theme"
               data-testid="active-theme-spotlight"
-              className="overflow-hidden rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-500 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-14px_rgba(16,185,129,0.22)] dark:border-slate-700/80 dark:border-l-emerald-500 dark:bg-slate-900"
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
                 <div className="w-full sm:w-60 shrink-0">

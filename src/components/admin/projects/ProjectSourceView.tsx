@@ -692,7 +692,7 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
             <h1 className="text-2xl font-bold tracking-tight">Source &amp; Imports</h1>
             <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
               <Lock className="h-3 w-3" />
-              Project-Only: {project?.slug ?? projectId}
+              Project-Only: {projectId}
             </span>
           </div>
           <p className="mt-0.5 text-xs opacity-70">

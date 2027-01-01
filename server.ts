@@ -322,7 +322,7 @@ async function startServer() {
 
   server.listen(PORT, '0.0.0.0', () => {
     runtime.logger.info(
-      `ValdevraCMS Pro (Valdevra.js) listening on http://0.0.0.0:${PORT}`,
+      `Valdevra MAP Studio (Valdevra.js) listening on http://0.0.0.0:${PORT}`,
       {
         port: PORT,
         mode: IS_PROD ? 'production' : 'development',

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -32,7 +32,39 @@ import {
   validateProjectMapManifest,
   type MapSpecSection,
 } from '@/src/core/valdevraMapSpec';
+import {
+  getStudioAuthHeaders,
+  getStudioAuthState,
+  subscribeStudioAuth,
+} from '@/src/core/studioAuthClient';
 import { CatalogStatsStrip } from './CatalogStatsStrip';
+
+interface SupplyChainAttestationView {
+  sbom: {
+    available: boolean;
+    bomFormat: string | null;
+    specVersion: string | null;
+    serialNumber: string | null;
+    generatedAt: string | null;
+    totalComponents: number;
+    workspaceCount: number;
+    workspaceHashedCount: number;
+    digestByName: Record<string, string>;
+  };
+  provenance: {
+    available: boolean;
+    statementType: string | null;
+    predicateType: string | null;
+    generatedAt: string | null;
+    sourceRevision: string | null;
+    signingStatus: string | null;
+    sigstoreVerified: boolean;
+    sbomLinked: boolean;
+    workspaceCount: number;
+    workspaceHashedCount: number;
+    distBundleCount: number;
+  };
+}
 
 type GovernanceTab = 'overview' | 'fitness' | 'compatibility' | 'studio' | 'core' | 'adrs' | 'sbom' | 'validator' | 'spec';
 
@@ -69,6 +101,37 @@ export function ArchitectureGovernanceView() {
   const [validatorInput, setValidatorInput] = useState('');
   const [validatorProjectId, setValidatorProjectId] = useState('');
   const [showAllSbom, setShowAllSbom] = useState(false);
+  const [auth, setAuth] = useState(() => getStudioAuthState());
+  useEffect(() => subscribeStudioAuth(setAuth), []);
+  const canQuerySupplyChain = auth.authenticated && auth.user?.role === 'superadmin';
+  const [supplyChain, setSupplyChain] = useState<SupplyChainAttestationView | null>(null);
+  const [supplyChainStatus, setSupplyChainStatus] = useState<'idle' | 'loaded' | 'unavailable'>('idle');
+
+  useEffect(() => {
+    if (activeTab !== 'sbom' || !canQuerySupplyChain) return;
+    let cancelled = false;
+    fetch('/api/studio/map/supply-chain', {
+      credentials: 'same-origin',
+      headers: {
+        ...getStudioAuthHeaders(),
+      },
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<SupplyChainAttestationView>) : null))
+      .then((data) => {
+        if (cancelled) return;
+        setSupplyChain(data);
+        setSupplyChainStatus(data ? 'loaded' : 'unavailable');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSupplyChainStatus('unavailable');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, canQuerySupplyChain]);
+
+  const effectiveSupplyChain = canQuerySupplyChain ? supplyChain : null;
 
   const fitnessReport = useMemo(() => {
     if (!snapshot) return null;
@@ -691,9 +754,9 @@ export function ArchitectureGovernanceView() {
               },
               {
                 id: 'sbom-checksums',
-                label: 'Checksums Verified',
+                label: 'Digests Declared',
                 value: `${sbomReport.checksumCoveragePercent}%`,
-                subtitle: 'Integrity digests present',
+                subtitle: 'SHA-256 & workspace refs',
                 tone: sbomReport.checksumCoveragePercent === 100 ? 'emerald' : 'amber',
                 icon: CheckCircle2,
               },
@@ -706,6 +769,85 @@ export function ArchitectureGovernanceView() {
               },
             ]}
           />
+
+          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  Workspace Supply-Chain Attestation
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Live release artifacts produced by <code className="font-mono">npm run build:packages</code> and <code className="font-mono">npm run release:gate</code>.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] shrink-0">
+                {!auth.authenticated ? (
+                  <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    Sign in to Studio server for live SHA-256 digests
+                  </span>
+                ) : !canQuerySupplyChain ? (
+                  <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    SuperAdmin session required
+                  </span>
+                ) : supplyChainStatus === 'unavailable' ? (
+                  <span className="rounded bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                    Attestation endpoint unavailable
+                  </span>
+                ) : (
+                  <>
+                    <span
+                      className={`rounded px-2 py-0.5 font-mono font-semibold ${
+                        effectiveSupplyChain?.sbom.available
+                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {effectiveSupplyChain?.sbom.available
+                        ? `CycloneDX ${effectiveSupplyChain.sbom.specVersion ?? '1.5'} · ${effectiveSupplyChain.sbom.workspaceHashedCount}/${effectiveSupplyChain.sbom.workspaceCount} SHA-256`
+                        : supplyChainStatus === 'idle'
+                          ? 'Loading CycloneDX SBOM…'
+                          : 'CycloneDX SBOM not generated'}
+                    </span>
+                    <span
+                      className={`rounded px-2 py-0.5 font-mono font-semibold ${
+                        effectiveSupplyChain?.provenance.available && effectiveSupplyChain.provenance.sbomLinked
+                          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {effectiveSupplyChain?.provenance.available
+                        ? `in-toto v1 · ${effectiveSupplyChain.provenance.signingStatus ?? 'unsigned-local'}${effectiveSupplyChain.provenance.sbomLinked ? ' · SBOM linked' : ''}`
+                        : supplyChainStatus === 'idle'
+                          ? 'Loading provenance…'
+                          : 'Provenance not generated'}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+            {effectiveSupplyChain?.sbom.available || effectiveSupplyChain?.provenance.available ? (
+              <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 text-[11px] sm:grid-cols-3 dark:border-slate-800">
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400">SBOM Components: </span>
+                  <span className="font-mono font-semibold text-slate-800 tabular-nums dark:text-slate-100">
+                    {effectiveSupplyChain?.sbom.totalComponents ?? 0}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400">Dist Bundles Hashed: </span>
+                  <span className="font-mono font-semibold text-slate-800 tabular-nums dark:text-slate-100">
+                    {effectiveSupplyChain?.provenance.distBundleCount ?? 0}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400">Sigstore Signing: </span>
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                    {effectiveSupplyChain?.provenance.sigstoreVerified ? 'Verified' : 'External prerequisite'}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -810,9 +952,40 @@ export function ArchitectureGovernanceView() {
                       <td className="px-4 py-2.5 text-right font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
                         {comp.requiredDepsCount}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                        {comp.checksum ? `${comp.checksum.slice(0, 14)}…` : 'missing'}
-                      </td>
+                      {(() => {
+                        const verifiedSha =
+                          effectiveSupplyChain?.sbom.digestByName[comp.canonicalName] ??
+                          effectiveSupplyChain?.sbom.digestByName[comp.name];
+                        const displayDigest = verifiedSha ? `sha256:${verifiedSha}` : comp.checksum;
+                        return (
+                          <td
+                            className="px-4 py-2.5 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap"
+                            title={displayDigest || 'missing'}
+                          >
+                            {verifiedSha ? (
+                              <span>
+                                <span className="text-emerald-700 dark:text-emerald-400">sha256:</span>
+                                <span className="text-slate-700 dark:text-slate-200">
+                                  {verifiedSha.slice(0, 10)}…{verifiedSha.slice(-6)}
+                                </span>
+                              </span>
+                            ) : !comp.checksum ? (
+                              <span className="text-amber-700 dark:text-amber-400">missing</span>
+                            ) : comp.checksum.startsWith('workspace:') ? (
+                              <span>
+                                <span className="text-slate-400 dark:text-slate-500">workspace:</span>
+                                <span className="text-slate-700 dark:text-slate-300">
+                                  {comp.checksum.slice('workspace:'.length)}
+                                </span>
+                              </span>
+                            ) : comp.checksum.length > 22 ? (
+                              `${comp.checksum.slice(0, 13)}…${comp.checksum.slice(-6)}`
+                            ) : (
+                              comp.checksum
+                            )}
+                          </td>
+                        );
+                      })()}
                     </tr>
                   ))}
                   {filteredSbomComponents.length === 0 ? (

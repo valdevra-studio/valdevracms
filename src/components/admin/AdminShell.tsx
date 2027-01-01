@@ -137,7 +137,7 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
     if (section === 'themes' || section === 'dashboard-themes' || section === 'dashboard-theme') return 'themes';
     if (section === 'plugins' || section === 'packages' || section === 'source' || section === 'ext' || section === 'core' || section === 'api') return 'plugins';
     if (section === 'catalog') return 'catalog';
-    if (['domains', 'dns', 'deployments', 'environments', 'apis', 'backups', 'monitoring'].includes(section)) {
+    if (['domains', 'dns', 'deployments', 'environments', 'apis', 'databases', 'backups', 'monitoring'].includes(section)) {
       return 'deploy';
     }
     if (section === 'users' || section === 'settings') return 'system';

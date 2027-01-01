@@ -385,8 +385,8 @@ export function ExtensionsHealthView({ initialTab = 'plugins' }: ExtensionsHealt
       {activeTab === 'compliance' ? (
         <div className="space-y-6">
           <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-slate-900">
                   SDK Contract Compliance Checker
                 </h2>
@@ -394,7 +394,7 @@ export function ExtensionsHealthView({ initialTab = 'plugins' }: ExtensionsHealt
                   Validates manifests, SemVer apiVersion, templates, and dependency graphs against <code className="font-mono">@cmsvaldevra/sdk</code>.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0 lg:flex-nowrap">
                 <button
                   type="button"
                   disabled={!canManageExtensions}

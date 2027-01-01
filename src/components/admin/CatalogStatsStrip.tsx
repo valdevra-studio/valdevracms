@@ -47,10 +47,14 @@ export function CatalogStatsStrip({
       aria-label={ariaLabel}
       className={`grid gap-3 ${GRID_COLS_CLASS[cols]}`}
     >
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const Icon = item.icon;
         const tone = item.tone ?? 'default';
-        const baseClasses = `flex items-start justify-between gap-2 rounded-lg border px-4 py-3 text-left transition-colors ${
+        const spanClass =
+          cols === 5 && items.length === 5 && idx === 4
+            ? 'col-span-2 sm:col-span-1'
+            : '';
+        const baseClasses = `flex items-start justify-between gap-1.5 sm:gap-2 rounded-lg border px-3 py-3 sm:px-4 text-left transition-colors ${spanClass} ${
           item.active
             ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900/10 dark:border-slate-200 dark:bg-slate-800/80 dark:ring-slate-200/20'
             : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
@@ -59,14 +63,14 @@ export function CatalogStatsStrip({
         const inner = (
           <>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 leading-snug">
                 {item.label}
               </p>
               <p className={`mt-1 text-2xl font-bold leading-tight tabular-nums ${VALUE_TONE_CLASS[tone]}`}>
                 {item.value}
               </p>
               {item.subtitle ? (
-                <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug tabular-nums">
                   {item.subtitle}
                 </p>
               ) : null}

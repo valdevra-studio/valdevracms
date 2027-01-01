@@ -218,8 +218,10 @@ export function StudioCatalogView() {
               {
                 id: 'studio-dash-themes',
                 label: 'Dashboard Themes',
-                value: userDashboardThemeCount,
-                subtitle: activeDashboardTheme ? `Active: ${activeDashboardTheme.manifest.name}` : 'Studio shells',
+                value: `${userDashboardThemeCount}/${BUILTIN_DASHBOARD_THEMES.length}`,
+                subtitle: activeDashboardTheme
+                  ? `${userDashboardThemeCount} installed · Active: ${activeDashboardTheme.manifest.name}`
+                  : `${userDashboardThemeCount} installed of ${BUILTIN_DASHBOARD_THEMES.length} built-in`,
                 icon: LayoutDashboard,
                 onClick: () => setActiveTab('dashboard-themes'),
               },
@@ -284,7 +286,7 @@ export function StudioCatalogView() {
                     Studio Shell Composition
                   </span>
                   <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    {userDashboardThemeCount} installed
+                    {userDashboardThemeCount} / {BUILTIN_DASHBOARD_THEMES.length} installed
                   </span>
                 </div>
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">

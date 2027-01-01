@@ -26,6 +26,7 @@ import { FRAMEWORK_PACKAGES_CATALOG } from '@/src/catalog/frameworkPackagesCatal
 import { MASTER_PLUGIN_CATALOG } from '@/src/catalog/masterPluginsCatalog';
 import { DASHBOARD_WIDGET_CATALOG, WEBSITE_WIDGET_CATALOG } from '@/src/catalog/widgetsCatalog';
 import { AI_PLATFORM_PLUGIN_ID } from '@/src/plugins/valdevra-ai-agent-development-platform/manifest';
+import { CORE_PRO_PLUGIN_ID } from '@/src/modules/core-pro';
 import { SOCIAL_MASTER_PLUGIN_ID } from '@/src/plugins/valdevra-social-master/manifest';
 import { DashboardDisplayModeToggle } from '../shared/DashboardDisplayModeToggle';
 import { useDashboardDisplayMode } from '../shared/dashboardLayoutMode';
@@ -58,7 +59,10 @@ export function StudioDashboardView() {
     (id) => id === AI_PLATFORM_PLUGIN_ID || id === SOCIAL_MASTER_PLUGIN_ID
   ).length;
   const catalogPluginsCount = snapshot.pluginCatalogIds.filter(
-    (id) => id !== AI_PLATFORM_PLUGIN_ID && id !== SOCIAL_MASTER_PLUGIN_ID
+    (id) =>
+      id !== AI_PLATFORM_PLUGIN_ID &&
+      id !== SOCIAL_MASTER_PLUGIN_ID &&
+      id !== CORE_PRO_PLUGIN_ID
   ).length;
   const catalogMasterCount = MASTER_PLUGIN_CATALOG.length + exclusiveMasterCount;
   const catalogThemesCount =
@@ -211,7 +215,7 @@ export function StudioDashboardView() {
           {
             label: 'Global Catalog',
             value: String(catalogTotalCount),
-            sub: `${catalogPluginsCount} plugins · ${catalogThemesCount} themes · ${FRAMEWORK_PACKAGES_CATALOG.length} pkgs`,
+            sub: `${catalogPluginsCount} plugins · ${catalogMasterCount} suites · ${FRAMEWORK_PACKAGES_CATALOG.length} pkgs · ${catalogThemesCount} themes · ${catalogWidgetsCount} widgets · ${snapshot.corePluginCatalogIds.length} core`,
             Icon: Puzzle,
             onClick: () => router.push(cmsRoutes.catalog('all')),
           },
@@ -400,7 +404,7 @@ export function StudioDashboardView() {
             <button
               type="button"
               onClick={() => router.push(cmsRoutes.projects())}
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:underline cursor-pointer"
             >
               View all
             </button>

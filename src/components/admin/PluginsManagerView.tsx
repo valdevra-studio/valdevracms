@@ -156,7 +156,8 @@ export function PluginsManagerView() {
             .filter(
               (entry) =>
                 entry.id !== AI_PLATFORM_PLUGIN_ID &&
-                entry.id !== SOCIAL_MASTER_PLUGIN_ID
+                entry.id !== SOCIAL_MASTER_PLUGIN_ID &&
+                entry.id !== CORE_PRO_PLUGIN_ID
             )
         : [],
     [kernel]
@@ -451,7 +452,7 @@ export function PluginsManagerView() {
           <section
             aria-label="Active plugins"
             data-testid="active-plugins-spotlight"
-            className="overflow-hidden rounded-2xl border border-slate-200/90 border-l-4 border-l-emerald-500 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-14px_rgba(16,185,129,0.22)] dark:border-slate-700/80 dark:border-l-emerald-500 dark:bg-slate-900"
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6 dark:border-slate-800">
               <div className="space-y-1">

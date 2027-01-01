@@ -590,7 +590,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             ? 'space-y-3'
             : displayMode === 'boxed'
               ? 'space-y-4'
-              : 'grid grid-cols-1 gap-4 lg:grid-cols-2'
+              : 'grid grid-cols-1 gap-4 lg:grid-cols-2 items-start'
         }
       >
         {moduleGroups.map((group) => (

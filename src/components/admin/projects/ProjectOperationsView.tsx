@@ -49,7 +49,7 @@ const SECTION_TABS: { id: ProjectOpsSectionId; label: string; icon: React.Compon
   { id: 'deployments', label: 'Deployments', icon: Server },
   { id: 'environments', label: 'Environments', icon: Activity },
   { id: 'apis', label: 'API Keys', icon: KeyRound },
-  { id: 'backups', label: 'Backups', icon: Database },
+  { id: 'backups', label: 'Backups', icon: Archive },
   { id: 'monitoring', label: 'Monitoring', icon: Activity },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -135,30 +135,45 @@ export function ProjectOperationsView({ projectId, section }: ProjectOperationsV
           const Icon = tab.icon;
           const active = tab.id === section;
           return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setFeedback(null);
-                router.push(cmsRoutes.projectSection(project.id, tab.id));
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                active
-                  ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950'
-                  : 'hover:opacity-90'
-              }`}
-              style={
-                !active
-                  ? {
-                      borderColor: 'var(--dash-border, #e2e8f0)',
-                      backgroundColor: 'var(--dash-surface-bg, #ffffff)',
-                    }
-                  : undefined
-              }
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tab.label}
-            </button>
+            <React.Fragment key={tab.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedback(null);
+                  router.push(cmsRoutes.projectSection(project.id, tab.id));
+                }}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                  active
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950'
+                    : 'hover:opacity-90'
+                }`}
+                style={
+                  !active
+                    ? {
+                        borderColor: 'var(--dash-border, #e2e8f0)',
+                        backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                      }
+                    : undefined
+                }
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+              {tab.id === 'apis' ? (
+                <button
+                  type="button"
+                  onClick={() => router.push(cmsRoutes.projectDatabases(project.id))}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:opacity-90 cursor-pointer"
+                  style={{
+                    borderColor: 'var(--dash-border, #e2e8f0)',
+                    backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+                  }}
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  Databases
+                </button>
+              ) : null}
+            </React.Fragment>
           );
         })}
       </div>

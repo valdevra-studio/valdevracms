@@ -3475,7 +3475,7 @@ export class ValdevraKernel {
       this.addLog(
         'info',
         'kernel',
-        `ValdevraCMS Pro booted on Valdevra.js Core (${resolution.orderedIds.length} active plugins, theme "${this.state.activeThemeId}").`
+        `Valdevra MAP Studio booted on Valdevra.js Core (${resolution.orderedIds.length} active plugins, theme "${this.state.activeThemeId}").`
       );
       this.emit();
     });

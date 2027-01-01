@@ -139,7 +139,7 @@ export function RbacUsersView() {
       </div>
 
       {/* Users Section */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         <div className="min-w-0 lg:col-span-8 rounded-lg border border-slate-200 bg-white overflow-hidden">
           <div className="flex flex-col gap-2.5 border-b border-slate-200 px-4 sm:px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-sm font-semibold text-slate-900 tabular-nums">

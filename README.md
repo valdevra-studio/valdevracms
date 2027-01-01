@@ -60,7 +60,7 @@ NODE_ENV=production npm start
 ## Monorepo, Supply-Chain & Verification Commands
 
 ```bash
-# Unified 10-check release gate (deps, valdevra alignment, readiness, changelogs, origins, SBOM, provenance, release tests)
+# Unified 11-check release gate (deps, valdevra alignment, readiness, changelogs, origins, docs, SBOM, provenance, release tests)
 npm run release:gate
 
 # Monorepo package & supply-chain checks

@@ -2038,7 +2038,7 @@ export function DocsHubView({ initialChapter = 'all' }: DocsHubViewProps) {
               {
                 id: 'cmd-gate',
                 cmd: 'npm run release:gate',
-                note: 'Runs all 10 DAG, alignment, readiness, changelog, origin, SBOM & provenance checks',
+                note: 'Runs all 11 DAG, alignment, readiness, changelog, origin, docs, SBOM, provenance & tool tests',
               },
               {
                 id: 'cmd-origins',

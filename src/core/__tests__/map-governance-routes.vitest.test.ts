@@ -1,8 +1,15 @@
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mountMapGovernanceRoutes } from '@/src/server/mapGovernanceRoutes';
+import {
+  parseCycloneDxSbomSummary,
+  parseProvenanceSummary,
+} from '@/src/server/mapSupplyChain';
 import { buildProjectMapManifest } from '@/src/core/valdevraMapSpec';
 import type { KernelSnapshot } from '@/src/core/kernel';
 
@@ -55,6 +62,9 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
     const anonSbom = await fetch(`${baseUrl}/api/studio/map/sbom`);
     expect(anonSbom.status).toBe(401);
 
+    const anonSupplyChain = await fetch(`${baseUrl}/api/studio/map/supply-chain`);
+    expect(anonSupplyChain.status).toBe(401);
+
     const anonValidate = await fetch(`${baseUrl}/api/studio/map/validate-manifest`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -66,6 +76,11 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
       headers: { 'x-test-role': 'editor' },
     });
     expect(editorSpec.status).toBe(403);
+
+    const editorSupplyChain = await fetch(`${baseUrl}/api/studio/map/supply-chain`, {
+      headers: { 'x-test-role': 'editor' },
+    });
+    expect(editorSupplyChain.status).toBe(403);
   });
 
   it('returns the canonical MAP v2.0.0 spec and live SBOM for superadmins', async () => {
@@ -188,5 +203,118 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
     expect(badJson.digestStatus).toBe('mismatch');
     expect(badJson.issues.some((i) => i.code === 'LOCKFILE_DIGEST_MISMATCH')).toBe(true);
     expect(badJson.issues.some((i) => i.code === 'CORE_LEAK_VIOLATION')).toBe(true);
+  });
+
+  it('summarizes CycloneDX 1.5 SBOM and in-toto v1 provenance artifacts cleanly and handles absence', async () => {
+    const validSha = 'a'.repeat(64);
+    const sbomSummary = parseCycloneDxSbomSummary({
+      bomFormat: 'CycloneDX',
+      specVersion: '1.5',
+      serialNumber: 'urn:uuid:00000000-0000-5000-a000-000000000001',
+      metadata: { timestamp: '2027-01-01T00:00:00.000Z' },
+      components: [
+        {
+          name: '@valdevra/core',
+          hashes: [{ alg: 'SHA-256', content: validSha }],
+          properties: [{ name: 'valdevra:workspace-group', value: 'framework' }],
+        },
+        {
+          name: '@valdevra-cms/core',
+          hashes: [],
+          properties: [{ name: 'valdevra:workspace-group', value: 'cms' }],
+        },
+      ],
+    });
+    expect(sbomSummary.available).toBe(true);
+    expect(sbomSummary.workspaceCount).toBe(2);
+    expect(sbomSummary.workspaceHashedCount).toBe(1);
+    expect(sbomSummary.digestByName['@valdevra/core']).toBe(validSha);
+    expect(sbomSummary.digestByName['@valdevra-cms/core']).toBeUndefined();
+
+    const provSummary = parseProvenanceSummary({
+      _type: 'https://in-toto.io/Statement/v1',
+      predicateType: 'https://valdevra.dev/provenance/v1',
+      subject: [
+        { name: '@valdevra/core@1.1.0', kind: 'workspace-package', digest: { sha256: validSha } },
+        { name: 'dist/index.html', kind: 'app-entry', digest: { sha256: validSha } },
+      ],
+      predicate: {
+        buildDefinition: {
+          resolvedDependencies: [{ name: 'dist/sbom.cdx.json', digest: { sha256: validSha } }],
+        },
+        runDetails: {
+          metadata: {
+            generatedAt: '2027-01-01T00:00:00.000Z',
+            sourceRevision: null,
+            signingStatus: 'unsigned-local',
+            sigstoreVerified: false,
+          },
+        },
+      },
+    });
+    expect(provSummary.available).toBe(true);
+    expect(provSummary.sbomLinked).toBe(true);
+    expect(provSummary.workspaceHashedCount).toBe(1);
+    expect(provSummary.distBundleCount).toBe(1);
+    expect(provSummary.sigstoreVerified).toBe(false);
+
+    expect(parseCycloneDxSbomSummary(null).available).toBe(false);
+    expect(parseProvenanceSummary({ _type: 'invalid' }).available).toBe(false);
+
+    // Test real Express route against an isolated temporary artifacts dir
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'valdevra-map-supply-'));
+    const tmpApp = express();
+    mountMapGovernanceRoutes(tmpApp, {
+      artifactsRootDir: tmpDir,
+      authService: {
+        resolveRequestActor: () => ({
+          id: 'u-admin',
+          email: 'admin@example.com',
+          name: 'Admin',
+          role: 'superadmin',
+          isSuperAdmin: true,
+        }),
+      } as unknown as Parameters<typeof mountMapGovernanceRoutes>[1]['authService'],
+    });
+    const tmpServer = http.createServer(tmpApp);
+    await new Promise<void>((resolve) => tmpServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const addr = tmpServer.address() as AddressInfo;
+      const absentRes = await fetch(`http://127.0.0.1:${addr.port}/api/studio/map/supply-chain`);
+      expect(absentRes.status).toBe(200);
+      const absentJson = (await absentRes.json()) as {
+        sbom: { available: boolean };
+        provenance: { available: boolean };
+      };
+      expect(absentJson.sbom.available).toBe(false);
+      expect(absentJson.provenance.available).toBe(false);
+
+      fs.mkdirSync(path.join(tmpDir, 'dist'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpDir, 'dist', 'sbom.cdx.json'),
+        JSON.stringify({
+          bomFormat: 'CycloneDX',
+          specVersion: '1.5',
+          components: [
+            {
+              name: '@valdevra/types',
+              hashes: [{ alg: 'SHA-256', content: validSha }],
+              properties: [{ name: 'valdevra:workspace-group', value: 'framework' }],
+            },
+          ],
+        })
+      );
+      const presentRes = await fetch(`http://127.0.0.1:${addr.port}/api/studio/map/supply-chain`);
+      expect(presentRes.status).toBe(200);
+      const presentJson = (await presentRes.json()) as {
+        sbom: { available: boolean; workspaceHashedCount: number; digestByName: Record<string, string> };
+      };
+      expect(presentJson.sbom.available).toBe(true);
+      expect(presentJson.sbom.workspaceHashedCount).toBe(1);
+      expect(presentJson.sbom.digestByName['@valdevra/types']).toBe(validSha);
+    } finally {
+      await new Promise<void>((resolve, reject) => tmpServer.close((err) => (err ? reject(err) : resolve())));
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

@@ -10,10 +10,14 @@ import {
   buildMapSbomReport,
   validateProjectMapManifest,
 } from '../core/valdevraMapSpec.ts';
+import {
+  summarizeSupplyChainArtifacts,
+} from './mapSupplyChain.ts';
 import type { StudioAuthService } from './studioAuth.ts';
 
 export interface MapGovernanceRoutesOptions {
   authService: Pick<StudioAuthService, 'resolveRequestActor'>;
+  artifactsRootDir?: string;
 }
 
 /**
@@ -65,6 +69,12 @@ export function mountMapGovernanceRoutes(
     res.json(buildMapSbomReport());
   });
 
+  app.get('/api/studio/map/supply-chain', (req: Request, res: Response) => {
+    if (!requireStudioAdmin(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(summarizeSupplyChainArtifacts(options.artifactsRootDir));
+  });
+
   app.post('/api/studio/map/validate-manifest', jsonBody, (req: Request, res: Response) => {
     if (!requireStudioAdmin(req, res)) return;
     res.setHeader('Cache-Control', 'no-store');
@@ -109,6 +119,7 @@ export function mountMapGovernanceRoutes(
     routes: [
       'GET /api/studio/map/spec',
       'GET /api/studio/map/sbom',
+      'GET /api/studio/map/supply-chain',
       'POST /api/studio/map/validate-manifest',
     ],
   };

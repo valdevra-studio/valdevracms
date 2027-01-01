@@ -143,7 +143,7 @@ See [MULTI_DATABASE.md](./MULTI_DATABASE.md) for the complete endpoint list and 
 | `docs:check` | `node tools/release/check-docs.mjs` | Verify markdown links, legacy URLs, package repo links & subpath docs |
 | `sbom:generate` / `sbom:check` | `node tools/release/generate-sbom.mjs [--check]` | Generate/validate CycloneDX 1.5 SBOM (`dist/sbom.cdx.json`) |
 | `provenance:generate` / `provenance:check` | `node tools/release/generate-provenance.mjs [--check]` | Generate/validate unsigned local in-toto v1 provenance (`dist/release-provenance.json`) |
-| `release:gate` | `node tools/release/run-release-gate.mjs` | Unified 10-check pre-release gate |
+| `release:gate` | `node tools/release/run-release-gate.mjs` | Unified 11-check pre-release gate |
 | `typecheck` / `lint` / `test` | `tsc --noEmit` / `eslint .` / `vitest run` | Root app typecheck, lint & Vitest suite |
 | `valdevra` | `tsx packages/cli/src/bin.ts` | Run the Valdevra.js CLI locally |
 
