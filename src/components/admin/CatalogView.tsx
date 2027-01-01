@@ -65,7 +65,13 @@ import { DashboardPluginApprovalModal } from './DashboardPluginApprovalModal';
 import { CatalogWidgetsTab } from './widgets/CatalogWidgetsTab';
 import { MasterPluginsCatalogTab } from './MasterPluginsCatalogTab';
 import { FrameworkPackagesCatalogTab } from './FrameworkPackagesCatalogTab';
-import { FRAMEWORK_PACKAGES_CATALOG } from '@/src/catalog/frameworkPackagesCatalog';
+import {
+  FRAMEWORK_PACKAGES_CATALOG,
+  getFrameworkPackageCategories,
+  MIGRATED_150_FRAMEWORK_PACKAGES,
+  WORKSPACE_FRAMEWORK_PACKAGES,
+} from '@/src/catalog/frameworkPackagesCatalog';
+import { CatalogStatsStrip } from './CatalogStatsStrip';
 import {
   getMasterPluginCategories,
   MASTER_PLUGIN_CATALOG,
@@ -1591,33 +1597,257 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
       </div>
       ) : null}
 
+      {/* Standard Component Count Summary Block across Catalog tabs */}
+      {!isAllOverview && !isMasterTab ? (
+        primarySection === 'plugins' || (primarySection === 'all' && allFilter === 'plugins') ? (
+          <CatalogStatsStrip
+            ariaLabel="Plugin component counts"
+            cols={4}
+            items={[
+              {
+                id: 'plugins-total',
+                label: 'Total Plugins',
+                value: allStandardPlugins.length,
+                subtitle:
+                  hasActiveFilters || pluginSurface !== 'all'
+                    ? `${totalCount} shown`
+                    : `${siteAppPluginPool.length + dashboardPluginPool.length} cataloged`,
+                icon: Puzzle,
+                active: primarySection === 'plugins' && pluginSurface === 'all',
+                onClick: primarySection === 'plugins' ? () => switchSurface('all') : undefined,
+              },
+              {
+                id: 'plugins-site-app',
+                label: 'Website & App',
+                value: siteAppPluginPool.length,
+                subtitle: 'Storefront & site plugins',
+                icon: Store,
+                active: primarySection === 'plugins' && pluginSurface === 'site-app',
+                onClick: primarySection === 'plugins' ? () => switchSurface('site-app') : undefined,
+              },
+              {
+                id: 'plugins-dashboard',
+                label: 'Dashboard',
+                value: dashboardPluginPool.length,
+                subtitle: 'Admin & studio plugins',
+                icon: LayoutDashboard,
+                active: primarySection === 'plugins' && pluginSurface === 'dashboard',
+                onClick: primarySection === 'plugins' ? () => switchSurface('dashboard') : undefined,
+              },
+              {
+                id: 'plugins-active',
+                label: 'Active',
+                value: allStandardPlugins.filter((e) => enabledPluginSet.has(e.id)).length,
+                subtitle: `${allStandardPlugins.filter((e) => userPluginIds.includes(e.id)).length} in library`,
+                tone: 'emerald',
+                icon: Power,
+              },
+            ]}
+          />
+        ) : primarySection === 'themes' || (primarySection === 'all' && allFilter === 'themes') ? (
+          <CatalogStatsStrip
+            ariaLabel="Theme component counts"
+            cols={4}
+            items={[
+              {
+                id: 'themes-total',
+                label: 'Total Themes',
+                value: themeCatalog.length + dashboardThemeCatalog.length,
+                subtitle:
+                  hasActiveFilters || themeSurface !== 'all'
+                    ? `${totalCount} shown`
+                    : `${themeCatalog.length} frontend · ${dashboardThemeCatalog.length} admin`,
+                icon: Palette,
+                active: primarySection === 'themes' && themeSurface === 'all',
+                onClick: primarySection === 'themes' ? () => switchSurface('all') : undefined,
+              },
+              {
+                id: 'themes-website',
+                label: 'Website',
+                value: websiteThemePoolCount,
+                subtitle: 'Editorial & site layouts',
+                icon: Store,
+                active: primarySection === 'themes' && themeSurface === 'website',
+                onClick: primarySection === 'themes' ? () => switchSurface('website') : undefined,
+              },
+              {
+                id: 'themes-app',
+                label: 'App',
+                value: appThemePoolCount,
+                subtitle: 'App & workspace UI',
+                icon: Cpu,
+                active: primarySection === 'themes' && themeSurface === 'app',
+                onClick: primarySection === 'themes' ? () => switchSurface('app') : undefined,
+              },
+              {
+                id: 'themes-dashboard',
+                label: 'Dashboard',
+                value: dashboardThemePoolCount,
+                subtitle: 'Studio & admin shells',
+                icon: LayoutDashboard,
+                active: primarySection === 'themes' && themeSurface === 'dashboard',
+                onClick: primarySection === 'themes' ? () => switchSurface('dashboard') : undefined,
+              },
+            ]}
+          />
+        ) : effectiveShowFrameworkPackages ? (
+          <CatalogStatsStrip
+            ariaLabel="Package component counts"
+            cols={4}
+            items={[
+              {
+                id: 'packages-total',
+                label: 'Total Packages',
+                value: FRAMEWORK_PACKAGES_CATALOG.length,
+                subtitle: search.trim() ? `${filteredFrameworkPackagesCount} matching` : 'Inert metadata catalog',
+                icon: Package,
+              },
+              {
+                id: 'packages-registry',
+                label: 'Registry Specs',
+                value: MIGRATED_150_FRAMEWORK_PACKAGES.length,
+                subtitle: '@valdevra catalog specs',
+                icon: Boxes,
+              },
+              {
+                id: 'packages-workspace',
+                label: 'Workspace',
+                value: WORKSPACE_FRAMEWORK_PACKAGES.length,
+                subtitle: 'Core & CMS packages',
+                icon: Cpu,
+              },
+              {
+                id: 'packages-categories',
+                label: 'Categories',
+                value: getFrameworkPackageCategories().length,
+                subtitle: 'Organized domains',
+                icon: Tag,
+              },
+            ]}
+          />
+        ) : isWidgetTab || (primarySection === 'all' && allFilter === 'widgets') ? (
+          <CatalogStatsStrip
+            ariaLabel="Widget component counts"
+            cols={4}
+            items={[
+              {
+                id: 'widgets-total',
+                label: 'Total Widgets',
+                value: WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length,
+                subtitle:
+                  hasActiveFilters || widgetSurface !== 'all'
+                    ? `${filteredWebsiteWidgets.length + filteredDashboardWidgets.length} shown`
+                    : 'All surfaces combined',
+                icon: Layers,
+                active: isWidgetTab && widgetSurface === 'all',
+                onClick: isWidgetTab ? () => switchSurface('all') : undefined,
+              },
+              {
+                id: 'widgets-website',
+                label: 'Website',
+                value: WEBSITE_WIDGET_CATALOG.length,
+                subtitle: 'Frontend block widgets',
+                icon: Store,
+                active: isWidgetTab && widgetSurface === 'website',
+                onClick: isWidgetTab ? () => switchSurface('website') : undefined,
+              },
+              {
+                id: 'widgets-dashboard',
+                label: 'Dashboard',
+                value: DASHBOARD_WIDGET_CATALOG.length,
+                subtitle: 'Admin layout widgets',
+                icon: LayoutDashboard,
+                active: isWidgetTab && widgetSurface === 'dashboard',
+                onClick: isWidgetTab ? () => switchSurface('dashboard') : undefined,
+              },
+              {
+                id: 'widgets-visible',
+                label: 'Visible on Dashboard',
+                value: Array.from(safeDashWidgetMap.values()).filter(Boolean).length,
+                subtitle: `of ${DASHBOARD_WIDGET_CATALOG.length} dashboard`,
+                tone: 'emerald',
+                icon: Eye,
+              },
+            ]}
+          />
+        ) : effectiveShowCore ? (
+          <CatalogStatsStrip
+            ariaLabel="Core module counts"
+            cols={3}
+            items={[
+              {
+                id: 'core-total',
+                label: 'Core Modules',
+                value: snapshot.corePluginCatalogIds.length,
+                icon: Cpu,
+              },
+              {
+                id: 'core-matching',
+                label: 'Matching',
+                value: filteredCorePlugins.length,
+                icon: Search,
+              },
+              {
+                id: 'core-active',
+                label: 'Active',
+                value: safeEnabledCoreSet.size,
+                tone: 'emerald',
+                icon: Power,
+              },
+            ]}
+          />
+        ) : null
+      ) : null}
+
       {/* Tab 0: Unified All Catalog Overview */}
       {isAllOverview ? (
         <div className="space-y-8">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {(
-              [
-                { label: 'Plugins', count: filteredPlugins.length, tab: 'plugins' as CatalogTab, Icon: Puzzle },
-                { label: 'Themes', count: filteredThemes.length + filteredDashboardThemes.length, tab: 'themes' as CatalogTab, Icon: Palette },
-                { label: 'Master', count: filteredMasters.length, tab: 'master-plugins' as CatalogTab, Icon: Boxes },
-                { label: 'Packages', count: filteredFrameworkPackagesCount, tab: 'framework-packages' as CatalogTab, Icon: Package },
-                { label: 'Widgets', count: filteredWebsiteWidgets.length + filteredDashboardWidgets.length, tab: 'widgets' as CatalogTab, Icon: Layers },
-              ] as const
-            ).map(({ label, count, tab, Icon }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => switchTab(tab)}
-                className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-slate-500">{label}</p>
-                  <p className="text-lg font-bold text-slate-900 tabular-nums">{count}</p>
-                </div>
-                <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
+          <CatalogStatsStrip
+            ariaLabel="Catalog component counts"
+            cols={5}
+            items={[
+              {
+                id: 'all-plugins',
+                label: 'Plugins',
+                value: filteredPlugins.length,
+                subtitle: `of ${allStandardPlugins.length}`,
+                icon: Puzzle,
+                onClick: () => switchTab('plugins'),
+              },
+              {
+                id: 'all-themes',
+                label: 'Themes',
+                value: filteredThemes.length + filteredDashboardThemes.length,
+                subtitle: `of ${themeCatalog.length + dashboardThemeCatalog.length}`,
+                icon: Palette,
+                onClick: () => switchTab('themes'),
+              },
+              {
+                id: 'all-master',
+                label: 'Master',
+                value: filteredMasters.length,
+                subtitle: `of ${MASTER_PLUGIN_CATALOG.length}`,
+                icon: Boxes,
+                onClick: () => switchTab('master-plugins'),
+              },
+              {
+                id: 'all-packages',
+                label: 'Packages',
+                value: filteredFrameworkPackagesCount,
+                subtitle: `of ${FRAMEWORK_PACKAGES_CATALOG.length}`,
+                icon: Package,
+                onClick: () => switchTab('framework-packages'),
+              },
+              {
+                id: 'all-widgets',
+                label: 'Widgets',
+                value: filteredWebsiteWidgets.length + filteredDashboardWidgets.length,
+                subtitle: `of ${WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length}`,
+                icon: Layers,
+                onClick: () => switchTab('widgets'),
+              },
+            ]}
+          />
 
           {totalCount === 0 ? (
             <div className="rounded-lg border border-slate-200 bg-white p-8 text-center space-y-3">
@@ -3431,12 +3661,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
           <p className="tabular-nums">
             Showing <strong className="text-slate-800">{Math.min(visibleCount, totalCount)}</strong> of{' '}
             <strong className="text-slate-800">{totalCount}</strong>{' '}
-            {primarySection === 'core'
-              ? 'core modules'
-              : primarySection === 'themes'
-                ? 'themes'
-                : 'plugins'}{' '}
-            in catalog
+            {primarySection === 'themes' ? 'themes' : 'plugins'} in catalog
           </p>
           {hasMore ? (
             <div className="flex flex-wrap items-center justify-center gap-2">

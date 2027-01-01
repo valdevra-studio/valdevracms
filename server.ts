@@ -37,6 +37,7 @@ async function startServer() {
     { mountPackageRegistryRoutes },
     { mountProjectSourceRoutes },
     { mountCatalogDomainRoutes },
+    { mountMapGovernanceRoutes },
   ] = await Promise.all([
     import('./src/server/valdevraServer.ts'),
     import('./src/server/aiRoutes.ts'),
@@ -49,6 +50,7 @@ async function startServer() {
     import('./src/server/packageRegistryRoutes.ts'),
     import('./src/server/projectSourceRoutes.ts'),
     import('./src/server/catalogDomainRoutes.ts'),
+    import('./src/server/mapGovernanceRoutes.ts'),
   ]);
 
   const app = express();
@@ -127,6 +129,9 @@ async function startServer() {
     authorizeProjectPermission: studioRoutes.authorizeProjectPermission,
     storageBridge: projectSourceRoutes.storageBridge,
     logger: runtime.logger,
+  });
+  mountMapGovernanceRoutes(app, {
+    authService: studioAuth,
   });
   studioRoutes.onProjectDeleted((deletedProjectId) => {
     runtimeEnvConfig.purgeProjectData(deletedProjectId);

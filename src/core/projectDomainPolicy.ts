@@ -1,5 +1,5 @@
 /**
- * Pure Domain Separation & Isolation Policy for Valdevra Studio Pro.
+ * Pure Domain Separation & Isolation Policy for Valdevra MAP Studio.
  *
  * Defines the strict boundaries between:
  *  1. `studio`          — Central administration platform.

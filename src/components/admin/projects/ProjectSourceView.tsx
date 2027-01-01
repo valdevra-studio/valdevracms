@@ -141,7 +141,12 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
   const project = (snapshot?.projects ?? []).find((p) => p.id === projectId);
 
   const [auth, setAuth] = useState<StudioAuthSessionState>(getStudioAuthState());
+  const [prevInitialTab, setPrevInitialTab] = useState<ProjectSourceTab>(initialTab);
   const [tab, setTab] = useState<ProjectSourceTab>(initialTab);
+  if (prevInitialTab !== initialTab) {
+    setPrevInitialTab(initialTab);
+    setTab(initialTab);
+  }
   const [overview, setOverview] = useState<ProjectSourceOverview | null>(null);
   const [files, setFiles] = useState<ProjectSourceFileEntry[]>([]);
   const [blueprints, setBlueprints] = useState<ProjectBlueprintItem[]>([]);
@@ -769,6 +774,9 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
                   onClick={() => {
                     setTab(t.id);
                     setStatusMsg(null);
+                    navigateWithValdevra(
+                      cmsRoutes.projectSource(projectId, t.id === 'files' ? undefined : { tab: t.id })
+                    );
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                     active
@@ -1705,6 +1713,9 @@ export function ProjectSourceView({ projectId, initialTab = 'files' }: ProjectSo
               onNavigateTab={(nextTab) => {
                 setTab(nextTab);
                 setStatusMsg(null);
+                navigateWithValdevra(
+                  cmsRoutes.projectSource(projectId, nextTab === 'files' ? undefined : { tab: nextTab })
+                );
               }}
             />
           )}

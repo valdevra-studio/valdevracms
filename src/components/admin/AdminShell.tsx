@@ -69,7 +69,6 @@ type PrimaryMenuId =
   | 'plugins'
   | 'catalog'
   | 'studio-catalog'
-  | 'reconstruction'
   | 'deploy'
   | 'docs'
   | 'system';
@@ -105,7 +104,6 @@ const STUDIO_PRIMARY_ITEMS: {
   { id: 'domains', label: 'Domains', defaultPath: cmsRoutes.domains(), icon: Globe },
   { id: 'catalog', label: 'Project Catalog', defaultPath: cmsRoutes.catalog('plugins'), icon: Store },
   { id: 'studio-catalog', label: 'Studio Catalog', defaultPath: cmsRoutes.studioCatalog(), icon: Cpu },
-  { id: 'reconstruction', label: 'Reconstruction', defaultPath: cmsRoutes.studioReconstruction(), icon: Code2 },
   { id: 'docs', label: 'Docs', defaultPath: cmsRoutes.docs(), icon: BookOpen },
   { id: 'system', label: 'System', defaultPath: cmsRoutes.settings(), icon: Settings },
 ];
@@ -158,9 +156,6 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
   if (pathname === '/admin/studio-catalog' || pathname.startsWith('/admin/studio-catalog/')) {
     return 'studio-catalog';
   }
-  if (pathname === '/admin/reconstruction' || pathname.startsWith('/admin/reconstruction/')) {
-    return 'reconstruction';
-  }
   if (
     pathname.startsWith('/admin/catalog') ||
     pathname === '/admin/themes/catalog' ||
@@ -170,9 +165,15 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
     return 'catalog';
   }
   if (
-    pathname.startsWith('/admin/themes') ||
+    pathname === '/admin/themes/dashboard' ||
+    pathname.startsWith('/admin/themes/dashboard/') ||
     pathname === '/admin/dashboard-theme' ||
-    pathname.startsWith('/admin/dashboard-theme/') ||
+    pathname.startsWith('/admin/dashboard-theme/')
+  ) {
+    return 'studio-catalog';
+  }
+  if (
+    pathname.startsWith('/admin/themes') ||
     pathname.startsWith('/admin/menus')
   ) {
     return 'system';
@@ -189,6 +190,7 @@ function inferPrimaryMenu(pathname: string, extensionPaths: string[]): PrimaryMe
   }
   if (
     pathname.startsWith('/admin/core') ||
+    pathname.startsWith('/admin/architecture') ||
     pathname.startsWith('/admin/settings') ||
     pathname.startsWith('/admin/users') ||
     pathname.startsWith('/admin/compliance') ||
@@ -524,6 +526,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             { id: 'proj-plugins-list', label: 'Project Plugins', path: cmsRoutes.projectPlugins(routeProjectId), icon: Puzzle, badge: String(bucket?.enabledPlugins.length ?? 0) },
             { id: 'proj-packages', label: 'Packages', path: cmsRoutes.projectPackages(routeProjectId), icon: Package },
             { id: 'proj-source', label: 'Source & Imports', path: cmsRoutes.projectSource(routeProjectId), icon: Code2 },
+            { id: 'proj-reconstruction', label: 'Reconstruction', path: cmsRoutes.projectSource(routeProjectId, { tab: 'reconstruct' }), icon: Cpu },
             { id: 'proj-plugins-catalog', label: 'Plugin Catalog', path: cmsRoutes.projectCatalog(routeProjectId, 'plugins'), icon: Store },
             ...projectPluginSections,
           ],
@@ -622,37 +625,23 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
         items: [
           {
             id: 'studio-cat-core',
-            label: 'Core Modules Only',
+            label: 'Core Dashboard',
             path: cmsRoutes.studioCatalog(),
             icon: Cpu,
             badge: String(snapshot.corePluginCatalogIds.length),
+          },
+          {
+            id: 'studio-cat-dash-themes',
+            label: 'Core Dashboard Themes',
+            path: cmsRoutes.dashboardThemes(),
+            icon: LayoutDashboard,
+            badge: String(userDashboardThemeCount),
           },
           {
             id: 'studio-cat-core-pro',
             label: 'Core Pro Settings',
             path: cmsRoutes.core(),
             icon: ShieldCheck,
-          },
-        ],
-      };
-    }
-
-    if (primary === 'reconstruction') {
-      return {
-        title: 'Reconstruction',
-        items: [
-          {
-            id: 'recon-console',
-            label: 'Reconstruction Engine',
-            path: cmsRoutes.studioReconstruction(),
-            icon: Code2,
-          },
-          {
-            id: 'recon-projects',
-            label: 'Target Projects',
-            path: cmsRoutes.projects(),
-            icon: Layers,
-            badge: String((snapshot.projects ?? []).length),
           },
         ],
       };
@@ -744,7 +733,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
       title: 'System',
       items: [
         { id: 'sys-core-pro', label: 'Core Pro', path: cmsRoutes.core(), icon: Cpu, badge: 'PRO' },
-        { id: 'sys-dash-themes', label: 'Dashboard Themes', path: cmsRoutes.dashboardThemes(), icon: LayoutDashboard, badge: String(userDashboardThemeCount) },
+        { id: 'sys-architecture', label: 'Architecture (MAP 2.0)', path: cmsRoutes.architecture(), icon: ShieldCheck, badge: 'v2' },
         { id: 'sys-settings', label: 'Platform Settings', path: cmsRoutes.settings(), icon: Settings },
         { id: 'sys-users', label: 'Users & RBAC', path: cmsRoutes.users(), icon: ShieldCheck },
         { id: 'sys-compliance', label: 'SDK Compliance', path: cmsRoutes.compliance(), icon: BookOpen },
@@ -827,6 +816,9 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
     if (itemPath === cmsRoutes.projects()) {
       return pathname === itemPath || pathname === `${itemPath}/`;
     }
+    if (routeProjectId && itemPath === cmsRoutes.projectSource(routeProjectId)) {
+      return pathname === itemPath && !currentSearch.includes('tab=reconstruct');
+    }
     if (routeProjectId && itemPath === cmsRoutes.project(routeProjectId)) {
       return pathname === itemPath;
     }
@@ -882,7 +874,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
             className="text-left font-bold tracking-tight text-sm whitespace-nowrap"
             style={{ color: navText }}
           >
-            Valdevra Studio Pro
+            Valdevra MAP Studio
           </button>
           <div className="flex items-center gap-1">
             {isAwbpActive && !isMobile ? (
@@ -951,7 +943,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
               style={{ borderColor: navBorder, color: navText }}
             >
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Back to Valdevra Studio Pro</span>
+              <span className="truncate">Back to Valdevra MAP Studio</span>
             </button>
           </div>
         ) : null}
@@ -1130,7 +1122,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
               className="text-left font-bold tracking-tight text-sm whitespace-nowrap"
               style={{ color: navText }}
             >
-              Valdevra Studio Pro
+              Valdevra MAP Studio
             </button>
             <div className="flex items-center gap-1">
               {renderLayoutToggleButton()}
@@ -1161,7 +1153,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                 style={{ borderColor: navBorder, color: navText }}
               >
                 <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">Back to Valdevra Studio Pro</span>
+                <span className="truncate">Back to Valdevra MAP Studio</span>
               </button>
             </div>
           ) : null}
@@ -1310,8 +1302,8 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
       <div className="flex flex-col items-center gap-1 py-3">
         <button
           type="button"
-          title="Valdevra Studio Pro Home"
-          aria-label="Valdevra Studio Pro Home"
+          title="Valdevra MAP Studio Home"
+          aria-label="Valdevra MAP Studio Home"
           onClick={() => navigateTo('/admin')}
           className="mb-2 flex h-9 w-9 items-center justify-center rounded-md font-mono text-xs font-bold"
           style={{
@@ -1515,7 +1507,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                   onClick={() => navigateTo('/admin')}
                   className="text-sm font-bold tracking-tight whitespace-nowrap shrink-0"
                 >
-                  Valdevra Studio Pro
+                  Valdevra MAP Studio
                 </button>
                 <nav aria-label="Top primary navigation" className="valdevra-scroll-strip flex items-center gap-1">
                   {PRIMARY_ITEMS.map((item) => {
@@ -1655,11 +1647,14 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
               {activeHeaderMenu === 'theme' ? (
                 <div
                   role="menu"
-                  aria-label="Dashboard theme switcher"
+                  aria-label="Core Dashboard theme switcher"
                   className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-slate-200 bg-white p-2 shadow-xl z-40"
                 >
                   <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-100">
-                    <span className="text-xs font-semibold text-slate-900">Dashboard Theme</span>
+                    <div>
+                      <span className="block text-xs font-semibold text-slate-900">Core Dashboard Theme</span>
+                      <span className="block text-[10px] text-slate-500">Valdevra MAP Studio layout</span>
+                    </div>
                     <button
                       type="button"
                       onClick={() =>

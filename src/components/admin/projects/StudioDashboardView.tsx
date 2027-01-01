@@ -79,14 +79,26 @@ export function StudioDashboardView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-widest opacity-60">
-            Valdevra Studio Pro Control Center
+            Valdevra MAP Studio · Control Plane v2.0.0
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Platform Overview</h1>
           <p className="mt-1 text-sm opacity-75">
-            Central studio for managing isolated projects, root-domain routing, catalogs, and infrastructure.
+            Enterprise Modular Application Platform for managing isolated projects, registries, Core Engine infrastructure, and governance.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0 lg:flex-nowrap">
+          <button
+            type="button"
+            onClick={() => router.push(cmsRoutes.architecture())}
+            className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
+            style={{
+              borderColor: 'var(--dash-border, #cbd5e1)',
+              backgroundColor: 'var(--dash-surface-bg, #ffffff)',
+            }}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Architecture
+          </button>
           <button
             type="button"
             onClick={() => router.push(cmsRoutes.projects())}

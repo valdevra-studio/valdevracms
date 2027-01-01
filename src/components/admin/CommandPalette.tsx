@@ -62,6 +62,30 @@ export function CommandPalette() {
         icon: 'create',
         run: () => router.push(cmsRoutes.projectNew()),
       },
+      {
+        id: 'nav:architecture',
+        section: 'Projects & Studio',
+        label: 'Architecture Governance (MAP 2.0)',
+        hint: 'Fitness checks, ADRs, SBOM & spec',
+        icon: 'command',
+        run: () => router.push(cmsRoutes.architecture()),
+      },
+      {
+        id: 'nav:studio-catalog',
+        section: 'Projects & Studio',
+        label: 'Studio Catalog (Core Dashboard & Themes)',
+        hint: 'Core modules, Core Pro & Dashboard Themes',
+        icon: 'command',
+        run: () => router.push(cmsRoutes.studioCatalog()),
+      },
+      {
+        id: 'nav:project-catalog',
+        section: 'Projects & Studio',
+        label: 'Project Catalog',
+        hint: 'Plugins, themes, master suites, packages & widgets',
+        icon: 'command',
+        run: () => router.push(cmsRoutes.catalog('all')),
+      },
       ...projects.map<PaletteItem>((proj) => ({
         id: `project:${proj.id}`,
         section: 'Projects & Studio',
@@ -133,9 +157,9 @@ export function CommandPalette() {
       for (const dt of dashThemes) {
         list.push({
           id: `dash-theme:${dt.manifest.id}`,
-          section: 'Dashboard Themes',
+          section: 'Core Dashboard Themes (Studio)',
           label: dt.manifest.name,
-          hint: `${dt.manifest.navStyle} · ${dt.manifest.appearance}`,
+          hint: `${dt.manifest.navStyle} · ${dt.manifest.appearance} · Studio layout`,
           icon: 'dash-theme',
           run: () =>
             router.push(cmsRoutes.dashboardThemeSettings(dt.manifest.id, 'themes')),

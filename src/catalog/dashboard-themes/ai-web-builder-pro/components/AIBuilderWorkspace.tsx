@@ -292,7 +292,7 @@ export function AIBuilderBanner({
         </span>
       </div>
       <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: 'var(--dash-text)' }}>
-        Design and assemble Valdevra Studio Pro projects
+        Design and assemble Valdevra MAP Studio projects
       </h1>
       <p className="max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--dash-text-muted)' }}>
         Draft project architectures, reusable independent plugins, and interface blueprints inside your Studio workspace.
@@ -1536,7 +1536,7 @@ export function ChatWorkspace() {
                     onClick={() => {
                       const md = formatConversationMarkdown(
                         activeConversation,
-                        activeProject?.name ?? 'Valdevra Studio Pro'
+                        activeProject?.name ?? 'Valdevra MAP Studio'
                       );
                       downloadTextFile(
                         `${activeConversation.title.slice(0, 32).replace(/[^a-zA-Z0-9_-]+/g, '-') || 'blueprint'}.md`,
@@ -1562,7 +1562,7 @@ export function ChatWorkspace() {
                   onClick={() => {
                     const md = formatConversationMarkdown(
                       activeConversation,
-                      activeProject?.name ?? 'Valdevra Studio Pro'
+                      activeProject?.name ?? 'Valdevra MAP Studio'
                     );
                     downloadTextFile(
                       `${activeConversation.title.slice(0, 32).replace(/[^a-zA-Z0-9_-]+/g, '-') || 'blueprint'}.md`,

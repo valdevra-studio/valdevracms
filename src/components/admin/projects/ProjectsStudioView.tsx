@@ -463,7 +463,7 @@ export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProp
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-medium opacity-60">
-              {mode === 'domains' ? 'Domain & Root Routing' : 'Valdevra Studio Pro'}
+              {mode === 'domains' ? 'Domain & Root Routing' : 'Valdevra MAP Studio'}
             </p>
             <h1 className="mt-1 text-2xl sm:text-[28px] font-bold tracking-tight">
               {mode === 'domains' ? 'Domains & Root Assignment' : 'Projects'}
@@ -1113,7 +1113,7 @@ export function ProjectsStudioView({ mode = 'projects' }: ProjectsStudioViewProp
             <ul className="space-y-2 rounded-xl border p-3 text-xs" style={{ borderColor: 'var(--dash-border, #e2e8f0)', backgroundColor: 'var(--dash-card-bg, #f8fafc)' }}>
               {[
                 'Target project is active and ready to serve root traffic',
-                'Reserved routes (/admin, /api) remain locked to Valdevra Studio Pro',
+                'Reserved routes (/admin, /api) remain locked to Valdevra MAP Studio',
                 'All content, media, themes, and plugins on both projects stay preserved',
                 'Audit record will be appended automatically',
               ].map((item) => (

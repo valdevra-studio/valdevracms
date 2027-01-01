@@ -8,11 +8,11 @@ export const aiWebBuilderProDashboardTheme: ValdevraDashboardTheme = {
     name: 'AI Web Builder Pro',
     version: '1.0.0',
     apiVersion: API_VERSION,
-    author: 'Valdevra Studio',
+    author: 'Valdevra MAP Studio Core',
     description:
-      'Dark-navy AI developer workspace and Studio administration theme with collapsible navigation, 11-tool developer dashboard, and docked AI Builder composer.',
+      'Core Dashboard layout theme for Valdevra MAP Studio featuring a dark-navy AI developer workspace, collapsible navigation, 11-tool developer dashboard, and docked AI Builder composer.',
     category: 'Developer & AI Studio',
-    tags: ['dark', 'navy', 'ai-builder', 'developer', 'workspace', 'cyan', 'violet'],
+    tags: ['core-dashboard', 'valdevra-map-studio', 'dark', 'navy', 'ai-builder', 'developer', 'workspace', 'cyan', 'violet'],
     navStyle: 'sidebar-classic',
     density: 'comfortable',
     appearance: 'dark',
@@ -95,7 +95,7 @@ export const aiWebBuilderProDashboardTheme: ValdevraDashboardTheme = {
     showBreadcrumbs: true,
     showQuickStats: true,
     showRecoveryBanner: false,
-    welcomeMessage: 'Dark navy developer workspace · AI Builder & modular Valdevra Studio Pro.',
+    welcomeMessage: 'Dark navy developer workspace · AI Builder & modular Valdevra MAP Studio.',
   },
   defaultWidgets: [
     { id: 'core-kpis', size: 'full', visible: true },

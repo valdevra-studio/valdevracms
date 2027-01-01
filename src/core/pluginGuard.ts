@@ -152,6 +152,7 @@ export const CORE_PROTECTED_ADMIN_PATHS: ReadonlySet<string> = new Set([
   '/admin/extensions',
   '/admin/users',
   '/admin/core',
+  '/admin/architecture',
   '/admin/settings',
   '/admin/projects',
   '/admin/projects/new',

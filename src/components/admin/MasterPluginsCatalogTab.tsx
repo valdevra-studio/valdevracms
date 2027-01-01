@@ -33,6 +33,7 @@ import { SOCIAL_MODULES_CATALOG } from '@/src/plugins/valdevra-social-master/mod
 import type { SocialMasterController } from '@/src/plugins/valdevra-social-master/core/socialController';
 import type { SocialModuleStateRecord } from '@/src/plugins/valdevra-social-master/core/contracts';
 import type { KernelSnapshot, ValdevraKernel } from '@/src/core/kernel';
+import { CatalogStatsStrip } from './CatalogStatsStrip';
 import { navigateWithValdevra } from '@/src/core/navigation';
 import { cmsRoutes } from '@/src/core/routes';
 
@@ -425,61 +426,60 @@ export function MasterPluginsCatalogTab({
     );
   }, [socialMasterEntry, embedded, categoryFilter, search]);
 
+  const statsStrip = !embedded ? (
+    <CatalogStatsStrip
+      ariaLabel="Master suite counts"
+      cols={4}
+      items={[
+        {
+          id: 'master-total',
+          label: 'Master Suites',
+          value: summaryStats.totalSuites,
+          subtitle:
+            summaryStats.exclusiveCount > 0
+              ? `${summaryStats.bundleSuites} bundles + ${summaryStats.exclusiveCount} exclusive`
+              : `${summaryStats.bundleSuites} bundles`,
+          icon: Boxes,
+        },
+        {
+          id: 'master-active',
+          label: 'Fully Active',
+          value: summaryStats.activeSuites,
+          tone: 'emerald',
+          icon: CheckCircle2,
+        },
+        {
+          id: 'master-partial',
+          label: 'Customized',
+          value: summaryStats.partialSuites,
+          tone: 'amber',
+          icon: AlertTriangle,
+        },
+        {
+          id: 'master-plugins',
+          label: 'Active Bundled Plugins',
+          value: `${summaryStats.activeUniquePlugins} / ${summaryStats.totalUniquePlugins}`,
+          icon: Power,
+        },
+      ]}
+    />
+  ) : null;
+
   if (filteredMasters.length === 0 && !showAiPlatformCard && !showSocialMasterCard) {
     if (embedded) return null;
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-        No master plugins match your search or category filter.
+      <div className="space-y-4">
+        {statsStrip}
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-8 text-center text-sm text-slate-600 dark:text-slate-400">
+          No master plugins match your search or category filter.
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {!embedded ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Master Suites
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-              {summaryStats.totalSuites}
-              {summaryStats.exclusiveCount > 0 ? (
-                <span className="ml-1.5 text-[11px] font-medium text-slate-500">
-                  ({summaryStats.bundleSuites} bundles + {summaryStats.exclusiveCount} exclusive)
-                </span>
-              ) : null}
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Fully Active
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-              {summaryStats.activeSuites}
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Customized
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
-              {summaryStats.partialSuites}
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Active Bundled Plugins
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-              {summaryStats.activeUniquePlugins}
-              <span className="ml-1 text-xs font-medium text-slate-500">
-                / {summaryStats.totalUniquePlugins}
-              </span>
-            </p>
-          </div>
-        </div>
-      ) : null}
+      {statsStrip}
       {showSocialMasterCard && socialMasterEntry ? (
         <SocialMasterCatalogCard
           entry={socialMasterEntry}

@@ -100,8 +100,8 @@ const CoreProView = lazy(() =>
 const StudioCatalogView = lazy(() =>
   import('./StudioCatalogView').then((mod) => ({ default: mod.StudioCatalogView }))
 );
-const StudioReconstructionConsole = lazy(() =>
-  import('./StudioReconstructionConsole').then((mod) => ({ default: mod.StudioReconstructionConsole }))
+const ArchitectureGovernanceView = lazy(() =>
+  import('./ArchitectureGovernanceView').then((mod) => ({ default: mod.ArchitectureGovernanceView }))
 );
 const DeveloperWorkspaceView = lazy(() =>
   import('@/src/catalog/dashboard-themes/ai-web-builder-pro/components/DeveloperWorkspace').then((mod) => ({
@@ -589,15 +589,15 @@ export function AdminRouter() {
         content = <ThemesManagerView initialTab="website" />;
         break;
       case 'dashboard-themes':
-        breadcrumb = 'Themes / Dashboard Themes';
+        breadcrumb = 'Studio Catalog / Core Dashboard Themes';
         content = <ThemesManagerView initialTab="dashboard" />;
         break;
       case 'dashboard-theme-settings': {
         const dt = kernel?.getDashboardThemeById(route.themeId);
         const name = dt?.manifest.name ?? route.themeId;
         breadcrumb = route.sectionId
-          ? `Themes / Dashboard Themes / ${name} / ${route.sectionId}`
-          : `Themes / Dashboard Themes / ${name}`;
+          ? `Studio Catalog / Core Dashboard Themes / ${name} / ${route.sectionId}`
+          : `Studio Catalog / Core Dashboard Themes / ${name}`;
         boundaryKey = `/admin/themes/dashboard/${route.themeId}`;
         content = (
           <DashboardThemeSettingsPage
@@ -746,18 +746,14 @@ export function AdminRouter() {
         content = <RbacUsersView />;
         break;
       case 'studio-catalog':
-        breadcrumb = 'Studio Catalog';
+        breadcrumb = 'Studio Catalog / Core Dashboard';
         boundaryKey = '/admin/studio-catalog';
         content = <StudioCatalogView />;
         break;
-      case 'studio-reconstruction':
-        breadcrumb = 'Studio / Source Reconstruction Engine';
-        boundaryKey = '/admin/reconstruction';
-        content = (
-          <StudioReconstructionConsole
-            initialProjectId={typeof queryParams.project === 'string' ? queryParams.project : undefined}
-          />
-        );
+      case 'architecture':
+        breadcrumb = 'System / Architecture (MAP 2.0)';
+        boundaryKey = '/admin/architecture';
+        content = <ArchitectureGovernanceView />;
         break;
       case 'core': {
         const isBuiltIn = isValidCoreProBuiltinSection(route.sectionId);

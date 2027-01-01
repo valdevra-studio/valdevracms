@@ -3,9 +3,12 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
+  Check,
   Code2,
+  Copy,
   Cpu,
   Database,
+  Download,
   ExternalLink,
   Files,
   Globe,
@@ -29,6 +32,7 @@ import {
 import { useValdevraRouter } from '@/src/core/navigation';
 import { cmsRoutes, resolveProjectPreviewHref } from '@/src/core/routes';
 import { useValdevraStore } from '@/src/core/store';
+import { buildProjectMapManifest } from '@/src/core/valdevraMapSpec';
 import { AI_WEB_BUILDER_PRO_THEME_ID } from '@/src/catalog/dashboard-themes/ai-web-builder-pro/manifest';
 import { DEFAULT_DASHBOARD_THEME_ID } from '@/src/catalog/dashboardThemesCatalog';
 import { DashboardDisplayModeToggle } from '../shared/DashboardDisplayModeToggle';
@@ -103,6 +107,7 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
   const [bpDesc, setBpDesc] = useState('');
   const [bpMsg, setBpMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [bpSaving, setBpSaving] = useState(false);
+  const [manifestCopied, setManifestCopied] = useState(false);
   const [displayMode, setDisplayMode] = useDashboardDisplayMode();
   if (!kernel || !snapshot) return null;
 
@@ -939,13 +944,83 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
               <Lock className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <h2 className="text-sm font-bold tracking-tight">Project Isolation &amp; Owned Extensions</h2>
             </div>
-            <span className="font-mono text-[11px] opacity-60">
-              {isolationReport.projectId} · {isolationReport.cacheNamespace}
-            </span>
+            {(() => {
+              const projectManifest = buildProjectMapManifest(snapshot, project.id);
+              return (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[11px] opacity-60">
+                    {isolationReport.projectId} · {isolationReport.cacheNamespace}
+                  </span>
+                  {projectManifest ? (
+                    <span
+                      title="Deterministic Valdevra MAP v2.0.0 lockfile integrity digest"
+                      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                        projectManifest.isolation.boundaryStatus === 'isolated'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300'
+                      }`}
+                    >
+                      {projectManifest.extensions.lockfileDigest}
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => router.push(cmsRoutes.architecture())}
+                    className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                    style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                  >
+                    Verify
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!projectManifest) return;
+                      try {
+                        await navigator.clipboard.writeText(JSON.stringify(projectManifest, null, 2));
+                        setManifestCopied(true);
+                        window.setTimeout(() => setManifestCopied(false), 1800);
+                      } catch {
+                        setManifestCopied(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                    style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                  >
+                    {manifestCopied ? (
+                      <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {manifestCopied ? 'Copied' : 'Manifest'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!projectManifest) return;
+                      const blob = new Blob([JSON.stringify(projectManifest, null, 2)], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `${project.slug || project.id}.manifest.json`;
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold hover:opacity-90 cursor-pointer"
+                    style={{ borderColor: 'var(--dash-border, #cbd5e1)' }}
+                  >
+                    <Download className="h-3 w-3" aria-hidden="true" />
+                    Export JSON
+                  </button>
+                </div>
+              );
+            })()}
           </div>
           <p className="border-b px-5 py-2.5 text-xs opacity-70" style={{ borderColor: 'var(--dash-border, #e2e8f0)' }}>
             Themes, plugins, settings, plugin storage, secrets, and cache namespaces belong exclusively to{' '}
-            <strong>{project.name}</strong> and never affect Valdevra Studio Pro or other projects.
+            <strong>{project.name}</strong> and never affect Valdevra MAP Studio or other projects.
           </p>
           {(() => {
             const cells = [

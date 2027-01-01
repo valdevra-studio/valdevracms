@@ -7,6 +7,7 @@ import {
 import { aiWebBuilderProDashboardTheme } from '@/src/catalog/dashboard-themes/ai-web-builder-pro/manifest';
 
 export const DEFAULT_DASHBOARD_THEME_ID = 'dashboard-classic-cms';
+export const STUDIO_CORE_DASHBOARD_SCOPE = 'valdevra-map-studio-core' as const;
 
 export interface CoreDashboardWidgetDescriptor {
   readonly id: string;
@@ -82,11 +83,11 @@ export const classicCmsDashboardTheme: ValdevraDashboardTheme = {
     name: 'Classic CMS',
     version: '1.0.0',
     apiVersion: API_VERSION,
-    author: 'ValdevraCMS Core',
+    author: 'Valdevra MAP Studio Core',
     description:
-      'Balanced light administration workspace with a classic accordion sidebar, crisp slate hierarchy, and guaranteed Safe Mode recovery.',
+      'Core Dashboard layout theme for Valdevra MAP Studio featuring a classic accordion sidebar, crisp slate hierarchy, comfortable spacing, and guaranteed Safe Mode recovery.',
     category: 'Core & General',
-    tags: ['classic', 'sidebar', 'light', 'balanced', 'fallback'],
+    tags: ['core-dashboard', 'valdevra-map-studio', 'classic', 'sidebar', 'light', 'balanced', 'fallback'],
     navStyle: 'sidebar-classic',
     density: 'comfortable',
     appearance: 'light',
@@ -180,11 +181,11 @@ export const enterpriseAdminDashboardTheme: ValdevraDashboardTheme = {
     name: 'Enterprise Administration',
     version: '1.0.0',
     apiVersion: API_VERSION,
-    author: 'ValdevraCMS Core',
+    author: 'Valdevra MAP Studio Core',
     description:
-      'High-structure dual-rail administration shell designed for multi-role governance, audit visibility, compact tables, and strict compliance workflows.',
+      'Core Dashboard layout theme for Valdevra MAP Studio featuring a high-structure dual-rail Control Plane shell for multi-role governance, compact tables, and audit visibility.',
     category: 'Enterprise & Governance',
-    tags: ['enterprise', 'dual-rail', 'compact', 'rbac', 'governance'],
+    tags: ['core-dashboard', 'valdevra-map-studio', 'enterprise', 'dual-rail', 'compact', 'rbac', 'governance'],
     navStyle: 'dual-rail',
     density: 'compact',
     appearance: 'light',
@@ -277,11 +278,11 @@ export const editorialStudioDashboardTheme: ValdevraDashboardTheme = {
     name: 'Editorial Studio',
     version: '1.0.0',
     apiVersion: API_VERSION,
-    author: 'ValdevraCMS Core',
+    author: 'Valdevra MAP Studio Core',
     description:
-      'Calm, spacious publishing studio with warm stone surfaces, light sidebar navigation, serif display headlines, and authoring-first workspace layout.',
+      'Core Dashboard layout theme for Valdevra MAP Studio featuring a calm, spacious light sidebar layout, warm stone surfaces, and serif display headings.',
     category: 'Editorial & Publishing',
-    tags: ['editorial', 'spacious', 'warm', 'serif', 'writing'],
+    tags: ['core-dashboard', 'valdevra-map-studio', 'editorial', 'spacious', 'warm', 'serif', 'writing'],
     navStyle: 'sidebar-classic',
     density: 'spacious',
     appearance: 'light',
@@ -374,11 +375,11 @@ export const analyticsStudioDashboardTheme: ValdevraDashboardTheme = {
     name: 'Analytics Studio',
     version: '1.0.0',
     apiVersion: API_VERSION,
-    author: 'ValdevraCMS Core',
+    author: 'Valdevra MAP Studio Core',
     description:
-      'Wide-canvas bento layout powered by a horizontal top navigation ribbon so metrics, content breakdowns, and charts use full viewport width.',
+      'Core Dashboard layout theme for Valdevra MAP Studio featuring a wide-canvas bento workspace powered by a horizontal top navigation ribbon for full-width metrics and tables.',
     category: 'Analytics & Insights',
-    tags: ['analytics', 'top-nav', 'bento', 'compact', 'metrics'],
+    tags: ['core-dashboard', 'valdevra-map-studio', 'analytics', 'top-nav', 'bento', 'compact', 'metrics'],
     navStyle: 'top-nav',
     density: 'compact',
     appearance: 'light',
@@ -471,11 +472,11 @@ export const controlCenterDashboardTheme: ValdevraDashboardTheme = {
     name: 'System Control Center',
     version: '1.0.0',
     apiVersion: API_VERSION,
-    author: 'ValdevraCMS Core',
+    author: 'Valdevra MAP Studio Core',
     description:
-      'Dark-mode operational console with a compact icon rail, high-contrast hairline surfaces, monospace telemetry tokens, and live runtime diagnostics.',
+      'Core Dashboard layout theme for Valdevra MAP Studio featuring a dark-mode command console with a compact icon rail, hairline surfaces, and live runtime diagnostics.',
     category: 'System & Operations',
-    tags: ['dark', 'console', 'compact-rail', 'diagnostics', 'telemetry'],
+    tags: ['core-dashboard', 'valdevra-map-studio', 'dark', 'console', 'compact-rail', 'diagnostics', 'telemetry'],
     navStyle: 'command-console',
     density: 'compact',
     appearance: 'dark',
@@ -614,4 +615,12 @@ export const DASHBOARD_THEME_CATALOG_DATABASE: readonly ValdevraCatalogDashboard
 
 export function getBuiltinDashboardThemeById(themeId: string): ValdevraDashboardTheme | undefined {
   return BUILTIN_DASHBOARD_THEMES.find((t) => t.manifest.id === themeId);
+}
+
+/**
+ * Returns true when the given theme ID belongs to the dedicated Valdevra MAP Studio
+ * Core Dashboard layout theme collection.
+ */
+export function isStudioCoreDashboardTheme(themeId: string): boolean {
+  return BUILTIN_DASHBOARD_THEMES.some((t) => t.manifest.id === themeId);
 }

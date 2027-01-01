@@ -668,12 +668,12 @@ export function LoadingPageView({
               {
                 key: 'applyToKernelBoot',
                 title: 'Microkernel Boot',
-                desc: 'Replaces the native "Booting Valdevra Studio Pro Microkernel..." screen.',
+                desc: 'Replaces the native "Booting Valdevra MAP Studio Microkernel..." screen.',
               },
               {
                 key: 'applyToAdminStudio',
                 title: 'Admin Studio Load',
-                desc: 'Replaces the native "Loading Valdevra Studio Pro..." fallback.',
+                desc: 'Replaces the native "Loading Valdevra MAP Studio..." fallback.',
               },
               {
                 key: 'applyToAdminRoutes',

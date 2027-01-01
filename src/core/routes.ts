@@ -394,8 +394,7 @@ export const cmsRoutes = {
     return appendQuery(path, { from: options?.from });
   },
   studioCatalog: () => '/admin/studio-catalog',
-  studioReconstruction: (projectId?: string) =>
-    appendQuery('/admin/reconstruction', { project: projectId || undefined }),
+  architecture: () => '/admin/architecture',
   api: (tab: DeveloperApiTabId = 'builder') => `/admin/api/${tab}`,
   docs: (chapter?: DocsChapterRouteId) =>
     !chapter || chapter === 'all' ? '/admin/docs' : `/admin/docs/${chapter}`,
@@ -650,7 +649,7 @@ export type ParsedAdminRoute =
   | { kind: 'catalog-dashboard-theme'; themeId: string; sectionId?: string }
   | { kind: 'core'; sectionId: string }
   | { kind: 'studio-catalog' }
-  | { kind: 'studio-reconstruction' }
+  | { kind: 'architecture' }
   | { kind: 'api'; tab: DeveloperApiTabId }
   | { kind: 'docs'; chapter: DocsChapterRouteId }
   | { kind: 'settings'; section: SystemSettingsSectionId }
@@ -721,7 +720,7 @@ export function parseAdminRoute(rawPathname: string): ParsedAdminRoute {
   if (first === 'agent-studio' && segments.length === 1) return { kind: 'agent-studio' };
   if (first === 'domains' && segments.length === 1) return { kind: 'domains' };
   if (first === 'studio-catalog' && segments.length === 1) return { kind: 'studio-catalog' };
-  if (first === 'reconstruction' && segments.length === 1) return { kind: 'studio-reconstruction' };
+  if (first === 'architecture' && segments.length === 1) return { kind: 'architecture' };
 
   if (first === 'projects') {
     if (!second) return { kind: 'projects' };
@@ -964,5 +963,5 @@ export function formatAdminDocumentTitle(breadcrumb: string): string {
     .filter(Boolean)
     .reverse()
     .join(' · ');
-  return clean ? `${clean} — Valdevra Studio Pro` : 'Valdevra Studio Pro';
+  return clean ? `${clean} — Valdevra MAP Studio` : 'Valdevra MAP Studio';
 }

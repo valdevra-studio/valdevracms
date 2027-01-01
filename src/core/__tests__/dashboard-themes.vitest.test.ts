@@ -11,6 +11,8 @@ import {
   CORE_DASHBOARD_WIDGET_REGISTRY,
   DASHBOARD_THEME_CATALOG_DATABASE,
   DEFAULT_DASHBOARD_THEME_ID,
+  STUDIO_CORE_DASHBOARD_SCOPE,
+  isStudioCoreDashboardTheme,
 } from '@/src/catalog/dashboardThemesCatalog';
 import {
   DASHBOARD_PLUGIN_CATALOG_META,
@@ -356,5 +358,18 @@ describe('Dashboard Themes & Plugins Platform', () => {
       showScheduled: false,
       showPublished: true,
     });
+  });
+
+  it('brands all built-in Core Dashboard Themes exclusively for Valdevra MAP Studio', () => {
+    expect(STUDIO_CORE_DASHBOARD_SCOPE).toBe('valdevra-map-studio-core');
+    expect(BUILTIN_DASHBOARD_THEMES.length).toBeGreaterThanOrEqual(6);
+    for (const theme of BUILTIN_DASHBOARD_THEMES) {
+      expect(theme.manifest.author).toBe('Valdevra MAP Studio Core');
+      expect(theme.manifest.tags).toContain('core-dashboard');
+      expect(theme.manifest.tags).toContain('valdevra-map-studio');
+      expect(theme.manifest.description).toContain('Valdevra MAP Studio');
+      expect(isStudioCoreDashboardTheme(theme.manifest.id)).toBe(true);
+    }
+    expect(isStudioCoreDashboardTheme('unknown-project-theme')).toBe(false);
   });
 });

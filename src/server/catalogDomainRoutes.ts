@@ -1,5 +1,5 @@
 /**
- * Separated Catalog Domain Routes for Valdevra Studio Pro.
+ * Separated Catalog Domain Routes for Valdevra MAP Studio.
  *
  * Strictly enforces three distinct domains:
  *  1. Studio Catalog  (`/api/studio/catalogs/studio/*`)

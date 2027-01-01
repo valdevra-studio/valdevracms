@@ -12,6 +12,7 @@ import {
 import { mountProjectSourceRoutes } from '../../server/projectSourceRoutes';
 import { mountStudioProjectRoutes } from '../../server/projectRoutes';
 import { createStudioAuthService } from '../../server/studioAuth';
+import { cmsRoutes, parseAdminRoute } from '../routes';
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
 const PE_BYTES = new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]);
@@ -526,5 +527,25 @@ describe('project-independent source reconstruction engine isolation & verificat
     } finally {
       fs.rmSync(externalDir, { recursive: true, force: true });
     }
+  });
+
+  it('keeps reconstruction exclusively inside isolated projects with no Studio route or console', () => {
+    expect(parseAdminRoute('/admin/reconstruction')).toEqual({ kind: 'not-found' });
+    expect('studioReconstruction' in cmsRoutes).toBe(false);
+    expect(
+      parseAdminRoute('/admin/projects/project-alpha/source')
+    ).toEqual({ kind: 'project-source', projectId: 'project-alpha' });
+    expect(
+      cmsRoutes.projectSource('project-alpha', { tab: 'reconstruct' })
+    ).toBe('/admin/projects/project-alpha/source?tab=reconstruct');
+    expect(
+      fs.existsSync(path.resolve(process.cwd(), 'src/components/admin/StudioReconstructionConsole.tsx'))
+    ).toBe(false);
+    const adminShell = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/admin/AdminShell.tsx'),
+      'utf8'
+    );
+    expect(adminShell).not.toMatch(/studioReconstruction|\/admin\/reconstruction/);
+    expect(adminShell).toContain("id: 'proj-reconstruction'");
   });
 });

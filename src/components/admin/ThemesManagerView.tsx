@@ -217,7 +217,7 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
           {activeProjectId ? (
             <span>
               <strong>Project Scope:</strong> {activeScopeProject?.name ?? activeProjectId}{' '}
-              <code className="font-mono text-[11px]">({activeProjectId})</code> — Activating or customizing a theme here affects this project only and never alters Valdevra Studio Pro or other projects.
+              <code className="font-mono text-[11px]">({activeProjectId})</code> — Activating or customizing a theme here affects this project only and never alters Valdevra MAP Studio or other projects.
             </span>
           ) : (
             <span>
@@ -231,14 +231,14 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {activeTab === 'dashboard'
-              ? 'My Dashboard Themes'
+              ? 'Core Dashboard Themes'
               : activeProjectId
                 ? `${activeScopeProject?.name ?? activeProjectId} Themes`
                 : 'My Themes'}
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             {activeTab === 'dashboard'
-              ? 'Manage installed administration dashboard themes independently from public storefront themes.'
+              ? 'Exclusive layout themes for Valdevra MAP Studio. Change sidebar, rail, top-nav, density, and appearance without affecting any project website.'
               : activeProjectId
                 ? "Manage themes installed in this project and click each theme's settings icon to customize its tokens and layout."
                 : "Manage personal account themes and click each theme's settings icon to customize its tokens and layout."}

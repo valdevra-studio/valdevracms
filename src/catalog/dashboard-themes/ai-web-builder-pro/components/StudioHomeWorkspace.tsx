@@ -104,7 +104,7 @@ export function StudioHomeWorkspace() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--awbp-cyan-text, var(--dash-accent))' }}>
-            Valdevra Studio Pro · AI Web Builder Pro
+            Valdevra MAP Studio · AI Web Builder Pro
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight" style={{ color: 'var(--dash-text)' }}>
             Studio Home
