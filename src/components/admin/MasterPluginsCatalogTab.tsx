@@ -37,6 +37,12 @@ import type { KernelSnapshot, ValdevraKernel } from '@/src/core/kernel';
 import { CatalogStatsStrip } from './CatalogStatsStrip';
 import { navigateWithValdevra } from '@/src/core/navigation';
 import { cmsRoutes } from '@/src/core/routes';
+import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  sumCatalogMetrics,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 
 import {
   buildCatalogItemKey,
@@ -131,6 +137,7 @@ export function MasterPluginsCatalogTab({
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const orgState = useCatalogOrganization();
+  const componentMetrics = useCatalogComponentMetrics();
 
   const pluginCatalog = kernel.getPluginCatalog();
   const catalogById = useMemo(() => {
@@ -237,6 +244,14 @@ export function MasterPluginsCatalogTab({
 
     const exclusiveCount = (includeAi ? 1 : 0) + (includeSocial ? 1 : 0);
 
+    const metricEntries = Array.from(uniqueAllMembers).map((pid) => ({
+      kind: isDashboardPluginId(pid) ? ('dashboard-plugin' as const) : ('plugin' as const),
+      id: pid,
+    }));
+    if (includeAi) metricEntries.push({ kind: 'plugin', id: AI_PLATFORM_PLUGIN_ID });
+    if (includeSocial) metricEntries.push({ kind: 'plugin', id: SOCIAL_MASTER_PLUGIN_ID });
+    const footprint = sumCatalogMetrics(componentMetrics, metricEntries);
+
     return {
       totalSuites: filteredMasters.length + exclusiveCount,
       bundleSuites: filteredMasters.length,
@@ -251,8 +266,9 @@ export function MasterPluginsCatalogTab({
         uniqueAllMembers.size +
         (includeAi ? AI_PLATFORM_MODULES.length : 0) +
         (includeSocial ? SOCIAL_MODULES_CATALOG.length : 0),
+      footprint,
     };
-  }, [filteredMasters, enabledPluginSet, embedded, catalogById, categoryFilter, aiActiveModuleCount, socialActiveModuleCount]);
+  }, [filteredMasters, enabledPluginSet, embedded, catalogById, categoryFilter, aiActiveModuleCount, socialActiveModuleCount, componentMetrics]);
 
   const toggleExpanded = (masterId: string) => {
     setExpandedIds((prev) => {
@@ -460,6 +476,7 @@ export function MasterPluginsCatalogTab({
           id: 'master-plugins',
           label: 'Active Bundled Plugins',
           value: `${summaryStats.activeUniquePlugins} / ${summaryStats.totalUniquePlugins}`,
+          subtitle: summaryStats.footprint ? formatComponentFootprint(summaryStats.footprint) : undefined,
           icon: Power,
         },
       ]}
@@ -638,6 +655,22 @@ export function MasterPluginsCatalogTab({
                       <span className="tabular-nums font-medium text-slate-700">
                         {report.totalCount} plugins
                       </span>
+                      {(() => {
+                        const footprint =
+                          sumCatalogMetrics(
+                            componentMetrics,
+                            master.members.map((mem) => ({
+                              kind: isDashboardPluginId(mem.pluginId) ? 'dashboard-plugin' as const : 'plugin' as const,
+                              id: mem.pluginId,
+                            }))
+                          ) ?? lookupCatalogMetric(componentMetrics, 'master-plugin', master.id);
+                        return footprint ? (
+                          <span className="font-mono text-[11px] text-slate-500">
+                            {' · '}
+                            {formatComponentFootprint(footprint)}
+                          </span>
+                        ) : null;
+                      })()}
                     </p>
                     <p className="text-sm text-slate-600">{embedded ? master.summary : master.description}</p>
                     <CatalogTagChips

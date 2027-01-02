@@ -28,8 +28,15 @@ import {
 import { useValdevraStore } from '@/src/core/store';
 import { navigateWithValdevra, useValdevraSearch } from '@/src/core/navigation';
 import { parseQueryString } from '@/src/core/routing';
-import { cmsRoutes, resolveBackTarget } from '@/src/core/routes';
+import { cmsRoutes, resolveProjectBackTarget } from '@/src/core/routes';
 import { getStudioAuthHeaders } from '@/src/valdevra/authBridge';
+import {
+  formatComponentBytes,
+  formatComponentFileCount,
+  lookupCatalogMetric,
+  sumCatalogMetrics,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 
 function authFetch(url: string, init?: RequestInit) {
   return fetch(url, {
@@ -50,7 +57,7 @@ import {
   buildSnapshotKey,
   capturePresentationScreenshot,
   extractSettingsPreviewFields,
-  isSnapshotStudioActive,
+  getSnapshotActionVisibility,
   useComponentSnapshots,
   type ComponentSnapshotInput,
   type ComponentSnapshotKind,
@@ -206,6 +213,7 @@ function CatalogItemPresentationInner({
   const rawSearch = useValdevraSearch();
   const query = useMemo(() => parseQueryString(rawSearch), [rawSearch]);
   const snapshots = useComponentSnapshots();
+  const componentMetrics = useCatalogComponentMetrics();
   const captureRef = useRef<HTMLDivElement | null>(null);
   const autoCapturedKeyRef = useRef<string | null>(null);
 
@@ -269,12 +277,12 @@ function CatalogItemPresentationInner({
                 : kind === 'framework-package'
                   ? cmsRoutes.catalog('framework-packages')
                   : cmsRoutes.catalog('plugins'));
-    const backTarget = resolveBackTarget(query.from, {
+    const backTarget = resolveProjectBackTarget(query.from, urlProjectId, {
       label: 'Back to Catalog',
       href: fallbackHref,
     });
     navigateWithValdevra(backTarget.href);
-  }, [onClose, model, kind, query.from]);
+  }, [onClose, model, kind, query.from, urlProjectId]);
 
   // Close full-screen window on Escape (unless screenshot lightbox is open).
   useEffect(() => {
@@ -398,8 +406,8 @@ function CatalogItemPresentationInner({
 
   // Automatically create a clean Title-downward default screenshot once if no real live-dom capture exists yet.
   useEffect(() => {
-    if (!snapshotInput || !model || !snapshot) return;
-    if (!isSnapshotStudioActive(snapshot)) return;
+    if (!snapshotInput || !model || !kernel || !snapshot) return;
+    if (!getSnapshotActionVisibility(kernel, snapshot).showFeaturedImages) return;
     if (snapshotRecord && snapshotRecord.source === 'live-dom') return;
     if (autoCapturedKeyRef.current === snapKey) return;
     autoCapturedKeyRef.current = snapKey;
@@ -416,7 +424,7 @@ function CatalogItemPresentationInner({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [snapKey, snapshotInput, snapshotRecord, model, snapshot]);
+  }, [snapKey, snapshotInput, snapshotRecord, model, kernel, snapshot]);
 
   if (!kernel || !snapshot) return null;
 
@@ -479,6 +487,24 @@ function CatalogItemPresentationInner({
     : sitePreviewPalette;
 
   if (!model) {
+    const fallbackHref =
+      kind === 'theme'
+        ? cmsRoutes.catalog('themes')
+        : kind === 'dashboard-theme'
+          ? cmsRoutes.catalog('dashboard-themes')
+          : kind === 'master-plugin'
+            ? cmsRoutes.catalog('master-plugins')
+            : kind === 'website-widget'
+              ? cmsRoutes.catalog('website-widgets')
+              : kind === 'dashboard-widget'
+                ? cmsRoutes.catalog('dashboard-widgets')
+                : kind === 'framework-package'
+                  ? cmsRoutes.catalog('framework-packages')
+                  : cmsRoutes.catalog('plugins');
+    const notFoundBackTarget = resolveProjectBackTarget(query.from, urlProjectId, {
+      label: 'Back to Catalog',
+      href: fallbackHref,
+    });
     return (
       <div
         className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-6 backdrop-blur-xs"
@@ -499,7 +525,9 @@ function CatalogItemPresentationInner({
             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Catalog
+            {notFoundBackTarget.label === 'Back to Catalog'
+              ? notFoundBackTarget.label
+              : `Back to ${notFoundBackTarget.label}`}
           </button>
         </div>
       </div>
@@ -507,7 +535,7 @@ function CatalogItemPresentationInner({
   }
 
   const canManage = kernel.can('settings:write');
-  const backTarget = resolveBackTarget(query.from, {
+  const backTarget = resolveProjectBackTarget(query.from, urlProjectId, {
     label: 'Back to Catalog',
     href: model.backToCatalogHref,
   });
@@ -839,6 +867,11 @@ function CatalogItemPresentationInner({
     </div>
   ) : undefined;
 
+  const snapshotVisibility = getSnapshotActionVisibility(kernel, snapshot);
+  const showPreviewSection =
+    Boolean(liveFallback) ||
+    (Boolean(snapshotInput) && snapshotVisibility.active && snapshotVisibility.showFeaturedImages);
+
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col bg-slate-50 text-slate-900 overflow-hidden"
@@ -879,7 +912,7 @@ function CatalogItemPresentationInner({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {snapshotInput ? (
+          {snapshotInput && snapshotVisibility.showCaptureButtons ? (
             <button
               type="button"
               disabled={capturingShot}
@@ -896,7 +929,7 @@ function CatalogItemPresentationInner({
             </button>
           ) : null}
 
-          {snapshotRecord ? (
+          {snapshotRecord && snapshotVisibility.showInspectButton ? (
             <button
               type="button"
               onClick={() => setLightboxOpen(true)}
@@ -947,7 +980,7 @@ function CatalogItemPresentationInner({
                           {model.surfaceLabel}
                         </span>
                         {model.isCore ? (
-                          <span className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800">
+                          <span className="rounded border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800">
                             Core
                           </span>
                         ) : null}
@@ -956,6 +989,33 @@ function CatalogItemPresentationInner({
                         {model.category} · by{' '}
                         <span className="font-medium text-slate-700">{model.author}</span> · API{' '}
                         <span className="font-mono">v{model.apiVersion}</span>
+                        {(() => {
+                          const footprint =
+                            kind === 'master-plugin'
+                              ? sumCatalogMetrics(
+                                  componentMetrics,
+                                  model.internalDependencies
+                                    .filter((d) => d.kind === 'plugin')
+                                    .map((d) => ({ kind: 'plugin' as const, id: d.id }))
+                                ) ?? lookupCatalogMetric(componentMetrics, 'master-plugin', model.id)
+                              : lookupCatalogMetric(
+                                  componentMetrics,
+                                  kind === 'plugin'
+                                    ? model.isDashboardPlugin
+                                      ? 'dashboard-plugin'
+                                      : 'plugin'
+                                    : kind,
+                                  model.id,
+                                  frameworkPkg ? [frameworkPkg.id, frameworkPkg.npmName] : undefined
+                                );
+                          return footprint ? (
+                            <span className="font-mono text-slate-600">
+                              {' · '}
+                              {formatComponentFileCount(footprint.fileCount)} ·{' '}
+                              {formatComponentBytes(footprint.totalBytes)}
+                            </span>
+                          ) : null;
+                        })()}
                       </p>
                     </div>
 
@@ -1042,6 +1102,38 @@ function CatalogItemPresentationInner({
                       </p>
                     </div>
                   </div>
+                  {(() => {
+                    const footprint =
+                      kind === 'master-plugin'
+                        ? sumCatalogMetrics(
+                            componentMetrics,
+                            model.internalDependencies
+                              .filter((d) => d.kind === 'plugin')
+                              .map((d) => ({ kind: 'plugin' as const, id: d.id }))
+                          ) ?? lookupCatalogMetric(componentMetrics, 'master-plugin', model.id)
+                        : lookupCatalogMetric(
+                            componentMetrics,
+                            kind === 'plugin'
+                              ? model.isDashboardPlugin
+                                ? 'dashboard-plugin'
+                                : 'plugin'
+                              : kind,
+                            model.id,
+                            frameworkPkg ? [frameworkPkg.id, frameworkPkg.npmName] : undefined
+                          );
+                    if (!footprint) return null;
+                    return (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                        <span className="font-medium text-slate-600">
+                          Isolated Catalog Footprint
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums text-slate-900">
+                          {formatComponentFileCount(footprint.fileCount)} ·{' '}
+                          {formatComponentBytes(footprint.totalBytes)}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   {/* Key Presentation Specifications Strip (included cleanly inside Title-downward screenshot) */}
                   {model.dimensions.length > 0 ? (
@@ -1345,7 +1437,7 @@ function CatalogItemPresentationInner({
           </section>
 
           {/* Saved Presentation Screenshot Preview (outside captureRef to prevent nested screenshots) */}
-          {snapshotInput || liveFallback ? (
+          {showPreviewSection ? (
             <section
               data-snapshot-ignore="true"
               className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-xs"
@@ -1359,7 +1451,7 @@ function CatalogItemPresentationInner({
                     Captured starting from the title downward so catalog cards display the component heading and specs cleanly.
                   </p>
                 </div>
-                {snapshotRecord ? (
+                {snapshotRecord && snapshotVisibility.showInspectButton ? (
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
@@ -1370,7 +1462,7 @@ function CatalogItemPresentationInner({
                   </button>
                 ) : null}
               </div>
-              {snapshotInput ? (
+              {snapshotInput && snapshotVisibility.active && snapshotVisibility.showFeaturedImages ? (
                 <div className="max-w-3xl overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                   <FeaturedImageBanner
                     kernel={kernel}

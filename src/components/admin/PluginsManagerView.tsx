@@ -8,6 +8,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  Info,
   Power,
   Search,
   Settings,
@@ -40,6 +41,11 @@ import {
 import { pluginToSnapshotInput } from '@/src/core/snapshotTargets';
 import { CatalogSnapshotBar } from './snapshots/CatalogSnapshotBar';
 import { FeaturedImageBanner } from './snapshots/FeaturedImageBanner';
+import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 
 type VisibilityFilter = 'visible' | 'all' | 'hidden';
 type StatusFilter = 'all' | 'active' | 'inactive';
@@ -163,6 +169,7 @@ export function PluginsManagerView() {
     [kernel]
   );
   const snapshots = useComponentSnapshots();
+  const componentMetrics = useCatalogComponentMetrics();
   const aiController =
     kernel && snapshot?.enabledPlugins.includes(AI_PLATFORM_PLUGIN_ID)
       ? kernel.getRegisteredService<AiPlatformController>('ai-platform:core')
@@ -248,6 +255,23 @@ export function PluginsManagerView() {
 
   const navigateView = (path: string) => {
     navigateWithValdevra(path);
+  };
+
+  const openPluginPresentation = (pluginId: string) => {
+    if (pluginId === CORE_PRO_PLUGIN_ID) {
+      navigateView(
+        activeProjectId
+          ? cmsRoutes.projectCore(activeProjectId, undefined, { from: 'plugins' })
+          : cmsRoutes.core(undefined, { from: 'plugins' })
+      );
+      return;
+    }
+    navigateView(
+      cmsRoutes.catalogPlugin(pluginId, undefined, {
+        from: 'plugins',
+        projectId: activeProjectId ?? undefined,
+      })
+    );
   };
 
   const activeScopeProject = activeProjectId
@@ -521,6 +545,7 @@ export function PluginsManagerView() {
                     const showThumb =
                       isSnapshotStudioActive(snapshot) &&
                       getSnapshotStudioSettings(kernel, snapshot).showFeaturedImages;
+                    const canOpenPresentation = Boolean(catalogMeta) || id === CORE_PRO_PLUGIN_ID;
 
                     const settingsPath =
                       id === CORE_PRO_PLUGIN_ID
@@ -558,7 +583,11 @@ export function PluginsManagerView() {
                       >
                         <div className="flex items-start gap-3.5 p-4">
                           {showThumb && pluginSnapRec ? (
-                            <div className="hidden sm:block sm:w-32 shrink-0">
+                            <div
+                              onClick={canOpenPresentation ? () => openPluginPresentation(id) : undefined}
+                              className={`hidden sm:block sm:w-32 shrink-0 ${canOpenPresentation ? 'cursor-pointer' : ''}`}
+                              title={canOpenPresentation ? `Open ${plugin.manifest.name} presentation` : undefined}
+                            >
                               <FeaturedImageBanner
                                 kernel={kernel}
                                 input={pluginSnapInput}
@@ -567,6 +596,21 @@ export function PluginsManagerView() {
                                 showSourceBadge={false}
                               />
                             </div>
+                          ) : canOpenPresentation ? (
+                            <button
+                              type="button"
+                              onClick={() => openPluginPresentation(id)}
+                              aria-label={`Open presentation for ${plugin.manifest.name}`}
+                              title={`Open ${plugin.manifest.name} presentation`}
+                              className="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 cursor-pointer"
+                            >
+                              <PluginIconTile
+                                name={plugin.manifest.name}
+                                active
+                                isMaster={id === AI_PLATFORM_PLUGIN_ID || id === SOCIAL_MASTER_PLUGIN_ID}
+                                isCore={isCore}
+                              />
+                            </button>
                           ) : (
                             <PluginIconTile
                               name={plugin.manifest.name}
@@ -582,11 +626,29 @@ export function PluginsManagerView() {
                                 aria-hidden="true"
                               />
                               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                                {plugin.manifest.name}
+                                {canOpenPresentation ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openPluginPresentation(id)}
+                                    className="text-left hover:underline cursor-pointer"
+                                  >
+                                    {plugin.manifest.name}
+                                  </button>
+                                ) : (
+                                  plugin.manifest.name
+                                )}
                               </h3>
                               <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                 v{plugin.manifest.version} · API {plugin.manifest.apiVersion}
                               </span>
+                              {(() => {
+                                const m = lookupCatalogMetric(componentMetrics, pluginKind, id);
+                                return m ? (
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                    {formatComponentFootprint(m)}
+                                  </span>
+                                ) : null;
+                              })()}
                               <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                                 {isCore ? 'Core Module' : 'Active'}
                               </span>
@@ -695,6 +757,18 @@ export function PluginsManagerView() {
                               <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                               Settings
                             </button>
+                            {canOpenPresentation ? (
+                              <button
+                                type="button"
+                                aria-label={`Presentation for ${plugin.manifest.name}`}
+                                title={`Open ${plugin.manifest.name} presentation page`}
+                                onClick={() => openPluginPresentation(id)}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                              >
+                                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                                Details
+                              </button>
+                            ) : null}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -830,6 +904,7 @@ export function PluginsManagerView() {
                   const showThumb =
                     isSnapshotStudioActive(snapshot) &&
                     getSnapshotStudioSettings(kernel, snapshot).showFeaturedImages;
+                  const canOpenPresentation = Boolean(catalogMeta) || id === CORE_PRO_PLUGIN_ID;
 
                   return (
                     <div
@@ -843,7 +918,11 @@ export function PluginsManagerView() {
                     >
                       <div className="flex items-start gap-3.5 min-w-0 flex-1">
                         {showThumb && pluginSnapRec ? (
-                          <div className="hidden sm:block sm:w-32 shrink-0">
+                          <div
+                            onClick={canOpenPresentation ? () => openPluginPresentation(id) : undefined}
+                            className={`hidden sm:block sm:w-32 shrink-0 ${canOpenPresentation ? 'cursor-pointer' : ''}`}
+                            title={canOpenPresentation ? `Open ${plugin.manifest.name} presentation` : undefined}
+                          >
                             <FeaturedImageBanner
                               kernel={kernel}
                               input={pluginSnapInput}
@@ -852,6 +931,21 @@ export function PluginsManagerView() {
                               showSourceBadge={false}
                             />
                           </div>
+                        ) : canOpenPresentation ? (
+                          <button
+                            type="button"
+                            onClick={() => openPluginPresentation(id)}
+                            aria-label={`Open presentation for ${plugin.manifest.name}`}
+                            title={`Open ${plugin.manifest.name} presentation`}
+                            className="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 cursor-pointer"
+                          >
+                            <PluginIconTile
+                              name={plugin.manifest.name}
+                              active={false}
+                              isMaster={id === AI_PLATFORM_PLUGIN_ID || id === SOCIAL_MASTER_PLUGIN_ID}
+                              isCore={isCore}
+                            />
+                          </button>
                         ) : (
                           <PluginIconTile
                             name={plugin.manifest.name}
@@ -863,11 +957,29 @@ export function PluginsManagerView() {
                         <div className="space-y-1.5 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-sm">
                             <h3 className="font-semibold text-slate-900 dark:text-white">
-                              {plugin.manifest.name}
+                              {canOpenPresentation ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openPluginPresentation(id)}
+                                  className="text-left hover:underline cursor-pointer"
+                                >
+                                  {plugin.manifest.name}
+                                </button>
+                              ) : (
+                                plugin.manifest.name
+                              )}
                             </h3>
                             <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                               v{plugin.manifest.version} · API {plugin.manifest.apiVersion}
                             </span>
+                            {(() => {
+                              const m = lookupCatalogMetric(componentMetrics, pluginKind, id);
+                              return m ? (
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                  {formatComponentFootprint(m)}
+                                </span>
+                              ) : null;
+                            })()}
                             <span className="text-xs font-medium text-slate-500">
                               {isCore ? 'Core Module' : 'Inactive'}
                             </span>
@@ -905,6 +1017,18 @@ export function PluginsManagerView() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {canOpenPresentation ? (
+                          <button
+                            type="button"
+                            aria-label={`Presentation for ${plugin.manifest.name}`}
+                            title={`Open ${plugin.manifest.name} presentation page`}
+                            onClick={() => openPluginPresentation(id)}
+                            className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                          >
+                            <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                            Details
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           aria-label={`Settings for ${plugin.manifest.name}`}

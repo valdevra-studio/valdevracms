@@ -30,6 +30,11 @@ import {
 import { CatalogSnapshotBar } from '../snapshots/CatalogSnapshotBar';
 import { FeaturedImageBanner } from '../snapshots/FeaturedImageBanner';
 import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
+import {
   buildCatalogItemKey,
   itemMatchesTag,
   moveCatalogItem,
@@ -93,6 +98,7 @@ export function CatalogWidgetsTab({
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const snapshots = useComponentSnapshots();
+  const componentMetrics = useCatalogComponentMetrics();
   const orgState = useCatalogOrganization();
 
   const siteThemes = useMemo(() => kernel.getThemeCatalog().map((c) => c.theme), [kernel]);
@@ -479,6 +485,15 @@ export function CatalogWidgetsTab({
                         ) : (
                           <span className="text-amber-700 font-medium">Best on other themes</span>
                         )}
+                        {(() => {
+                          const m = lookupCatalogMetric(componentMetrics, 'dashboard-widget', widget.id);
+                          return m ? (
+                            <span className="font-mono text-[11px] text-slate-500">
+                              {' · '}
+                              {formatComponentFootprint(m)}
+                            </span>
+                          ) : null;
+                        })()}
                       </p>
                     </div>
                     <p className="text-xs leading-relaxed text-slate-600">{widget.description}</p>
@@ -811,6 +826,15 @@ export function CatalogWidgetsTab({
                           Designed for {widget.recommendedFor[0] ?? 'other themes'}
                         </span>
                       )}
+                      {(() => {
+                        const m = lookupCatalogMetric(componentMetrics, 'website-widget', widget.id);
+                        return m ? (
+                          <span className="font-mono text-[11px] text-slate-500">
+                            {' · '}
+                            {formatComponentFootprint(m)}
+                          </span>
+                        ) : null;
+                      })()}
                     </p>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-600">{widget.description}</p>

@@ -30,7 +30,7 @@ export const DEFAULT_SNAPSHOT_STUDIO_SETTINGS: SnapshotStudioSettings = {
   autoCaptureOnSave: false,
   autoSyncToMedia: false,
   hideManualButtonsWhenAutoActive: true,
-  showFeaturedImages: true,
+  showFeaturedImages: false,
   showSourceBadge: true,
   showCardCaptureButtons: true,
   showRemoveButtons: true,

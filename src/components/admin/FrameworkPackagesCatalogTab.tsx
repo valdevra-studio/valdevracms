@@ -36,6 +36,11 @@ import { useValdevraStore } from '@/src/core/store';
 import { getStudioAuthHeaders } from '@/src/valdevra/authBridge';
 import { StudioAuthPanel } from './StudioAuthPanel';
 import { PackageDocsPanel } from './PackageDocsPanel';
+import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 
 interface FrameworkPackagesCatalogTabProps {
   search: string;
@@ -121,6 +126,7 @@ export function FrameworkPackagesCatalogTab({
   activeProjectId,
 }: FrameworkPackagesCatalogTabProps) {
   const { snapshot } = useValdevraStore();
+  const componentMetrics = useCatalogComponentMetrics();
   const projects = snapshot?.projects ?? [];
   const [subTab, setSubTab] = useState<InnerSubTab>('discovery');
   const [pkgCategory, setPkgCategory] = useState<string>('all');
@@ -831,6 +837,14 @@ export function FrameworkPackagesCatalogTab({
                         <p className="flex items-center gap-1 font-mono text-[11px] text-slate-500 min-w-0">
                           <span className="truncate" title={pkg.npmName}>{pkg.npmName}</span>
                           <span className="shrink-0">· v{pkg.version}</span>
+                          {(() => {
+                            const m = lookupCatalogMetric(componentMetrics, 'framework-package', pkg.id, [pkg.npmName]);
+                            return m ? (
+                              <span className="shrink-0 text-[10px] text-slate-500">
+                                · {formatComponentFootprint(m)}
+                              </span>
+                            ) : null;
+                          })()}
                         </p>
                       </div>
                       <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">

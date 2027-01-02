@@ -215,6 +215,10 @@ describe('canonical CMS routes', () => {
       label: 'Project Plugins',
       href: '/admin/projects/proj-blog/plugins',
     });
+    expect(resolveProjectBackTarget('dashboard-themes', 'proj-blog', fallback)).toEqual({
+      label: 'Project Dashboard Themes',
+      href: '/admin/projects/proj-blog/dashboard-themes',
+    });
     expect(resolveProjectBackTarget('themes', null, { label: 'My Themes', href: '/admin/themes' })).toEqual({
       label: 'My Themes',
       href: '/admin/themes',

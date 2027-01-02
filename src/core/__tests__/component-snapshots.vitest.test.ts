@@ -342,9 +342,11 @@ describe('Component Snapshot & Featured Image Engine', () => {
     expect(await kernel.activatePlugin(SNAPSHOT_STUDIO_PLUGIN_ID)).toBe(true);
 
     // Default when active: manual mode (autoGenerateAllOnActivate: false) keeps buttons visible
+    // and keeps screenshot previews disabled until explicitly enabled.
     const initialVis = getSnapshotActionVisibility(kernel, kernel.getSnapshot());
     expect(initialVis.active).toBe(true);
     expect(initialVis.autoHidingManualControls).toBe(false);
+    expect(initialVis.showFeaturedImages).toBe(false);
     expect(initialVis.showCaptureButtons).toBe(true);
     expect(initialVis.showBatchToolbar).toBe(true);
 
@@ -356,12 +358,19 @@ describe('Component Snapshot & Featured Image Engine', () => {
     const defaultVis = getSnapshotActionVisibility(kernel, kernel.getSnapshot());
     expect(defaultVis.active).toBe(true);
     expect(defaultVis.autoHidingManualControls).toBe(true);
-    expect(defaultVis.showFeaturedImages).toBe(true);
+    expect(defaultVis.showFeaturedImages).toBe(false);
     expect(defaultVis.showCaptureButtons).toBe(false);
     expect(defaultVis.showRemoveButtons).toBe(false);
     expect(defaultVis.showBatchToolbar).toBe(false);
     expect(defaultVis.showSettingsCaptureButtons).toBe(false);
     expect(defaultVis.showInspectButton).toBe(true);
+
+    // Explicitly enabling showFeaturedImages turns previews on
+    await kernel.updatePluginSettings(SNAPSHOT_STUDIO_PLUGIN_ID, {
+      showFeaturedImages: true,
+    });
+    const previewOnVis = getSnapshotActionVisibility(kernel, kernel.getSnapshot());
+    expect(previewOnVis.showFeaturedImages).toBe(true);
 
     // Disable auto-hide while keeping automation enabled -> manual buttons reappear
     await kernel.updatePluginSettings(SNAPSHOT_STUDIO_PLUGIN_ID, {

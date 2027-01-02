@@ -1,0 +1,1030 @@
+### VALDEVRA MAP
+
+### Enterprise Modular Application Platform (MAP)
+
+### Complete Architecture Specification — Version 2.0.0
+
+Platform Identity: Modular Application Platform (MAP)
+
+Ecosystem: Modular Application Ecosystem
+
+Architecture Profile: Enterprise
+
+Configuration Status: Draft
+
+### 1\. Platform Identity and Product Structure
+
+Valdevra MAP is an Enterprise Modular Application Platform built around a Modular Application Ecosystem.
+
+The platform is designed to provide a standardized, extensible and reusable infrastructure for building, managing, executing and maintaining independent applications.
+
+The platform is structured around independent architectural elements with clearly defined responsibilities:
+
+* Studio — Platform Control Plane.
+
+* Core — Shared Platform Infrastructure.
+
+* Plugins — Project-Scoped Application Capabilities.
+
+* Packages — Project-Scoped Reusable Libraries.
+
+* Themes — Project-Scoped Application Composition.
+
+* Projects — Owners of All Application Functionality, Source Code, Data, Configuration and Execution.
+
+The platform follows an ecosystem model in which independent extensions, packages, themes and reusable components can be combined to create different types of applications.
+
+### 2\. Overall Architecture
+
+The platform adopts a combination of the following architectural patterns:
+
+* Microkernel Architecture.
+
+* Modular Architecture.
+
+* Layered Architecture.
+
+* Hexagonal Architecture.
+
+* Clean Architecture.
+
+Microservices Architecture and Distributed Architecture are not selected as foundational architectural patterns.
+
+The platform prioritizes modularity, clear separation of responsibilities, independent components and controlled communication between architectural boundaries.
+
+### 3\. Studio Architecture
+
+Studio follows a Control Plane Architecture combined with Modular Studio Architecture, Workspace-Based Architecture and Extensible Studio Architecture.
+
+Studio is responsible for administering and managing the platform and its resources.
+
+Studio operates as the central administration environment for:
+
+* Platform administration.
+
+* Project management.
+
+* Catalog management.
+
+* Extension management.
+
+* Core Engine management.
+
+* Runtime administration.
+
+* Dependency and compatibility management.
+
+* Security administration.
+
+* Build orchestration.
+
+* Deployment orchestration.
+
+* Platform observability.
+
+* Architecture governance.
+
+Studio does not own application business logic or project-generated application functionality.
+
+Its responsibility is platform administration, configuration, orchestration and lifecycle management.
+
+Multi-User Collaboration is not selected as a foundational capability.
+
+### 4\. Catalog Architecture
+
+The Catalog follows a Central Extension Registry Architecture.
+
+It incorporates:
+
+* Central Extension Registry.
+
+* Private Registry.
+
+* Signed Package Distribution.
+
+* Immutable Releases.
+
+The Catalog provides a standardized distribution and discovery system for plugins, master plugins, packages, themes and reusable components.
+
+Extensions are distributed as independently versioned and verifiable artifacts.
+
+The platform uses controlled registry management rather than Federated Registry Architecture.
+
+### 5\. Core Engine Architecture
+
+The Core Engine follows a Minimal Core Kernel Architecture.
+
+It provides shared infrastructure required to initialize, manage and execute the platform's extensions and projects.
+
+Its foundational architectural capabilities include:
+
+* Minimal Core Kernel.
+
+* Service Registry.
+
+* Dependency Injection.
+
+* Middleware Pipeline.
+
+* Extension Lifecycle Manager.
+
+* Controlled Dynamic Extension Loading.
+
+The Core Engine is responsible for providing standardized infrastructure and enforcing architectural contracts.
+
+It does not own project-specific application functionality.
+
+Shared Global Mutable State is not permitted as a foundational architectural pattern.
+
+### 6\. VMS and Contract Architecture
+
+The platform adopts a Manifest-Driven Architecture and Contract-First Architecture.
+
+All platform extensions and projects follow standardized definitions and machine-readable contracts.
+
+The architecture incorporates:
+
+* Manifest-Driven Architecture.
+
+* JSON Schema Contracts.
+
+* Contract-First Architecture.
+
+* Semantic Versioning.
+
+* Compatibility Matrix.
+
+* Extension Certification.
+
+Manifests define the identity, capabilities, dependencies, configuration, compatibility and lifecycle requirements of architectural components.
+
+JSON Schema provides standardized validation of manifests, configurations and contracts.
+
+Semantic Versioning and compatibility rules govern the evolution and interoperability of the ecosystem.
+
+### 7\. Extension Architecture
+
+The platform adopts an Independent Extension Architecture based on composition rather than inheritance.
+
+Its extension ecosystem consists of:
+
+* Independent Standard Plugins.
+
+* Master Plugin Umbrella Architecture.
+
+* Core Module Architecture.
+
+* Independent Package Architecture.
+
+* Reusable Component Architecture.
+
+* Capability-Based Extensions.
+
+* Composition Instead of Plugin Inheritance.
+
+Standard plugins are independent and reusable application capabilities.
+
+Master plugins act as umbrella extensions that organize, integrate and orchestrate multiple standard plugins.
+
+Core modules provide reusable platform-level modules where appropriate.
+
+Packages provide independent reusable libraries.
+
+Components provide reusable interface and application building blocks.
+
+Extensions communicate through standardized contracts and capability interfaces.
+
+Plugin inheritance is not used as the primary extension mechanism. Composition is the preferred architectural approach.
+
+### 8\. Theme Engine Architecture
+
+The Theme Engine follows an Application Composition Engine Architecture.
+
+Themes are responsible for composing and adapting applications through declarative configuration.
+
+The architecture incorporates:
+
+* Application Composition Engine.
+
+* Declarative Theme Architecture.
+
+* Metadata-Driven Composition.
+
+* Adaptive Application Architecture.
+
+* Layout and Presentation Engine.
+
+* Rules-Driven Composition.
+
+Themes control application composition, layout, presentation, visual configuration and the integration of compatible application capabilities.
+
+The Theme Engine adapts the application according to project configuration, available extensions, component metadata and composition rules.
+
+Themes do not own application business logic.
+
+Business functionality remains inside the project and its project-scoped application extensions.
+
+### 9\. Project Architecture
+
+Projects follow an Independent Project Architecture.
+
+Each project represents an independent application environment with its own source code, configuration, dependencies, data and execution lifecycle.
+
+The architecture incorporates:
+
+* Independent Project Boundaries.
+
+* Project Manifest Architecture.
+
+* Modular Project Architecture.
+
+* Optional Project Templates.
+
+* Multi-Project Management.
+
+Each project is independently provisioned, configured, developed, built, executed, maintained and exported.
+
+Cross-project dependencies are restricted.
+
+Projects cannot depend on unrestricted internal resources or implementation details belonging to other projects.
+
+### 10\. Application and Domain Architecture
+
+Applications follow a combination of:
+
+* Domain-Driven Design.
+
+* Modular Monolith Architecture.
+
+* Vertical Slice Architecture.
+
+* Component-Based Application Architecture.
+
+Domain-Driven Design establishes clear domain boundaries and ownership of business capabilities.
+
+Modular Monolith Architecture organizes application functionality into independent internal modules while maintaining a unified application deployment model.
+
+Vertical Slice Architecture organizes functionality around complete business capabilities rather than relying exclusively on technical layers.
+
+Component-Based Application Architecture provides reusable and composable application elements.
+
+MVC, CQRS, Micro-Frontend Architecture and Event Sourcing are not selected as foundational application patterns.
+
+### 11\. Communication and Integration Architecture
+
+The platform follows an API-First Architecture.
+
+Communication and integration mechanisms include:
+
+* REST APIs.
+
+* Typed Service Contracts.
+
+* Event-Driven Architecture.
+
+* Publish-Subscribe.
+
+* Webhooks.
+
+Internal and external integrations follow standardized interfaces and contracts.
+
+Extensions and application modules communicate through controlled APIs, services and events.
+
+GraphQL and gRPC are not selected as foundational communication technologies.
+
+### 12\. Data and Storage Architecture
+
+The platform follows Domain-Owned Data Architecture and Project-Isolated Data Architecture.
+
+Its storage infrastructure incorporates:
+
+* Domain-Owned Data.
+
+* Project-Isolated Data.
+
+* Database Adapter Architecture.
+
+* Relational Database.
+
+* Object Storage.
+
+Each project owns and controls its application data.
+
+Database adapters provide standardized interfaces between application domains and underlying storage technologies.
+
+Data access follows domain ownership and project isolation boundaries.
+
+Document Database Architecture and Polyglot Persistence are not selected as foundational storage strategies.
+
+### 13\. Security and Identity Architecture
+
+The platform adopts a Zero-Trust Security Architecture.
+
+Its security model incorporates:
+
+* Zero-Trust Security.
+
+* Least Privilege.
+
+* Capability-Based Security.
+
+* Role-Based Access Control.
+
+* Attribute-Based Access Control.
+
+* Extension Sandboxing.
+
+* Centralized Secrets Management.
+
+* Code and Package Signing.
+
+Every component operates with explicitly granted permissions.
+
+Extensions receive only the capabilities and resources required for their declared responsibilities.
+
+Security enforcement applies to Studio, Core, Catalog, Projects, Extensions, APIs and Runtime Environments.
+
+### 14\. Runtime and Execution Architecture
+
+The platform adopts a Project-Scoped Runtime Architecture.
+
+Its execution infrastructure incorporates:
+
+* Project-Scoped Runtime.
+
+* Multi-Runtime Adapters.
+
+* Process Isolation.
+
+* Native Runtime.
+
+* Development Hot Reload.
+
+* Runtime Resource Quotas.
+
+Every project has an independently managed execution environment.
+
+Runtime adapters provide compatibility with different execution environments.
+
+Development Hot Reload supports iterative development without requiring complete application restarts.
+
+Resource quotas and process isolation prevent unrestricted resource consumption and reduce interference between projects.
+
+Container Runtime and WebAssembly Runtime are not selected as foundational execution technologies.
+
+### 15\. Frontend and Interface Architecture
+
+The frontend follows a Headless Architecture.
+
+Its interface infrastructure incorporates:
+
+* Headless Architecture.
+
+* Design System.
+
+* Reactive UI Architecture.
+
+* Component-Based UI.
+
+* Client-Side Rendering.
+
+* Accessibility-First Architecture.
+
+Application interfaces are composed using reusable components, design-system definitions and declarative presentation configurations.
+
+The frontend remains separated from application business logic.
+
+Accessibility is considered a foundational requirement.
+
+Server-Side Rendering and Hybrid Rendering are not selected as foundational rendering strategies.
+
+### 16\. Configuration and Code Generation Architecture
+
+The platform adopts a Declarative Configuration and Code Generation Architecture.
+
+Its configuration and generation infrastructure incorporates:
+
+* Declarative Configuration.
+
+* Schema-Validated Configuration.
+
+* JSON-Based Project Definitions.
+
+* Code Generation Engine.
+
+* Runtime Configuration Interpreter.
+
+* Build-Time Compilation.
+
+* Configuration Versioning.
+
+* Template-Based Generation.
+
+Projects are defined and configured through structured JSON definitions validated against standardized schemas.
+
+The Code Generation Engine generates application source code and supporting resources inside the corresponding project.
+
+The Runtime Configuration Interpreter processes project configuration during execution.
+
+Build-Time Compilation transforms project definitions and source code into deployable artifacts.
+
+Configuration changes are versioned and validated.
+
+All generated application functionality and project-specific source code belong to the individual project.
+
+### 17\. Build and Delivery Architecture
+
+The platform adopts a Monorepo Architecture for Platform Development combined with Independently Versioned Packages.
+
+Its delivery infrastructure incorporates:
+
+* Monorepo for Platform Development.
+
+* Independently Versioned Packages.
+
+* Reproducible Builds.
+
+* Incremental Build System.
+
+* Continuous Integration and Continuous Delivery.
+
+* Artifact-Based Deployment.
+
+Platform development can use a centralized repository while maintaining independent versioning and distribution of architectural packages.
+
+Build processes produce reproducible artifacts.
+
+Incremental builds minimize unnecessary compilation.
+
+Deployment operates through verified build artifacts.
+
+GitOps is not selected as a foundational delivery strategy.
+
+### 18\. Testing and Quality Architecture
+
+The platform adopts a Test Pyramid Architecture.
+
+Its quality assurance infrastructure incorporates:
+
+* Test Pyramid.
+
+* Unit Testing.
+
+* Integration Testing.
+
+* Contract Testing.
+
+* End-to-End Testing.
+
+* Automated Security Testing.
+
+* Fuzz Testing.
+
+* Performance and Load Testing.
+
+Testing applies independently to the Core Engine, Studio, Catalog, Plugins, Packages, Themes and Projects.
+
+Contract testing verifies interoperability between independent components.
+
+Security and performance testing validate platform reliability and execution boundaries.
+
+### 19\. Observability and Operations Architecture
+
+The platform adopts OpenTelemetry as its observability foundation.
+
+Its operational infrastructure incorporates:
+
+* OpenTelemetry.
+
+* Structured Logging.
+
+* Distributed Tracing.
+
+* Metrics and Monitoring.
+
+* Health Checks.
+
+* Audit Logging.
+
+* Alerting and Service Level Objectives.
+
+Observability provides visibility into platform infrastructure, extension behavior, project execution and system operations.
+
+Audit logging records important administrative and security-related operations.
+
+Monitoring and alerting support operational reliability.
+
+### 20\. Infrastructure and Resource Ownership
+
+The platform adopts User-Controlled Project Resources Architecture.
+
+Its infrastructure strategy incorporates:
+
+* User-Controlled Project Resources.
+
+* Local-First Architecture.
+
+* Self-Hosted Deployment.
+
+* Portable Infrastructure.
+
+* Infrastructure Adapters.
+
+Projects retain control over their application resources and deployment requirements.
+
+The platform is designed to operate in self-hosted and portable environments.
+
+Infrastructure adapters separate application functionality from specific infrastructure implementations.
+
+Cloud Infrastructure and Edge Computing are not selected as foundational infrastructure models.
+
+### 21\. AI and Automation Architecture
+
+The platform adopts a Provider-Agnostic AI Architecture.
+
+Its AI infrastructure incorporates:
+
+* Provider-Agnostic AI.
+
+* AI Model Abstraction Layer.
+
+* Specialized Agent Architecture.
+
+* Multi-Agent Orchestration.
+
+* Tool-Based Agent Permissions.
+
+* Human-in-the-Loop.
+
+* Retrieval-Augmented Generation.
+
+* AI Evaluation Framework.
+
+AI providers are accessed through a standardized abstraction layer.
+
+Specialized agents operate according to defined responsibilities, capabilities and permissions.
+
+Multi-Agent Orchestration coordinates specialized agents to execute complex workflows.
+
+Tool-Based Agent Permissions restrict the operations available to each agent.
+
+Human-in-the-Loop introduces approval requirements for sensitive or important operations.
+
+Retrieval-Augmented Generation provides access to relevant project and platform knowledge.
+
+AI Evaluation Framework validates the quality, consistency and reliability of AI-generated results.
+
+### 22\. Governance and Lifecycle Architecture
+
+The platform adopts formal Architecture Governance.
+
+Its governance infrastructure incorporates:
+
+* Architecture Decision Records.
+
+* Architecture Governance.
+
+* Architecture Fitness Functions.
+
+* Deprecation and Migration Policy.
+
+* Software Supply Chain Governance.
+
+* Extension Certification.
+
+* Technical Debt Management.
+
+* Versioned Architecture Documentation.
+
+Architectural decisions are documented and versioned.
+
+Architecture Fitness Functions continuously validate compliance with established architectural rules.
+
+Deprecation and migration policies govern the evolution of the platform.
+
+Extensions must satisfy compatibility, security and quality requirements.
+
+### 23\. Backup, Recovery and Continuity Architecture
+
+The platform adopts Project-Level Backup and Recovery Architecture.
+
+Its continuity infrastructure incorporates:
+
+* Project-Level Backups.
+
+* Restore Verification.
+
+* Disaster Recovery.
+
+* Versioned Snapshots.
+
+* Immutable Backups.
+
+Projects can be backed up and restored independently.
+
+Snapshots provide versioned recovery points.
+
+Restore Verification validates the integrity and usability of recovered resources.
+
+Disaster Recovery establishes procedures for restoring platform and project operations.
+
+Cross-Region Replication is not selected as a foundational requirement.
+
+### 24\. Extensibility and Interoperability Architecture
+
+The platform adopts an Open Extension Architecture.
+
+Its interoperability infrastructure incorporates:
+
+* Open Extension Interfaces.
+
+* Adapter Architecture.
+
+* Protocol-Neutral Integration.
+
+* Standard Import and Export.
+
+* Web Standards Compatibility.
+
+Extensions communicate through documented and standardized interfaces.
+
+Adapters provide compatibility between different technologies and implementations.
+
+Import and Export mechanisms support portability and integration with external systems.
+
+Federated Integration is not selected as a foundational architecture.
+
+### 25\. Scalability and Resilience Architecture
+
+The platform adopts a combined Scalability and Resilience Architecture.
+
+Its infrastructure incorporates:
+
+* Horizontal Scaling.
+
+* Vertical Scaling.
+
+* Stateless Service Design.
+
+* Layered Caching.
+
+* Backpressure and Queue Limits.
+
+* Bulkhead Isolation.
+
+* Circuit Breakers.
+
+Stateless services support independent scaling.
+
+Layered caching reduces unnecessary processing and improves performance.
+
+Backpressure and queue limits protect systems from excessive workloads.
+
+Bulkhead Isolation prevents failures from propagating across independent execution boundaries.
+
+Circuit Breakers protect communication with unreliable dependencies.
+
+Multi-Region Architecture is not selected as a foundational deployment model.
+
+### 26\. Internationalization and Accessibility Architecture
+
+The platform adopts Internationalization and Localization Architecture.
+
+Its global interface infrastructure incorporates:
+
+* Internationalization Architecture.
+
+* Localization Architecture.
+
+* Right-to-Left Interface Support.
+
+* Timezone-Aware Architecture.
+
+* WCAG Accessibility Compliance.
+
+Applications support multiple languages and regional configurations.
+
+Interface composition supports right-to-left layouts.
+
+Date and time operations follow timezone-aware standards.
+
+Accessibility follows WCAG compliance requirements.
+
+Multi-Currency Support is not selected as a foundational requirement.
+
+### 27\. Licensing and Commercial Governance
+
+The platform adopts Software Licensing and Compliance Governance.
+
+Its licensing infrastructure incorporates:
+
+* License Metadata.
+
+* Software Bill of Materials.
+
+* License Compatibility Validation.
+
+Extensions and packages provide licensing information.
+
+Software Bill of Materials identifies software components and dependencies.
+
+License Compatibility Validation checks whether dependencies can legally and technically coexist.
+
+Commercial Extension Support and Feature Entitlement Architecture are not selected as foundational requirements.
+
+### 28\. Architectural Ownership and Boundaries
+
+The platform enforces explicit ownership boundaries between all architectural elements.
+
+Its ownership model incorporates:
+
+* Platform and Project Separation.
+
+* Project-Owned Application Functionality.
+
+* Studio Control Plane.
+
+* Core Infrastructure Ownership.
+
+* Independent Extension Ownership.
+
+* Enforced Architectural Boundaries.
+
+Studio owns platform administration and orchestration.
+
+Core owns shared platform infrastructure.
+
+Plugins own their independent extension implementations and provide project-scoped application capabilities.
+
+Packages own their reusable library implementations.
+
+Themes own their application composition and presentation implementations.
+
+Projects own all application functionality, generated source code, business logic, application data, configuration and execution.
+
+No architectural component may bypass its defined ownership responsibilities.
+
+### 29\. Studio and Control Plane Subsystems
+
+Studio is structured as a modular Control Plane composed of independent administration subsystems.
+
+Its subsystems include:
+
+Platform Administration Dashboard
+
+Centralized administration interface for monitoring and managing the platform.
+
+Project Management System
+
+Responsible for creating, configuring, managing, importing, exporting and maintaining independent projects.
+
+Catalog Management System
+
+Responsible for discovering, registering, distributing and managing available extensions, packages, themes and components.
+
+Extension Lifecycle Administration
+
+Responsible for extension installation, activation, deactivation, updates, removal and lifecycle operations.
+
+Core Engine Management
+
+Responsible for managing Core Engine versions, infrastructure components and platform-level configurations.
+
+Runtime Administration
+
+Responsible for configuring, monitoring and managing project execution environments.
+
+Dependency and Compatibility Management
+
+Responsible for resolving dependencies, validating compatibility and managing extension dependency graphs.
+
+Central Security Administration
+
+Responsible for security policies, permissions, identities, access control and security monitoring.
+
+Build Orchestration
+
+Responsible for coordinating project builds, compilation, validation and artifact generation.
+
+Deployment Orchestration
+
+Responsible for coordinating deployment operations and managing deployment lifecycles.
+
+Platform Observability Center
+
+Responsible for platform-level logs, metrics, tracing, health monitoring and operational visibility.
+
+Architecture Governance Center
+
+Responsible for architectural decisions, standards, compliance validation, certification and governance.
+
+### 30\. Core Engine Subsystem Architecture
+
+The Core Engine consists of independent infrastructure subsystems.
+
+Its subsystems include:
+
+Kernel and Bootstrap System
+
+Initializes the platform and establishes the minimum execution environment.
+
+Service Container
+
+Provides dependency injection, service registration and service resolution.
+
+Extension Registration and Lifecycle System
+
+Manages extension discovery, registration, activation, execution and deactivation.
+
+Manifest Processing Engine
+
+Processes and validates manifests defining extensions, projects and platform components.
+
+Contract Validation Engine
+
+Validates architectural contracts, schemas and compatibility requirements.
+
+Dependency Resolution Engine
+
+Resolves extension dependencies and validates dependency relationships.
+
+Project Runtime Engine
+
+Provides the infrastructure for executing independent project environments.
+
+Security Enforcement Engine
+
+Enforces permissions, capabilities, isolation and security policies.
+
+Event Dispatch Engine
+
+Provides standardized event registration, dispatching and subscription mechanisms.
+
+Project Provisioning and Isolation Engine
+
+Creates independent project environments and enforces project boundaries.
+
+Configuration Interpretation Engine
+
+Processes declarative configurations and translates them into executable platform instructions.
+
+Observability Infrastructure Engine
+
+Provides shared infrastructure for logging, metrics, tracing and health monitoring.
+
+### 31\. Extension Packaging and Installation
+
+The extension ecosystem follows an Independent Artifact Distribution Architecture.
+
+Its packaging and installation infrastructure incorporates:
+
+* Independent Extension Artifacts.
+
+* Project-Scoped Extension Installation.
+
+* Extension Dependency Graph.
+
+* Project Extension Lockfile.
+
+* Atomic Extension Installation and Updates.
+
+* Extension Rollback.
+
+* Extension Artifact Integrity Verification.
+
+* Extension Compatibility Enforcement.
+
+Every extension is distributed as an independent versioned artifact.
+
+Extensions are installed into specific projects rather than becoming globally shared application implementations.
+
+Dependency resolution operates within the project context.
+
+Project Extension Lockfiles preserve exact dependency versions and reproducible installation states.
+
+Installation and updates operate atomically to prevent partially modified project environments.
+
+Rollback restores previous verified extension versions.
+
+Artifact integrity and compatibility are validated before activation.
+
+### 32\. Project Lifecycle and Source Ownership
+
+Projects follow an Independent Provisioning and Lifecycle Architecture.
+
+Its lifecycle infrastructure incorporates:
+
+* Independent Project Provisioning.
+
+* Project-Owned Source Code.
+
+* Project-Scoped Code Generation.
+
+* Project Manifest Validation.
+
+* Project Dependency Isolation.
+
+* Project Lifecycle Management.
+
+* Independent Project Export and Portability.
+
+* Independent Project Restoration.
+
+Every project is provisioned as an independent application environment.
+
+All project-generated source code is written exclusively inside the corresponding project.
+
+Code generation never writes project application functionality into Studio, Core, Catalog or shared platform directories.
+
+Project manifests define the project's identity, configuration, dependencies, architecture and execution requirements.
+
+Project dependencies are resolved and managed independently.
+
+Each project has its own lifecycle, including creation, configuration, development, building, execution, maintenance, export, backup and restoration.
+
+Projects remain portable and independently restorable.
+
+### 33\. Global Architectural Ownership Policy
+
+The entire Valdevra MAP ecosystem follows a strict separation of ownership and responsibilities.
+
+Studio — Platform Control Plane
+
+Owns platform administration, orchestration, management interfaces, platform configuration and lifecycle coordination.
+
+Core — Shared Platform Infrastructure
+
+Owns the minimal kernel, shared services, infrastructure engines, security enforcement, runtime infrastructure and standardized extension interfaces.
+
+Catalog — Extension Registry and Distribution
+
+Owns extension discovery, registration, version metadata, certification, distribution and artifact management.
+
+Plugins — Project-Scoped Application Capabilities
+
+Provide independent, reusable application capabilities that can be installed and executed inside individual projects.
+
+Master Plugins — Umbrella Extension Composition
+
+Organize and orchestrate multiple standard plugins into larger functional extension systems without introducing plugin inheritance.
+
+Packages — Project-Scoped Reusable Libraries
+
+Provide independent libraries and reusable technical functionality for individual projects.
+
+Themes — Project-Scoped Application Composition
+
+Control application structure, layout, presentation, component composition and visual adaptation.
+
+Components — Reusable Application Building Blocks
+
+Provide independent, composable interface and application elements.
+
+Projects — Application Ownership and Execution
+
+Own all application-specific source code, generated functionality, business logic, data, configuration, dependencies and execution.
+
+### 34\. Fundamental Architectural Principles
+
+Valdevra MAP is governed by the following fundamental principles:
+
+* Strict separation between platform infrastructure and application functionality.
+
+* Studio operates exclusively as the platform Control Plane.
+
+* Core provides shared infrastructure without owning application business logic.
+
+* Catalog manages extension discovery and distribution independently of execution.
+
+* Plugins remain independent, standardized and reusable.
+
+* Master plugins compose standard plugins rather than replacing them.
+
+* Packages remain independently versioned and reusable.
+
+* Themes operate as application composition engines rather than business logic containers.
+
+* Projects own all application-specific source code and functionality.
+
+* All project-specific generation occurs inside the corresponding project.
+
+* Every project maintains independent dependencies, configuration, data and execution.
+
+* Extensions communicate through standardized contracts and interfaces.
+
+* Composition is preferred over inheritance.
+
+* JSON manifests and schemas define architectural contracts.
+
+* Security and isolation boundaries are enforced by the Core Engine.
+
+* Architecture remains modular, extensible, portable and provider-agnostic.
+
+* Platform and project resources remain independently manageable.
+
+* Architectural governance and automated validation apply throughout the ecosystem.
+
+Final Architecture Identity:
+
+Valdevra MAP is an Enterprise Modular Application Platform built on a Microkernel, Modular, Layered, Hexagonal and Clean Architecture foundation, operating through a centralized Control Plane, a minimal shared Core Engine, an independent extension ecosystem, a declarative Theme Composition Engine and fully isolated, project-owned application environments.
+

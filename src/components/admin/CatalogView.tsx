@@ -122,6 +122,13 @@ import { AI_PLATFORM_PLUGIN_ID } from '@/src/plugins/valdevra-ai-agent-developme
 import { SOCIAL_MASTER_PLUGIN_ID } from '@/src/plugins/valdevra-social-master/manifest';
 import { FeaturedImageBanner } from './snapshots/FeaturedImageBanner';
 import { CatalogSnapshotBar } from './snapshots/CatalogSnapshotBar';
+import {
+  formatComponentBytes,
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  sumCatalogMetrics,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 
 type CatalogTab =
   | 'all'
@@ -170,6 +177,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
   } | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const snapshots = useComponentSnapshots();
+  const componentMetrics = useCatalogComponentMetrics();
   const orgState = useCatalogOrganization();
 
   if (initialTab !== prevTabKey) {
@@ -235,6 +243,17 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
   });
   const siteAppPluginPool = allStandardPlugins.filter((entry) => !isDashboardPluginId(entry.id));
   const dashboardPluginPool = pluginCatalog.filter((entry) => isDashboardPluginId(entry.id));
+  const pluginSectionFootprint = sumCatalogMetrics(
+    componentMetrics,
+    allStandardPlugins.map((entry) => ({
+      kind: isDashboardPluginId(entry.id) ? ('dashboard-plugin' as const) : ('plugin' as const),
+      id: entry.id,
+    }))
+  );
+  const themeSectionFootprint = sumCatalogMetrics(componentMetrics, [
+    ...themeCatalog.map((entry) => ({ kind: 'theme' as const, id: entry.id })),
+    ...dashboardThemeCatalog.map((entry) => ({ kind: 'dashboard-theme' as const, id: entry.id })),
+  ]);
 
   const safeProjectBucket = activeProjectId ? snapshot?.projectData?.[activeProjectId] : undefined;
   const safeEnabledPluginSet = new Set(
@@ -1649,7 +1668,11 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 subtitle:
                   hasActiveFilters || pluginSurface !== 'all'
                     ? `${totalCount} shown`
-                    : `${siteAppPluginPool.length + dashboardPluginPool.length} cataloged`,
+                    : `${siteAppPluginPool.length + dashboardPluginPool.length} cataloged${
+                        pluginSectionFootprint
+                          ? ` · ${formatComponentBytes(pluginSectionFootprint.totalBytes)}`
+                          : ''
+                      }`,
                 icon: Puzzle,
                 active: primarySection === 'plugins' && pluginSurface === 'all',
                 onClick: primarySection === 'plugins' ? () => switchSurface('all') : undefined,
@@ -1694,7 +1717,11 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 subtitle:
                   hasActiveFilters || themeSurface !== 'all'
                     ? `${totalCount} shown`
-                    : `${themeCatalog.length} frontend · ${dashboardThemeCatalog.length} admin`,
+                    : `${themeCatalog.length} frontend · ${dashboardThemeCatalog.length} admin${
+                        themeSectionFootprint
+                          ? ` · ${formatComponentBytes(themeSectionFootprint.totalBytes)}`
+                          : ''
+                      }`,
                 icon: Palette,
                 active: primarySection === 'themes' && themeSurface === 'all',
                 onClick: primarySection === 'themes' ? () => switchSurface('all') : undefined,
@@ -1848,7 +1875,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 id: 'all-plugins',
                 label: 'Plugins',
                 value: filteredPlugins.length,
-                subtitle: `of ${allStandardPlugins.length}`,
+                subtitle: `of ${allStandardPlugins.length}${
+                  pluginSectionFootprint ? ` · ${formatComponentBytes(pluginSectionFootprint.totalBytes)}` : ''
+                }`,
                 icon: Puzzle,
                 onClick: () => switchTab('plugins'),
               },
@@ -1856,7 +1885,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 id: 'all-themes',
                 label: 'Themes',
                 value: filteredThemes.length + filteredDashboardThemes.length,
-                subtitle: `of ${themeCatalog.length + dashboardThemeCatalog.length}`,
+                subtitle: `of ${themeCatalog.length + dashboardThemeCatalog.length}${
+                  themeSectionFootprint ? ` · ${formatComponentBytes(themeSectionFootprint.totalBytes)}` : ''
+                }`,
                 icon: Palette,
                 onClick: () => switchTab('themes'),
               },
@@ -2476,6 +2507,15 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         ) : (
                           'Catalog'
                         )}
+                        {(() => {
+                          const m = lookupCatalogMetric(componentMetrics, isDashboardPluginId(id) ? 'dashboard-plugin' : 'plugin', id);
+                          return m ? (
+                            <span className="font-mono text-[11px] text-slate-500">
+                              {' · '}
+                              {formatComponentFootprint(m)}
+                            </span>
+                          ) : null;
+                        })()}
                       </p>
                     </div>
                     <p className="text-sm text-slate-600">{plugin.manifest.description}</p>
@@ -2830,6 +2870,15 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           ) : (
                             'Catalog'
                           )}
+                          {(() => {
+                            const m = lookupCatalogMetric(componentMetrics, 'theme', entry.id);
+                            return m ? (
+                              <span className="font-mono text-[11px] text-slate-500">
+                                {' · '}
+                                {formatComponentFootprint(m)}
+                              </span>
+                            ) : null;
+                          })()}
                         </p>
                       </div>
                       <div
@@ -3177,6 +3226,15 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         ) : (
                           'Available'
                         )}
+                        {(() => {
+                          const m = lookupCatalogMetric(componentMetrics, 'dashboard-theme', entry.id);
+                          return m ? (
+                            <span className="font-mono text-[11px] text-slate-500">
+                              {' · '}
+                              {formatComponentFootprint(m)}
+                            </span>
+                          ) : null;
+                        })()}
                       </p>
                       <p className="mt-2 text-xs text-slate-600 leading-relaxed">
                         {dt.manifest.description}
@@ -3466,6 +3524,15 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                             {matchesCurrentDash ? (
                               <span className="font-semibold text-emerald-700"> · Best fit</span>
                             ) : null}
+                            {(() => {
+                              const m = lookupCatalogMetric(componentMetrics, 'dashboard-plugin', id);
+                              return m ? (
+                                <span className="font-mono text-[11px] text-slate-500">
+                                  {' · '}
+                                  {formatComponentFootprint(m)}
+                                </span>
+                              ) : null;
+                            })()}
                           </p>
                         </div>
                         {canManage ? (

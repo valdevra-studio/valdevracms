@@ -89,7 +89,9 @@ export function CatalogSnapshotBar({
           </span>
         </p>
         <p className="text-[11px] text-slate-500">
-          Automatic capture runs only when you first open a {label.toLowerCase()} presentation page (from the title downward). Use the Auto-Generate button to capture items in bulk.
+          {visibility.showFeaturedImages
+            ? `Automatic capture runs only when you first open a ${label.toLowerCase()} presentation page (from the title downward). Use the Auto-Generate button to capture items in bulk.`
+            : 'Screenshot previews are currently off by default in Snapshot Studio settings. Enable Show Featured Images to display and auto-capture thumbnails.'}
         </p>
         {running && progress ? (
           <div className="mt-1.5 flex items-center gap-2">

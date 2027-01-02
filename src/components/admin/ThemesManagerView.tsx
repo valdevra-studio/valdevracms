@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   Eye,
+  Info,
   LayoutDashboard,
   Palette,
   Plug,
@@ -41,6 +42,7 @@ import { DashboardThemePreviewMini } from './DashboardThemePreviewMini';
 import { DashboardPluginApprovalModal } from './DashboardPluginApprovalModal';
 import {
   buildSnapshotKey,
+  getSnapshotActionVisibility,
   useComponentSnapshots,
 } from '@/src/core/componentSnapshots';
 import {
@@ -49,6 +51,11 @@ import {
 } from '@/src/core/snapshotTargets';
 import { CatalogSnapshotBar } from './snapshots/CatalogSnapshotBar';
 import { FeaturedImageBanner } from './snapshots/FeaturedImageBanner';
+import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 
 interface ThemesManagerViewProps {
   initialTab?: 'website' | 'dashboard';
@@ -57,9 +64,11 @@ interface ThemesManagerViewProps {
 function WebsiteThemePreviewMini({
   theme,
   active = false,
+  framed = true,
 }: {
   theme: ValdevraTheme;
   active?: boolean;
+  framed?: boolean;
 }) {
   const c = theme.tokens.colors;
   const surface = c.surface || c.background;
@@ -67,7 +76,15 @@ function WebsiteThemePreviewMini({
   return (
     <div
       aria-hidden="true"
-      className="relative flex h-full w-full flex-col overflow-hidden p-2.5 select-none"
+      className={`relative flex w-full flex-col overflow-hidden p-2.5 select-none ${
+        framed
+          ? `aspect-[16/8] rounded-md border ${
+              active
+                ? 'border-emerald-400 ring-2 ring-emerald-500'
+                : 'border-slate-200 dark:border-slate-700'
+            }`
+          : 'h-full'
+      }`}
       style={{ backgroundColor: c.background, color: c.text }}
     >
       <div
@@ -126,10 +143,13 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
 
   const catalogEntries = useMemo(() => (kernel ? kernel.getThemeCatalog() : []), [kernel]);
   const snapshots = useComponentSnapshots();
+  const componentMetrics = useCatalogComponentMetrics();
 
   if (!kernel || !snapshot) return null;
 
   const activeTab = initialTab;
+  const snapshotVis = getSnapshotActionVisibility(kernel, snapshot);
+  const showSnapUi = snapshotVis.active && snapshotVis.showFeaturedImages;
 
   const canManage = kernel.can('settings:write');
   const userThemeIds = kernel.getUserThemeIds();
@@ -179,6 +199,24 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
       activeProjectId
         ? cmsRoutes.projectThemeSettings(activeProjectId, themeId, sectionId)
         : cmsRoutes.themeSettings(themeId, sectionId, { from: 'themes' })
+    );
+  };
+
+  const openThemePresentation = (themeId: string) => {
+    navigateWithValdevra(
+      cmsRoutes.catalogTheme(themeId, undefined, {
+        from: 'themes',
+        projectId: activeProjectId ?? undefined,
+      })
+    );
+  };
+
+  const openDashboardThemePresentation = (themeId: string) => {
+    navigateWithValdevra(
+      cmsRoutes.catalogDashboardTheme(themeId, undefined, {
+        from: 'dashboard-themes',
+        projectId: activeProjectId ?? undefined,
+      })
     );
   };
 
@@ -426,16 +464,35 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
-                  <div className="w-full sm:w-60 shrink-0">
-                    <FeaturedImageBanner
-                      kernel={kernel}
-                      input={dashboardThemeToSnapshotInput(activeDashTheme)}
-                      snapshotRecord={snapshots[buildSnapshotKey('dashboard-theme', activeDashTheme.manifest.id)]}
-                      compact
-                      showSourceBadge={false}
-                      fallback={<DashboardThemePreviewMini theme={activeDashTheme} active fillContainer />}
-                    />
-                  </div>
+                  {showSnapUi ? (
+                    <div className="w-full sm:w-60 shrink-0">
+                      <FeaturedImageBanner
+                        kernel={kernel}
+                        input={dashboardThemeToSnapshotInput(activeDashTheme)}
+                        snapshotRecord={snapshots[buildSnapshotKey('dashboard-theme', activeDashTheme.manifest.id)]}
+                        compact
+                        showSourceBadge={false}
+                        fallback={<DashboardThemePreviewMini theme={activeDashTheme} active fillContainer />}
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openDashboardThemePresentation(activeDashTheme.manifest.id)}
+                      aria-label={`Open ${activeDashTheme.manifest.name} presentation`}
+                      title={`Open ${activeDashTheme.manifest.name} presentation`}
+                      className="block w-full sm:w-60 shrink-0 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 cursor-pointer"
+                    >
+                      <FeaturedImageBanner
+                        kernel={kernel}
+                        input={dashboardThemeToSnapshotInput(activeDashTheme)}
+                        snapshotRecord={snapshots[buildSnapshotKey('dashboard-theme', activeDashTheme.manifest.id)]}
+                        compact
+                        showSourceBadge={false}
+                        fallback={<DashboardThemePreviewMini theme={activeDashTheme} active fillContainer />}
+                      />
+                    </button>
+                  )}
                   <div className="min-w-0 flex-1 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30">
@@ -445,6 +502,14 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         v{activeDashTheme.manifest.version}
                       </span>
+                      {(() => {
+                        const m = lookupCatalogMetric(componentMetrics, 'dashboard-theme', activeDashTheme.manifest.id);
+                        return m ? (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {formatComponentFootprint(m)}
+                          </span>
+                        ) : null;
+                      })()}
                       <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                         {activeDashTheme.manifest.category}
                       </span>
@@ -452,7 +517,13 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
 
                     <div className="space-y-1">
                       <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                        {activeDashTheme.manifest.name}
+                        <button
+                          type="button"
+                          onClick={() => openDashboardThemePresentation(activeDashTheme.manifest.id)}
+                          className="text-left hover:underline cursor-pointer"
+                        >
+                          {activeDashTheme.manifest.name}
+                        </button>
                       </h2>
                       <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                         {activeDashTheme.manifest.description}
@@ -506,6 +577,15 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                       className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 whitespace-nowrap cursor-pointer dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       Open Dashboard
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Presentation for ${activeDashTheme.manifest.name}`}
+                      onClick={() => openDashboardThemePresentation(activeDashTheme.manifest.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      Details
                     </button>
                     <button
                       type="button"
@@ -646,17 +726,43 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                         className="group min-w-0 rounded-xl border border-slate-200/90 bg-white shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex flex-col justify-between overflow-hidden dark:border-slate-700/80 dark:bg-slate-900"
                       >
                         <div className="p-4 sm:p-5 space-y-3.5">
-                          <FeaturedImageBanner
-                            kernel={kernel}
-                            input={dashSnapInput}
-                            snapshotRecord={dashSnapRec}
-                            compact
-                            fallback={<DashboardThemePreviewMini theme={dt} active={false} fillContainer />}
-                          />
+                          {showSnapUi ? (
+                            <div className="block w-full">
+                              <FeaturedImageBanner
+                                kernel={kernel}
+                                input={dashSnapInput}
+                                snapshotRecord={dashSnapRec}
+                                compact
+                                fallback={<DashboardThemePreviewMini theme={dt} active={false} fillContainer />}
+                              />
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openDashboardThemePresentation(dt.manifest.id)}
+                              aria-label={`Open ${dt.manifest.name} presentation`}
+                              title={`Open ${dt.manifest.name} presentation`}
+                              className="block w-full rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 cursor-pointer"
+                            >
+                              <FeaturedImageBanner
+                                kernel={kernel}
+                                input={dashSnapInput}
+                                snapshotRecord={dashSnapRec}
+                                compact
+                                fallback={<DashboardThemePreviewMini theme={dt} active={false} fillContainer />}
+                              />
+                            </button>
+                          )}
                           <div className="space-y-1.5">
                             <div className="flex items-start justify-between gap-2">
                               <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                                {dt.manifest.name}
+                                <button
+                                  type="button"
+                                  onClick={() => openDashboardThemePresentation(dt.manifest.id)}
+                                  className="text-left hover:underline cursor-pointer"
+                                >
+                                  {dt.manifest.name}
+                                </button>
                               </h3>
                               <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                                 v{dt.manifest.version}
@@ -665,6 +771,15 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                               {dt.manifest.category} · {isFallback ? 'Safe Mode Fallback' : 'Available'}
                               {linkedCount > 0 ? ` · ${linkedCount} linked plugin${linkedCount === 1 ? '' : 's'}` : ''}
+                              {(() => {
+                                const m = lookupCatalogMetric(componentMetrics, 'dashboard-theme', dt.manifest.id);
+                                return m ? (
+                                  <span className="font-mono text-[11px]">
+                                    {' · '}
+                                    {formatComponentFootprint(m)}
+                                  </span>
+                                ) : null;
+                              })()}
                             </p>
                             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
                               {dt.manifest.description}
@@ -722,6 +837,16 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                             >
                               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                               {isPreviewing ? 'Stop' : 'Preview'}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Presentation for ${dt.manifest.name}`}
+                              title={`Open ${dt.manifest.name} presentation page`}
+                              onClick={() => openDashboardThemePresentation(dt.manifest.id)}
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            >
+                              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                              Details
                             </button>
                             <button
                               type="button"
@@ -849,16 +974,35 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
               className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
-                <div className="w-full sm:w-60 shrink-0">
-                  <FeaturedImageBanner
-                    kernel={kernel}
-                    input={activeSnapInput}
-                    snapshotRecord={activeSnapRec}
-                    compact
-                    showSourceBadge={false}
-                    fallback={<WebsiteThemePreviewMini theme={activeTheme} active />}
-                  />
-                </div>
+                {!showSnapUi && activeMeta ? (
+                  <button
+                    type="button"
+                    onClick={() => openThemePresentation(activeTheme.manifest.id)}
+                    aria-label={`Open ${activeTheme.manifest.name} presentation`}
+                    title={`Open ${activeTheme.manifest.name} presentation`}
+                    className="block w-full sm:w-60 shrink-0 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 cursor-pointer"
+                  >
+                    <FeaturedImageBanner
+                      kernel={kernel}
+                      input={activeSnapInput}
+                      snapshotRecord={activeSnapRec}
+                      compact
+                      showSourceBadge={false}
+                      fallback={<WebsiteThemePreviewMini theme={activeTheme} active framed={!showSnapUi} />}
+                    />
+                  </button>
+                ) : (
+                  <div className="w-full sm:w-60 shrink-0">
+                    <FeaturedImageBanner
+                      kernel={kernel}
+                      input={activeSnapInput}
+                      snapshotRecord={activeSnapRec}
+                      compact
+                      showSourceBadge={false}
+                      fallback={<WebsiteThemePreviewMini theme={activeTheme} active framed={!showSnapUi} />}
+                    />
+                  </div>
+                )}
 
                 <div className="min-w-0 flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -869,6 +1013,14 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                     <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       v{activeTheme.manifest.version}
                     </span>
+                    {(() => {
+                      const m = lookupCatalogMetric(componentMetrics, 'theme', activeTheme.manifest.id);
+                      return m ? (
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {formatComponentFootprint(m)}
+                        </span>
+                      ) : null;
+                    })()}
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {activeMeta?.category ?? 'Theme'}
                     </span>
@@ -881,7 +1033,17 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
 
                   <div className="space-y-1">
                     <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                      {activeTheme.manifest.name}
+                      {activeMeta ? (
+                        <button
+                          type="button"
+                          onClick={() => openThemePresentation(activeTheme.manifest.id)}
+                          className="text-left hover:underline cursor-pointer"
+                        >
+                          {activeTheme.manifest.name}
+                        </button>
+                      ) : (
+                        activeTheme.manifest.name
+                      )}
                     </h2>
                     <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                       {activeTheme.manifest.description}
@@ -969,6 +1131,17 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                     Preview Live
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
+                  {activeMeta ? (
+                    <button
+                      type="button"
+                      aria-label={`Presentation for ${activeTheme.manifest.name}`}
+                      onClick={() => openThemePresentation(activeTheme.manifest.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      Details
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     aria-label={`Settings for ${activeTheme.manifest.name}`}
@@ -1077,18 +1250,48 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                         className="group min-w-0 rounded-xl border border-slate-200/90 bg-white shadow-sm transition-all hover:border-slate-300 hover:shadow-md flex flex-col justify-between overflow-hidden dark:border-slate-700/80 dark:bg-slate-900"
                       >
                         <div className="p-4 sm:p-5 space-y-3.5 min-w-0">
-                          <FeaturedImageBanner
-                            kernel={kernel}
-                            input={themeSnapInput}
-                            snapshotRecord={themeSnapRec}
-                            compact
-                            fallback={<WebsiteThemePreviewMini theme={theme} />}
-                          />
+                          {!showSnapUi && catalogMeta ? (
+                            <button
+                              type="button"
+                              onClick={() => openThemePresentation(theme.manifest.id)}
+                              aria-label={`Open ${theme.manifest.name} presentation`}
+                              title={`Open ${theme.manifest.name} presentation`}
+                              className="block w-full rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 cursor-pointer"
+                            >
+                              <FeaturedImageBanner
+                                kernel={kernel}
+                                input={themeSnapInput}
+                                snapshotRecord={themeSnapRec}
+                                compact
+                                fallback={<WebsiteThemePreviewMini theme={theme} framed={!showSnapUi} />}
+                              />
+                            </button>
+                          ) : (
+                            <div className="block w-full">
+                              <FeaturedImageBanner
+                                kernel={kernel}
+                                input={themeSnapInput}
+                                snapshotRecord={themeSnapRec}
+                                compact
+                                fallback={<WebsiteThemePreviewMini theme={theme} framed={!showSnapUi} />}
+                              />
+                            </div>
+                          )}
 
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                                {theme.manifest.name}
+                                {catalogMeta ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openThemePresentation(theme.manifest.id)}
+                                    className="text-left hover:underline cursor-pointer"
+                                  >
+                                    {theme.manifest.name}
+                                  </button>
+                                ) : (
+                                  theme.manifest.name
+                                )}
                               </h3>
                               <p className="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
                                 <span className="font-mono">v{theme.manifest.version}</span> ·{' '}
@@ -1100,6 +1303,15 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                                     <span className="font-mono font-semibold text-sky-700">External</span>
                                   </>
                                 ) : null}
+                                {(() => {
+                                  const m = lookupCatalogMetric(componentMetrics, 'theme', theme.manifest.id);
+                                  return m ? (
+                                    <span className="font-mono text-[11px]">
+                                      {' · '}
+                                      {formatComponentFootprint(m)}
+                                    </span>
+                                  ) : null;
+                                })()}
                               </p>
                             </div>
                             <div
@@ -1128,13 +1340,19 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                             Author: {theme.manifest.author} · Dark mode: {theme.manifest.supports.darkMode ? 'Yes' : 'No'}
                             {(() => {
                               const presets = getThemePresets(theme.manifest.id);
+                              const scopedEnabledList = projectBucket
+                                ? projectBucket.enabledPlugins
+                                : snapshot.enabledPlugins;
+                              const scopedLinkedList = projectBucket
+                                ? (projectBucket.themeLinkedPlugins?.[theme.manifest.id] ?? [])
+                                : (snapshot.themeLinkedPlugins?.[theme.manifest.id] ?? []);
                               const deps = resolveThemeDependencyStatus(
                                 theme.manifest.id,
-                                snapshot.enabledPlugins,
-                                snapshot.themeLinkedPlugins?.[theme.manifest.id] ?? []
+                                scopedEnabledList,
+                                scopedLinkedList
                               );
-                              const enabledSet = new Set(snapshot.enabledPlugins);
-                              const linkedCount = (snapshot.themeLinkedPlugins?.[theme.manifest.id] ?? []).filter(
+                              const enabledSet = new Set(scopedEnabledList);
+                              const linkedCount = scopedLinkedList.filter(
                                 (id) => enabledSet.has(id)
                               ).length;
                               const parts: string[] = [];
@@ -1191,6 +1409,18 @@ export function ThemesManagerView({ initialTab = 'website' }: ThemesManagerViewP
                               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                               Preview
                             </button>
+                            {catalogMeta ? (
+                              <button
+                                type="button"
+                                aria-label={`Presentation for ${theme.manifest.name}`}
+                                title={`Open ${theme.manifest.name} presentation page`}
+                                onClick={() => openThemePresentation(theme.manifest.id)}
+                                className="inline-flex h-9 sm:h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                              >
+                                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                                Details
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               aria-label={`Settings for ${theme.manifest.name}`}

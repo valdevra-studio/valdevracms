@@ -282,7 +282,7 @@ export function mountCatalogDomainRoutes(
     }
 
     for (const dirent of safeListDir(themesDir)) {
-      if (!dirent.isDirectory() || dirent.isSymbolicLink()) continue;
+      if (!dirent.isDirectory() || dirent.isSymbolicLink() || dirent.name === 'shared') continue;
       const stats = measureDir(path.join(themesDir, dirent.name), repoRoot);
       items.push({
         id: dirent.name,
@@ -298,8 +298,10 @@ export function mountCatalogDomainRoutes(
       });
     }
 
+    const seenDashThemeIds = new Set<string>();
     for (const dirent of safeListDir(dashboardThemesDir)) {
       if (!dirent.isDirectory() || dirent.isSymbolicLink()) continue;
+      seenDashThemeIds.add(dirent.name);
       const stats = measureDir(path.join(dashboardThemesDir, dirent.name), repoRoot);
       items.push({
         id: dirent.name,
@@ -313,6 +315,40 @@ export function mountCatalogDomainRoutes(
         totalBytes: stats.totalBytes,
         category: 'Dashboard Theme',
       });
+    }
+
+    const builtInDashFile = path.join(repoRoot, 'src', 'catalog', 'dashboardThemesCatalog.ts');
+    if (fs.existsSync(builtInDashFile)) {
+      try {
+        const raw = fs.readFileSync(builtInDashFile, 'utf8');
+        const sections = raw.split(/\nexport const \w+: ValdevraDashboardTheme = \{/).slice(1);
+        for (const rawSection of sections) {
+          const endIdx = rawSection.indexOf('\n};');
+          const section = endIdx >= 0 ? rawSection.slice(0, endIdx + 3) : rawSection;
+          const idMatch = section.match(/\bid:\s*'(dashboard-[^']+)'/);
+          if (!idMatch) continue;
+          const dashId = idMatch[1];
+          if (seenDashThemeIds.has(dashId)) continue;
+          seenDashThemeIds.add(dashId);
+          const nameMatch = section.match(/\bname:\s*'([^']+)'/);
+          const catMatch = section.match(/\bcategory:\s*'([^']+)'/);
+          const blockBytes = Buffer.byteLength(section, 'utf8');
+          items.push({
+            id: dashId,
+            kind: 'dashboard-theme',
+            name: nameMatch ? nameMatch[1] : humanizeId(dashId),
+            domain: 'project-catalog',
+            sourceType: 'catalog-descriptor',
+            sourcePath: `src/catalog/dashboardThemesCatalog.ts#${dashId}`,
+            installFolder: PROJECT_CATALOG_STRUCTURE['dashboard-theme'].projectInstallFolder,
+            fileCount: 1,
+            totalBytes: blockBytes,
+            category: catMatch ? catMatch[1] : 'Dashboard Theme',
+          });
+        }
+      } catch {
+        // Ignore unreadable catalog file; directory-backed dashboard themes are still included.
+      }
     }
 
     for (const dirent of safeListDir(dashboardPluginsDir)) {
@@ -682,6 +718,48 @@ export function mountCatalogDomainRoutes(
     });
   });
 
+  // Public read-only aggregate footprint metrics (file counts + byte sizes only;
+  // zero source code, zero filesystem paths, zero project data).
+  let cachedPublicMetrics: {
+    expiresAt: number;
+    payload: {
+      ok: true;
+      domain: 'project-catalog';
+      total: number;
+      metrics: Array<{
+        id: string;
+        kind: ProjectCatalogResourceKind;
+        fileCount: number;
+        totalBytes: number;
+        sourceType: 'directory' | 'single-file' | 'catalog-descriptor';
+      }>;
+    };
+  } | null = null;
+
+  app.get('/api/studio/catalogs/metrics', (_req: Request, res: Response) => {
+    const now = Date.now();
+    if (!cachedPublicMetrics || now >= cachedPublicMetrics.expiresAt) {
+      const items = collectProjectCatalogResources();
+      cachedPublicMetrics = {
+        expiresAt: now + 30_000,
+        payload: {
+          ok: true,
+          domain: 'project-catalog',
+          total: items.length,
+          metrics: items.map((item) => ({
+            id: item.id,
+            kind: item.kind,
+            fileCount: item.fileCount,
+            totalBytes: item.totalBytes,
+            sourceType: item.sourceType,
+          })),
+        },
+      };
+    }
+    res.setHeader('Cache-Control', 'public, max-age=30');
+    res.json(cachedPublicMetrics.payload);
+  });
+
   // =========================================================================
   // 2. PROJECT CATALOG API (Independent Repository for Projects ONLY)
   // =========================================================================
@@ -1028,6 +1106,7 @@ export function mountCatalogDomainRoutes(
       'GET /api/studio/catalogs/studio/overview',
       'GET /api/studio/catalogs/studio/files',
       'GET /api/studio/catalogs/studio/validation',
+      'GET /api/studio/catalogs/metrics',
       'GET /api/studio/catalogs/project/overview',
       'GET /api/studio/catalogs/project/resources',
       'GET /api/studio/catalogs/project/resources/:kind/:resourceId/source',
