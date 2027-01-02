@@ -43,7 +43,7 @@ const snapshotStudioSettings = definePluginSettings({
   id: SNAPSHOT_STUDIO_PLUGIN_ID,
   title: 'Snapshot Studio (Print Screen)',
   description:
-    'Automatically generates featured UI & background settings screenshots for all catalog items and your account themes & plugins on activation. Manual Update/Capture/Remove buttons can be hidden automatically while auto-generation is active, or toggled individually. Deactivating this plugin completely hides and disables all featured screenshots.',
+    'Manual mode by default: automatic screenshots capture only when you first open an item’s presentation page (starting from the title downward). Use the Auto-Generate button to capture all catalog items in bulk, or toggle background automation here. Deactivating this plugin hides and disables all featured screenshots.',
   schema: snapshotStudioSettingsSchema,
   defaults: DEFAULT_SNAPSHOT_STUDIO_SETTINGS,
 });
@@ -149,15 +149,25 @@ function createSnapshotStudioWidget(api: ValdevraPluginAPI) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
           {showManualGenerate ? (
-            <button
-              type="button"
-              disabled={progress.running}
-              onClick={() => requestSnapshotBatchRun({ onlyMissing: false })}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-            >
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Generate All
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={progress.running}
+                onClick={() => requestSnapshotBatchRun({ onlyMissing: true })}
+                className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              >
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                Auto-Generate Missing
+              </button>
+              <button
+                type="button"
+                disabled={progress.running}
+                onClick={() => requestSnapshotBatchRun({ onlyMissing: false })}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+              >
+                Re-run All
+              </button>
+            </div>
           ) : (
             <span className="text-slate-500">
               {autoHidingButtons ? 'Manual buttons auto-hidden' : 'Capture buttons hidden'}

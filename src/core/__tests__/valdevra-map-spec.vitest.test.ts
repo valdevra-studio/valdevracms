@@ -7,10 +7,16 @@ import {
   VALDEVRA_MAP_PRINCIPLES,
   VALDEVRA_MAP_SECTIONS,
   VALDEVRA_MAP_STUDIO_SUBSYSTEMS,
+  analyzePackageDependencyGraph,
+  buildDeprecationMigrationReport,
   buildMapCompatibilityReport,
   buildMapSbomReport,
   buildProjectMapManifest,
+  buildProjectMapManifestJsonSchema,
+  diffProjectMapManifests,
+  evaluateLicenseCompatibility,
   evaluateMapFitnessChecks,
+  hasUnsafePrototypeKey,
   validateAllProjectManifests,
   validateProjectMapManifest,
 } from '../valdevraMapSpec';
@@ -88,10 +94,10 @@ describe('Valdevra MAP v2.0.0 architecture spec & governance', () => {
     expect(isProtectedCoreAdminRoute('/admin/architecture')).toBe(true);
   });
 
-  it('passes all 10 live fitness checks for a clean isolated snapshot', () => {
+  it('passes all 12 live fitness checks for a clean isolated snapshot', () => {
     const report = evaluateMapFitnessChecks(createMinimalSnapshot());
     expect(report.specVersion).toBe('2.0.0');
-    expect(report.totalChecks).toBe(10);
+    expect(report.totalChecks).toBe(12);
     expect(report.failed).toBe(0);
     expect(report.warnings).toBe(0);
     expect(report.scorePercent).toBe(100);
@@ -309,5 +315,152 @@ describe('Valdevra MAP v2.0.0 architecture spec & governance', () => {
     expect(audit.isolatedProjects).toBe(1);
     expect(audit.verifiedDigests).toBe(2);
   });
+
+  it('produces a Draft 2020-12 JSON Schema contract matching ProjectMapManifest', () => {
+    const schema = buildProjectMapManifestJsonSchema();
+    expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
+    expect(schema.$id).toBe('https://valdevra.dev/schemas/map-project-manifest-v2.json');
+    expect(schema.type).toBe('object');
+    expect(schema.required).toEqual([
+      'format',
+      'specVersion',
+      'project',
+      'composition',
+      'extensions',
+      'isolation',
+    ]);
+    const props = schema.properties as Record<string, Record<string, unknown>>;
+    expect(props.format.const).toBe('Valdevra-MAP-Project/2.0');
+  });
+
+  it('classifies licenses and flags strong-copyleft, weak-copyleft, and unspecified conflicts', () => {
+    const realSbom = buildMapSbomReport();
+    const realCompat = evaluateLicenseCompatibility(realSbom);
+    expect(realCompat.totalComponents).toBe(realSbom.totalComponents);
+    expect(['compatible', 'review-required', 'conflict']).toContain(realCompat.status);
+    expect(realCompat.classificationCounts.permissive).toBeGreaterThan(0);
+
+    const syntheticConflict = evaluateLicenseCompatibility({
+      ...realSbom,
+      totalComponents: 3,
+      components: [
+        { ...realSbom.components[0], name: 'pkg-a', canonicalName: 'pkg-a', license: 'MIT' },
+        { ...realSbom.components[0], name: 'pkg-b', canonicalName: 'pkg-b', license: 'GPL-3.0-only' },
+        { ...realSbom.components[0], name: 'pkg-c', canonicalName: 'pkg-c', license: 'UNSPECIFIED' },
+      ],
+    });
+    expect(syntheticConflict.status).toBe('conflict');
+    expect(syntheticConflict.classificationCounts.permissive).toBe(1);
+    expect(syntheticConflict.classificationCounts['strong-copyleft']).toBe(1);
+    expect(syntheticConflict.classificationCounts.unspecified).toBe(1);
+    expect(syntheticConflict.findings.filter((f) => f.severity === 'conflict')).toHaveLength(2);
+
+    const syntheticReview = evaluateLicenseCompatibility({
+      ...realSbom,
+      totalComponents: 2,
+      components: [
+        { ...realSbom.components[0], name: 'pkg-a', canonicalName: 'pkg-a', license: 'Apache-2.0' },
+        { ...realSbom.components[0], name: 'pkg-b', canonicalName: 'pkg-b', license: 'MPL-2.0' },
+      ],
+    });
+    expect(syntheticReview.status).toBe('review-required');
+    expect(syntheticReview.classificationCounts['weak-copyleft']).toBe(1);
+  });
+
+  it('surfaces formal deprecation rules and real compatibility-alias entries', () => {
+    const report = buildDeprecationMigrationReport();
+    expect(report.specVersion).toBe('2.0.0');
+    expect(report.policies.length).toBeGreaterThanOrEqual(3);
+    expect(report.totalAliases).toBe(report.entries.length);
+    for (const entry of report.entries) {
+      expect(entry.status).toBe('compatibility-alias');
+      expect(entry.canonicalName.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('rejects prototype-pollution keys in both JSON string and object manifests', () => {
+    expect(hasUnsafePrototypeKey(JSON.parse('{"project":{"__proto__":{"polluted":true}}}'))).toBe(true);
+    expect(hasUnsafePrototypeKey({ constructor: {} })).toBe(true);
+    expect(hasUnsafePrototypeKey({ format: 'Valdevra-MAP-Project/2.0' })).toBe(false);
+
+    const jsonRes = validateProjectMapManifest('{"format":"Valdevra-MAP-Project/2.0","__proto__":{"admin":true}}');
+    expect(jsonRes.valid).toBe(false);
+    expect(jsonRes.issues[0]?.code).toBe('UNSAFE_KEY');
+
+    const objRes = validateProjectMapManifest({
+      format: 'Valdevra-MAP-Project/2.0',
+      extensions: { prototype: {} },
+    });
+    expect(objRes.valid).toBe(false);
+    expect(objRes.issues[0]?.code).toBe('UNSAFE_KEY');
+  });
+
+  it('analyzes the package dependency graph and detects cycles and unresolved refs', () => {
+    const realGraph = analyzePackageDependencyGraph();
+    expect(realGraph.totalNodes).toBeGreaterThanOrEqual(150);
+    expect(realGraph.totalEdges).toBeGreaterThan(0);
+    expect(realGraph.cycleCount).toBe(0);
+    expect(realGraph.topHotspots.length).toBeGreaterThan(0);
+
+    const cyclicGraph = analyzePackageDependencyGraph([
+      { npmName: '@test/a', requiredDeps: ['@test/b'] },
+      { npmName: '@test/b', requiredDeps: ['@test/a'] },
+    ]);
+    expect(cyclicGraph.status).toBe('cycle-detected');
+    expect(cyclicGraph.cycleCount).toBeGreaterThanOrEqual(1);
+
+    const missingGraph = analyzePackageDependencyGraph([
+      { npmName: '@test/a', requiredDeps: ['@test/nonexistent'] },
+    ]);
+    expect(missingGraph.status).toBe('warning');
+    expect(missingGraph.unresolvedCount).toBe(1);
+    expect(missingGraph.unresolvedRefs[0]?.missingDep).toBe('@test/nonexistent');
+  });
+
+  it('computes structured drift between baseline and candidate project manifests', () => {
+    const snap = createMinimalSnapshot({
+      projectData: {
+        'project-root': {
+          activeThemeId: 'valdevra-core-theme',
+          installedThemes: ['valdevra-core-theme'],
+          activeDashboardThemeId: 'dashboard-classic-cms',
+          installedPlugins: ['seo-pro', 'media-pro'],
+          enabledPlugins: ['seo-pro'],
+          pluginSettings: {},
+          pluginStorage: {},
+          entries: [],
+          media: [],
+          menus: [],
+        },
+      } as unknown as KernelSnapshot['projectData'],
+    });
+    const base = buildProjectMapManifest(snap, 'project-root')!;
+    const cleanDiff = diffProjectMapManifests(base, base);
+    expect(cleanDiff.hasDrift).toBe(false);
+    expect(cleanDiff.entries).toHaveLength(0);
+
+    const drifted = {
+      ...base,
+      composition: { ...base.composition, activeThemeId: 'alt-theme' },
+      extensions: {
+        ...base.extensions,
+        lockfileDigest: 'fnv1a-deadbeef',
+        lockfile: [
+          { id: 'seo-pro', scope: 'project' as const, enabled: false, configured: false, hasStorage: false },
+          { id: 'forms-pro', scope: 'project' as const, enabled: true, configured: false, hasStorage: false },
+        ],
+      },
+      isolation: { ...base.isolation, boundaryStatus: 'violation' as const },
+    };
+    const diff = diffProjectMapManifests(base, drifted);
+    expect(diff.hasDrift).toBe(true);
+    expect(diff.digestChanged).toBe(true);
+    expect(diff.addedExtensions).toEqual(['forms-pro']);
+    expect(diff.removedExtensions).toEqual(['media-pro']);
+    expect(diff.changedExtensions).toEqual(['seo-pro']);
+    expect(diff.entries.some((e) => e.field === 'composition.activeThemeId')).toBe(true);
+    expect(diff.entries.some((e) => e.field === 'isolation.boundaryStatus')).toBe(true);
+  });
 });
+
 

@@ -14,6 +14,7 @@ import {
   autoCaptureComponentFeaturedImage,
   buildSnapshotKey,
   clearComponentSnapshots,
+  computePresentationCropRect,
   estimateDataUrlBytes,
   extractSettingsPreviewFields,
   getComponentSnapshot,
@@ -71,6 +72,21 @@ describe('Component Snapshot & Featured Image Engine', () => {
     expect(isValidSnapshotDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
     expect(isValidSnapshotDataUrl('javascript:alert(1)')).toBe(false);
     expect(isValidSnapshotDataUrl('https://example.com/pic.png')).toBe(false);
+  });
+
+  it('computes fit-width-top crop without clipping titles horizontally and preserves cover-top mode', () => {
+    // Wide presentation card slightly shorter than 16:9 ratio: fit-width-top must never crop left/right edges
+    const fit = computePresentationCropRect(1376, 480, 960, 540, 'fit-width-top');
+    expect(fit.dx).toBe(0);
+    expect(fit.dy).toBe(0);
+    expect(fit.drawW).toBe(960);
+    expect(fit.drawH).toBe(Math.round(480 * (960 / 1376)));
+
+    // cover-top centers horizontally and anchors y at 0
+    const cover = computePresentationCropRect(1376, 480, 960, 540, 'cover-top');
+    expect(cover.dy).toBe(0);
+    expect(cover.drawH).toBe(540);
+    expect(cover.dx).toBeLessThan(0);
   });
 
   it('supports save, get, remove, scoped clear, and subscriber notifications', () => {
@@ -221,8 +237,9 @@ describe('Component Snapshot & Featured Image Engine', () => {
     await kernel.destroy();
   });
 
-  it('collects all catalog and user-account targets and respects auto-generate vs manual mode', async () => {
-    expect(DEFAULT_SNAPSHOT_STUDIO_SETTINGS.autoGenerateAllOnActivate).toBe(true);
+  it('collects all catalog and user-account targets and respects manual-by-default vs auto-generate mode', async () => {
+    expect(DEFAULT_SNAPSHOT_STUDIO_SETTINGS.autoGenerateAllOnActivate).toBe(false);
+    expect(DEFAULT_SNAPSHOT_STUDIO_SETTINGS.autoCaptureOnSave).toBe(false);
 
     const kernel = new ValdevraKernel({
       adapter: new MemoryDataAdapter(createSeedState()),
@@ -254,7 +271,20 @@ describe('Component Snapshot & Featured Image Engine', () => {
     const keys = targets.map((t) => buildSnapshotKey(t.kind, t.id));
     expect(new Set(keys).size).toBe(keys.length);
 
-    // Active + autoGenerateAllOnActivate: true proceeds through queue
+    // Default manual mode (autoGenerateAllOnActivate: false): background auto-triggers stop immediately
+    const skippedAuto = await generateAllFeaturedSnapshots(kernel, {
+      onlyMissing: true,
+      isAutoTrigger: true,
+      quiet: true,
+      targets,
+    });
+    expect(skippedAuto.stopped).toBe(true);
+    expect(skippedAuto.total).toBe(0);
+
+    // Explicitly enable autoGenerateAllOnActivate: true -> auto-run proceeds through queue
+    await kernel.updatePluginSettings(SNAPSHOT_STUDIO_PLUGIN_ID, {
+      autoGenerateAllOnActivate: true,
+    });
     const autoRun = await generateAllFeaturedSnapshots(kernel, {
       onlyMissing: true,
       isAutoTrigger: true,
@@ -264,18 +294,10 @@ describe('Component Snapshot & Featured Image Engine', () => {
     expect(autoRun.stopped).toBe(false);
     expect(autoRun.total).toBe(targets.length);
 
-    // Switch to manual mode (autoGenerateAllOnActivate: false): auto-triggers stop immediately
+    // Return to manual mode for subsequent manual trigger verification
     await kernel.updatePluginSettings(SNAPSHOT_STUDIO_PLUGIN_ID, {
       autoGenerateAllOnActivate: false,
     });
-    const skippedAuto = await generateAllFeaturedSnapshots(kernel, {
-      onlyMissing: true,
-      isAutoTrigger: true,
-      quiet: true,
-      targets,
-    });
-    expect(skippedAuto.stopped).toBe(true);
-    expect(skippedAuto.total).toBe(0);
 
     // Manual trigger still runs while plugin is active even in manual mode
     const manualRun = await generateAllFeaturedSnapshots(kernel, {
@@ -319,7 +341,18 @@ describe('Component Snapshot & Featured Image Engine', () => {
     await kernel.boot();
     expect(await kernel.activatePlugin(SNAPSHOT_STUDIO_PLUGIN_ID)).toBe(true);
 
-    // Default when active: autoGenerateAllOnActivate: true + hideManualButtonsWhenAutoActive: true
+    // Default when active: manual mode (autoGenerateAllOnActivate: false) keeps buttons visible
+    const initialVis = getSnapshotActionVisibility(kernel, kernel.getSnapshot());
+    expect(initialVis.active).toBe(true);
+    expect(initialVis.autoHidingManualControls).toBe(false);
+    expect(initialVis.showCaptureButtons).toBe(true);
+    expect(initialVis.showBatchToolbar).toBe(true);
+
+    // When autoGenerateAllOnActivate: true + hideManualButtonsWhenAutoActive: true -> manual buttons auto-hide
+    await kernel.updatePluginSettings(SNAPSHOT_STUDIO_PLUGIN_ID, {
+      autoGenerateAllOnActivate: true,
+      hideManualButtonsWhenAutoActive: true,
+    });
     const defaultVis = getSnapshotActionVisibility(kernel, kernel.getSnapshot());
     expect(defaultVis.active).toBe(true);
     expect(defaultVis.autoHidingManualControls).toBe(true);
@@ -417,7 +450,7 @@ describe('Component Snapshot & Featured Image Engine', () => {
     try {
       const res = await generateAllFeaturedSnapshots(kernel, {
         onlyMissing: true,
-        isAutoTrigger: true,
+        isAutoTrigger: false,
         quiet: true,
         targets: [
           { kind: 'website-theme', id: 'legacy-theme', title: 'Legacy Theme' },

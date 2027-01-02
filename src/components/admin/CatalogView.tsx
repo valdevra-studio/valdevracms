@@ -963,6 +963,44 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
     navigateAdmin(qs ? `${base}?${qs}` : base);
   };
 
+  const openThemePresentation = (themeId: string) => {
+    navigateAdmin(
+      cmsRoutes.catalogTheme(themeId, undefined, {
+        from: 'catalog-themes',
+        projectId: activeProjectId ?? undefined,
+      })
+    );
+  };
+
+  const openDashboardThemePresentation = (themeId: string) => {
+    navigateAdmin(
+      cmsRoutes.catalogDashboardTheme(themeId, undefined, {
+        from: 'catalog-dashboard-themes',
+        projectId: activeProjectId ?? undefined,
+      })
+    );
+  };
+
+  const openPluginPresentation = (
+    pluginId: string,
+    origin: 'catalog-plugins' | 'catalog-dashboard-plugins' | 'catalog-core' = 'catalog-plugins'
+  ) => {
+    if (pluginId === CORE_PRO_PLUGIN_ID) {
+      navigateAdmin(
+        activeProjectId
+          ? cmsRoutes.projectCore(activeProjectId, undefined, { from: origin })
+          : cmsRoutes.core(undefined, { from: origin })
+      );
+      return;
+    }
+    navigateAdmin(
+      cmsRoutes.catalogPlugin(pluginId, undefined, {
+        from: origin,
+        projectId: activeProjectId ?? undefined,
+      })
+    );
+  };
+
   const openThemeDrawer = (themeId: string, sectionId?: string) => {
     navigateAdmin(
       activeProjectId
@@ -1949,7 +1987,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                       return (
                         <div
                           key={`all-t-${entry.id}`}
-                          onClick={() => switchTab('themes')}
+                          onClick={() => openThemePresentation(entry.id)}
                           className={`flex flex-col justify-between gap-2 rounded-lg border bg-white p-4 text-left hover:border-slate-300 cursor-pointer ${
                             isPinned ? 'border-sky-300 ring-1 ring-sky-100' : 'border-slate-200'
                           }`}
@@ -2031,7 +2069,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                       return (
                         <div
                           key={`all-p-${entry.id}`}
-                          onClick={() => openPluginInspector(entry.id, 'catalog-plugins')}
+                          onClick={() => openPluginPresentation(entry.id, 'catalog-plugins')}
                           className="flex flex-col justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-slate-300 cursor-pointer"
                         >
                           <div className="space-y-1.5">
@@ -2378,17 +2416,28 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         onEdit={openEditor}
                       />
                     ) : null}
-                    <FeaturedImageBanner
-                      kernel={kernel}
-                      input={snapshotInput}
-                      snapshotRecord={snapshots[buildSnapshotKey('plugin', id)]}
-                      compact
-                    />
+                    <div
+                      onClick={() => openPluginPresentation(id, 'catalog-plugins')}
+                      className="block w-full text-left cursor-pointer"
+                    >
+                      <FeaturedImageBanner
+                        kernel={kernel}
+                        input={snapshotInput}
+                        snapshotRecord={snapshots[buildSnapshotKey('plugin', id)]}
+                        compact
+                      />
+                    </div>
                     <div className="space-y-2">
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <h2 className="text-base font-semibold text-slate-900">{plugin.manifest.name}</h2>
+                          <button
+                            type="button"
+                            onClick={() => openPluginPresentation(id, 'catalog-plugins')}
+                            className="text-left text-base font-semibold text-slate-900 hover:text-sky-800 hover:underline cursor-pointer"
+                          >
+                            {plugin.manifest.name}
+                          </button>
                           {isDashboardPluginId(id) ? (
                             <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
                               Dashboard Plugin
@@ -2443,21 +2492,13 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                       {!inAccount ? (
                         <button
                           type="button"
-                          disabled={!canManage}
-                          aria-label={activeProjectId ? `Install ${plugin.manifest.name} in project` : `Add ${plugin.manifest.name} to My Account`}
-                          title={activeProjectId ? `Install ${plugin.manifest.name} in this project` : `Add ${plugin.manifest.name} to My Account`}
-                          onClick={async () => {
-                            if (activeProjectId) {
-                              await kernel.installPluginInProject(activeProjectId, id);
-                            } else {
-                              await kernel.addPluginToAccount(id);
-                            }
-                            void autoCaptureComponentFeaturedImage(kernel, snapshotInput, { quiet: true, isAutoTrigger: true });
-                          }}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                          aria-label={`Install ${plugin.manifest.name}`}
+                          title={`View details & install ${plugin.manifest.name} into a project`}
+                          onClick={() => openPluginPresentation(id, 'catalog-plugins')}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Add
+                          Install
                         </button>
                       ) : !entry.isCore ? (
                         <button
@@ -2738,16 +2779,27 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         onEdit={openEditor}
                       />
                     ) : null}
-                    <FeaturedImageBanner
-                      kernel={kernel}
-                      input={themeSnapInput}
-                      snapshotRecord={snapshots[buildSnapshotKey('website-theme', entry.id)]}
-                    />
+                    <div
+                      onClick={() => openThemePresentation(entry.id)}
+                      className="block w-full text-left cursor-pointer"
+                    >
+                      <FeaturedImageBanner
+                        kernel={kernel}
+                        input={themeSnapInput}
+                        snapshotRecord={snapshots[buildSnapshotKey('website-theme', entry.id)]}
+                      />
+                    </div>
                     <div className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-semibold text-slate-900">{theme.manifest.name}</h2>
+                          <button
+                            type="button"
+                            onClick={() => openThemePresentation(entry.id)}
+                            className="text-left text-base font-semibold text-slate-900 hover:text-sky-800 hover:underline cursor-pointer"
+                          >
+                            {theme.manifest.name}
+                          </button>
                           <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
                             effSurface === 'app'
                               ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
@@ -2839,21 +2891,13 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                       {!inAccount ? (
                         <button
                           type="button"
-                          disabled={!canManage}
-                          aria-label={activeProjectId ? `Install ${theme.manifest.name} in project` : `Add ${theme.manifest.name} to My Account`}
-                          title={activeProjectId ? `Install ${theme.manifest.name} in this project` : `Add ${theme.manifest.name} to My Account`}
-                          onClick={async () => {
-                            if (activeProjectId) {
-                              await kernel.installThemeInProject(activeProjectId, entry.id);
-                            } else {
-                              await kernel.addThemeToAccount(entry.id);
-                            }
-                            void autoCaptureComponentFeaturedImage(kernel, themeSnapInput, { quiet: true, isAutoTrigger: true });
-                          }}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                          aria-label={`Install ${theme.manifest.name}`}
+                          title={`View details & install ${theme.manifest.name} into a project`}
+                          onClick={() => openThemePresentation(entry.id)}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Add
+                          Install
                         </button>
                       ) : !isActive ? (
                         <button
@@ -3076,18 +3120,27 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                         onEdit={openEditor}
                       />
                     ) : null}
-                    <FeaturedImageBanner
-                      kernel={kernel}
-                      input={dashSnapInput}
-                      snapshotRecord={snapshots[buildSnapshotKey('dashboard-theme', entry.id)]}
-                      fallback={<DashboardThemePreviewMini theme={dt} active={isDashActive} fillContainer />}
-                    />
+                    <div
+                      onClick={() => openDashboardThemePresentation(entry.id)}
+                      className="block w-full text-left cursor-pointer"
+                    >
+                      <FeaturedImageBanner
+                        kernel={kernel}
+                        input={dashSnapInput}
+                        snapshotRecord={snapshots[buildSnapshotKey('dashboard-theme', entry.id)]}
+                        fallback={<DashboardThemePreviewMini theme={dt} active={isDashActive} fillContainer />}
+                      />
+                    </div>
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <h2 className="text-base font-semibold text-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => openDashboardThemePresentation(entry.id)}
+                            className="text-left text-base font-semibold text-slate-900 hover:text-sky-800 hover:underline cursor-pointer"
+                          >
                             {dt.manifest.name}
-                          </h2>
+                          </button>
                           <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
                             effSurface === 'app'
                               ? 'border-cyan-200 bg-cyan-50 text-cyan-800'
@@ -3162,20 +3215,10 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                       {!isInstalled ? (
                         <button
                           type="button"
-                          disabled={!canManage}
-                          title={requiredCount > 0 ? 'Install & Setup' : 'Install Theme'}
-                          onClick={async () => {
-                            if (activeProjectId) {
-                              await kernel.installDashboardThemeInProject(activeProjectId, entry.id);
-                            } else {
-                              await kernel.addDashboardThemeToAccount(entry.id);
-                            }
-                            void autoCaptureComponentFeaturedImage(kernel, dashSnapInput, { quiet: true, isAutoTrigger: true });
-                            if (dashDeps.orderedRequiredIds.length > 0) {
-                              setDashApprovalModal({ theme: dt, mode: 'activate' });
-                            }
-                          }}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                          aria-label={`Install ${dt.manifest.name}`}
+                          title={`View details & install ${dt.manifest.name} into a project`}
+                          onClick={() => openDashboardThemePresentation(entry.id)}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           Install
@@ -3396,18 +3439,27 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                           onEdit={openEditor}
                         />
                       ) : null}
-                      <FeaturedImageBanner
-                        kernel={kernel}
-                        input={dashPluginSnapInput}
-                        snapshotRecord={snapshots[buildSnapshotKey('dashboard-plugin', id)]}
-                        compact
-                      />
+                      <div
+                        onClick={() => openPluginPresentation(id, 'catalog-dashboard-plugins')}
+                        className="block w-full text-left cursor-pointer"
+                      >
+                        <FeaturedImageBanner
+                          kernel={kernel}
+                          input={dashPluginSnapInput}
+                          snapshotRecord={snapshots[buildSnapshotKey('dashboard-plugin', id)]}
+                          compact
+                        />
+                      </div>
                       <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h2 className="text-base font-semibold text-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => openPluginPresentation(id, 'catalog-dashboard-plugins')}
+                            className="text-left text-base font-semibold text-slate-900 hover:text-sky-800 hover:underline cursor-pointer"
+                          >
                             {plugin.manifest.name}
-                          </h2>
+                          </button>
                           <p className="text-xs text-slate-500 mt-0.5">
                             {effCat} ·{' '}
                             <span className="font-mono">v{plugin.manifest.version}</span>
@@ -3492,11 +3544,22 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                               Deactivate
                             </button>
                           </>
+                        ) : !inAccount ? (
+                          <button
+                            type="button"
+                            aria-label={`Install ${plugin.manifest.name}`}
+                            title={`View details & install ${plugin.manifest.name} into a project`}
+                            onClick={() => openPluginPresentation(id, 'catalog-dashboard-plugins')}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            Install
+                          </button>
                         ) : (
                           <button
                             type="button"
                             disabled={!canManage}
-                            title={isActive ? 'Link to Dashboard' : inAccount ? 'Activate & Link' : 'Install & Link'}
+                            title={isActive ? 'Link to Dashboard' : 'Activate & Link'}
                             onClick={async () => {
                               if (activeProjectId) {
                                 await kernel.activatePluginFromDashboardThemeInProject(
@@ -3511,7 +3574,7 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                             }}
                             className="inline-flex shrink-0 items-center rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap cursor-pointer"
                           >
-                            {isActive ? 'Link' : inAccount ? 'Activate & Link' : 'Install & Link'}
+                            {isActive ? 'Link' : 'Activate & Link'}
                           </button>
                         )}
                       </div>

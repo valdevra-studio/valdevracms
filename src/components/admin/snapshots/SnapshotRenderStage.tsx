@@ -42,6 +42,17 @@ import { PluginSettingsStudio } from '../ExtensionSettingsStudio';
 import { inspectZodObject } from '../SchemaForm';
 import { buildPluginSettingsSections } from '../extensionSettingsSections';
 import {
+  buildDashboardThemePresentationModel,
+  buildFrameworkPackagePresentationModel,
+  buildMasterPluginPresentationModel,
+  buildPluginPresentationModel,
+  buildThemePresentationModel,
+  buildWidgetPresentationModel,
+  resolveDefaultTargetProjectId,
+  type CatalogPresentationModel,
+} from '@/src/catalog/catalogPresentation';
+import { PresentationSnapshotCard } from './PresentationSnapshotCard';
+import {
   DashboardWidgetPreview,
   WebsiteWidgetPreview,
   type PreviewPalette,
@@ -60,39 +71,96 @@ interface StageDimensions {
 }
 
 function getStageDimensions(
-  input: ComponentSnapshotInput,
-  kernel: ValdevraKernel
+  _input: ComponentSnapshotInput,
+  _kernel: ValdevraKernel
 ): StageDimensions {
+  // Exact 16:9 desktop breakpoint (>= 1024px) so PresentationSnapshotCard matches the live presentation page.
+  return {
+    width: 1200,
+    height: 675,
+    background: '#ffffff',
+  };
+}
+
+function buildStagePresentationModel(
+  kernel: ValdevraKernel,
+  snapshot: KernelSnapshot,
+  input: ComponentSnapshotInput
+): CatalogPresentationModel | null {
+  const preferredProjectId = snapshot.activeProjectContextId ?? snapshot.rootProjectId;
   if (input.kind === 'website-theme') {
-    const t = kernel.getThemeById(input.id) ?? kernel.getCatalogThemeEntry(input.id)?.theme;
-    return {
-      width: 1280,
-      height: 720,
-      background: t?.tokens.colors.background ?? input.palette?.background ?? '#ffffff',
-    };
+    return buildThemePresentationModel(kernel, snapshot, input.id, preferredProjectId);
   }
   if (input.kind === 'dashboard-theme') {
-    const dt =
-      kernel.getDashboardThemeById(input.id) ??
-      kernel.getDashboardThemeCatalog().find((e) => e.id === input.id)?.theme;
+    return buildDashboardThemePresentationModel(kernel, snapshot, input.id, preferredProjectId);
+  }
+  if (input.kind === 'master-plugin') {
+    return buildMasterPluginPresentationModel(kernel, snapshot, input.id, preferredProjectId);
+  }
+  if (input.kind === 'website-widget') {
+    return buildWidgetPresentationModel(snapshot, 'website', input.id, preferredProjectId);
+  }
+  if (input.kind === 'dashboard-widget') {
+    return buildWidgetPresentationModel(snapshot, 'dashboard', input.id, preferredProjectId);
+  }
+  if (input.kind === 'framework-package') {
+    return buildFrameworkPackagePresentationModel(snapshot, input.id, preferredProjectId);
+  }
+  if (input.kind === 'core-plugin') {
+    const coreEntry = kernel.getCorePluginCatalog().find((e) => e.id === input.id);
+    if (!coreEntry) return null;
+    const manifest = coreEntry.plugin.manifest;
+    const targetProjectId = resolveDefaultTargetProjectId(snapshot, preferredProjectId);
+    const active = (snapshot.enabledCorePlugins ?? []).includes(coreEntry.id);
+    const projectMatrix = (snapshot.projects ?? []).map((p) => ({
+      projectId: p.id,
+      name: p.name,
+      slug: p.slug,
+      isRootProject: p.id === snapshot.rootProjectId,
+      installed: active,
+      active,
+      linkedToActiveTheme: false,
+      linkedToActiveDashboard: false,
+      status: active ? ('active' as const) : ('not-installed' as const),
+    }));
     return {
-      width: 1280,
-      height: 720,
-      background: dt?.tokens.colors.background ?? input.palette?.background ?? '#f8fafc',
+      kind: 'plugin',
+      id: coreEntry.id,
+      name: manifest.name,
+      version: manifest.version,
+      apiVersion: manifest.apiVersion,
+      author: manifest.author,
+      description: manifest.description,
+      category: input.category ?? 'Core Module',
+      tags: [...(input.tags ?? ['core'])],
+      surfaceLabel: 'Core Plugin',
+      isCore: true,
+      isDashboardPlugin: false,
+      isExternal: false,
+      dimensions: [
+        { label: 'Plugin ID', value: manifest.id, group: 'identity' },
+        { label: 'Version', value: `v${manifest.version}`, group: 'identity' },
+        { label: 'API Version', value: `v${manifest.apiVersion}`, group: 'identity' },
+        { label: 'Permissions', value: String((manifest.permissions ?? []).length), group: 'footprint' },
+      ],
+      internalDependencies: [],
+      packageDependencies: [],
+      conflicts: [],
+      masterMemberships: [],
+      dependents: [],
+      presets: [],
+      permissions: [...(manifest.permissions ?? [])],
+      supports: [],
+      targetSlots: [],
+      compatibleDashboardTypes: [],
+      requiredPluginIds: [],
+      projectMatrix,
+      targetProject: projectMatrix.find((r) => r.projectId === targetProjectId) ?? null,
+      relatedItems: [],
+      backToCatalogHref: '/admin/catalog/plugins',
     };
   }
-  if (input.kind === 'website-widget' || input.kind === 'dashboard-widget') {
-    return {
-      width: 720,
-      height: 405,
-      background: input.palette?.background ?? '#f8fafc',
-    };
-  }
-  return {
-    width: 1120,
-    height: 630,
-    background: '#f8fafc',
-  };
+  return buildPluginPresentationModel(kernel, snapshot, input.id, preferredProjectId);
 }
 
 function waitForNextFrames(count = 2): Promise<void> {
@@ -854,11 +922,10 @@ export function SnapshotRenderStage() {
           },
         });
 
-        const encoded = encodeCanvasToSnapshotDataUrl(
-          capturedCanvas,
-          dims.background,
-          activeJob.options
-        );
+        const encoded = encodeCanvasToSnapshotDataUrl(capturedCanvas, dims.background, {
+          ...activeJob.options,
+          cropMode: 'fit-width-top',
+        });
         if (!encoded) return null;
 
         return saveComponentSnapshot({
@@ -902,7 +969,10 @@ export function SnapshotRenderStage() {
   const dims = getStageDimensions(input, kernel);
 
   let content: React.ReactNode = null;
-  if (input.kind === 'website-theme') {
+  const presentationModel = buildStagePresentationModel(kernel, snapshot, input);
+  if (presentationModel) {
+    content = <PresentationSnapshotCard model={presentationModel} />;
+  } else if (input.kind === 'website-theme') {
     const theme = kernel.getThemeById(input.id) ?? kernel.getCatalogThemeEntry(input.id)?.theme;
     if (theme) {
       content = <WebsiteThemeStageView kernel={kernel} snapshot={snapshot} theme={theme} />;

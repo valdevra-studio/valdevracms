@@ -2,11 +2,11 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   Copy,
+  Download,
   EyeOff,
   ExternalLink,
   LayoutDashboard,
   Palette,
-  Plus,
   Settings,
   Tag,
 } from '@/src/valdevra/iconsReact';
@@ -417,19 +417,57 @@ export function CatalogWidgetsTab({
                         onEdit={openEditor}
                       />
                     ) : null}
-                    <FeaturedImageBanner
-                      kernel={kernel}
-                      input={dashWidgetInput}
-                      snapshotRecord={snapshots[buildSnapshotKey('dashboard-widget', widget.id)]}
-                      fallback={
-                        <div className="flex h-full items-center justify-center p-2">
-                          <DashboardWidgetPreview kind={widget.previewKind} palette={dashPalette} />
-                        </div>
+                    <div
+                      role="link"
+                      tabIndex={0}
+                      onClick={() =>
+                        navigateWithValdevra(
+                          cmsRoutes.catalogWidget('dashboard', widget.id, {
+                            from: 'catalog-dashboard-widgets',
+                            projectId: snapshot.activeProjectContextId ?? undefined,
+                          })
+                        )
                       }
-                    />
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigateWithValdevra(
+                            cmsRoutes.catalogWidget('dashboard', widget.id, {
+                              from: 'catalog-dashboard-widgets',
+                              projectId: snapshot.activeProjectContextId ?? undefined,
+                            })
+                          );
+                        }
+                      }}
+                      className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-md"
+                    >
+                      <FeaturedImageBanner
+                        kernel={kernel}
+                        input={dashWidgetInput}
+                        snapshotRecord={snapshots[buildSnapshotKey('dashboard-widget', widget.id)]}
+                        fallback={
+                          <div className="flex h-full items-center justify-center p-2">
+                            <DashboardWidgetPreview kind={widget.previewKind} palette={dashPalette} />
+                          </div>
+                        }
+                      />
+                    </div>
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-slate-900">{widget.title}</h3>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateWithValdevra(
+                              cmsRoutes.catalogWidget('dashboard', widget.id, {
+                                from: 'catalog-dashboard-widgets',
+                                projectId: snapshot.activeProjectContextId ?? undefined,
+                              })
+                            )
+                          }
+                          className="text-left text-sm font-semibold text-slate-900 hover:text-sky-700 hover:underline cursor-pointer"
+                        >
+                          {widget.title}
+                        </button>
                         <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                           {widget.defaultSize}
                         </span>
@@ -469,15 +507,18 @@ export function CatalogWidgetsTab({
                       ) : (
                         <button
                           type="button"
-                          disabled={!canManage}
-                          onClick={async () => {
-                            await toggleDashboardWidget(widget.id, widget.defaultSize, true);
-                            void autoCaptureComponentFeaturedImage(kernel, dashWidgetInput, { quiet: true, isAutoTrigger: true });
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                          onClick={() =>
+                            navigateWithValdevra(
+                              cmsRoutes.catalogWidget('dashboard', widget.id, {
+                                from: 'catalog-dashboard-widgets',
+                                projectId: snapshot.activeProjectContextId ?? undefined,
+                              })
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
                         >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          Add to Dashboard
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Install
                         </button>
                       )}
                       {canManage && onEditItem ? (
@@ -704,19 +745,57 @@ export function CatalogWidgetsTab({
                       onEdit={openEditor}
                     />
                   ) : null}
-                  <FeaturedImageBanner
-                    kernel={kernel}
-                    input={siteWidgetInput}
-                    snapshotRecord={snapshots[buildSnapshotKey('website-widget', widget.id)]}
-                    fallback={
-                      <div className="flex h-full items-center justify-center p-2">
-                        <WebsiteWidgetPreview kind={widget.previewKind} palette={sitePalette} />
-                      </div>
+                  <div
+                    role="link"
+                    tabIndex={0}
+                    onClick={() =>
+                      navigateWithValdevra(
+                        cmsRoutes.catalogWidget('website', widget.id, {
+                          from: 'catalog-website-widgets',
+                          projectId: snapshot.activeProjectContextId ?? undefined,
+                        })
+                      )
                     }
-                  />
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigateWithValdevra(
+                          cmsRoutes.catalogWidget('website', widget.id, {
+                            from: 'catalog-website-widgets',
+                            projectId: snapshot.activeProjectContextId ?? undefined,
+                          })
+                        );
+                      }
+                    }}
+                    className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-md"
+                  >
+                    <FeaturedImageBanner
+                      kernel={kernel}
+                      input={siteWidgetInput}
+                      snapshotRecord={snapshots[buildSnapshotKey('website-widget', widget.id)]}
+                      fallback={
+                        <div className="flex h-full items-center justify-center p-2">
+                          <WebsiteWidgetPreview kind={widget.previewKind} palette={sitePalette} />
+                        </div>
+                      }
+                    />
+                  </div>
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-slate-900">{widget.title}</h3>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigateWithValdevra(
+                            cmsRoutes.catalogWidget('website', widget.id, {
+                              from: 'catalog-website-widgets',
+                              projectId: snapshot.activeProjectContextId ?? undefined,
+                            })
+                          )
+                        }
+                        className="text-left text-sm font-semibold text-slate-900 hover:text-sky-700 hover:underline cursor-pointer"
+                      >
+                        {widget.title}
+                      </button>
                       <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                         {widget.slotTarget}
                       </span>
@@ -747,8 +826,23 @@ export function CatalogWidgetsTab({
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
+                      onClick={() =>
+                        navigateWithValdevra(
+                          cmsRoutes.catalogWidget('website', widget.id, {
+                            from: 'catalog-website-widgets',
+                            projectId: snapshot.activeProjectContextId ?? undefined,
+                          })
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      Install
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleCopySnippet(widget.id, widget.usageSnippet, siteWidgetInput)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       {copied ? (
                         <>

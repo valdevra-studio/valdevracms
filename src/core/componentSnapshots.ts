@@ -26,8 +26,8 @@ export type SnapshotStudioSettings = {
 };
 
 export const DEFAULT_SNAPSHOT_STUDIO_SETTINGS: SnapshotStudioSettings = {
-  autoGenerateAllOnActivate: true,
-  autoCaptureOnSave: true,
+  autoGenerateAllOnActivate: false,
+  autoCaptureOnSave: false,
   autoSyncToMedia: false,
   hideManualButtonsWhenAutoActive: true,
   showFeaturedImages: true,
@@ -141,7 +141,9 @@ export type ComponentSnapshotKind =
   | 'dashboard-widget'
   | 'plugin'
   | 'dashboard-plugin'
-  | 'core-plugin';
+  | 'core-plugin'
+  | 'master-plugin'
+  | 'framework-package';
 
 export type ComponentSnapshotSource = 'auto-ui' | 'settings-bg' | 'live-dom';
 
@@ -1367,10 +1369,47 @@ function isCanvasMostlyUniform(canvas: HTMLCanvasElement): boolean {
   }
 }
 
+export type SnapshotCropMode = 'cover-top' | 'fit-width-top';
+
+/**
+ * Computes source-to-target canvas placement.
+ * - `cover-top`: fills target frame while keeping the top edge anchored (may crop sides).
+ * - `fit-width-top`: fits full width edge-to-edge starting at y=0 so titles and info are never clipped horizontally.
+ */
+export function computePresentationCropRect(
+  srcW: number,
+  srcH: number,
+  targetW: number,
+  targetH: number,
+  cropMode: SnapshotCropMode = 'cover-top'
+): { dx: number; dy: number; drawW: number; drawH: number } {
+  if (srcW <= 0 || srcH <= 0 || targetW <= 0 || targetH <= 0) {
+    return { dx: 0, dy: 0, drawW: Math.max(0, targetW), drawH: Math.max(0, targetH) };
+  }
+  if (cropMode === 'fit-width-top') {
+    const scale = targetW / srcW;
+    return {
+      dx: 0,
+      dy: 0,
+      drawW: targetW,
+      drawH: Math.round(srcH * scale),
+    };
+  }
+  const scale = Math.max(targetW / srcW, targetH / srcH);
+  const drawW = srcW * scale;
+  const drawH = srcH * scale;
+  return {
+    dx: Math.round((targetW - drawW) / 2),
+    dy: 0,
+    drawW: Math.round(drawW),
+    drawH: Math.round(drawH),
+  };
+}
+
 export function encodeCanvasToSnapshotDataUrl(
   sourceCanvas: HTMLCanvasElement,
   backgroundColor: string,
-  options?: { format?: 'webp' | 'png'; quality?: number }
+  options?: { format?: 'webp' | 'png'; quality?: number; cropMode?: SnapshotCropMode }
 ): {
   dataUrl: string;
   mimeType: 'image/webp' | 'image/png';
@@ -1390,38 +1429,50 @@ export function encodeCanvasToSnapshotDataUrl(
   ctx.fillStyle = backgroundColor;
   ctx.fillRect(0, 0, SNAPSHOT_WIDTH, SNAPSHOT_HEIGHT);
 
-  // Top-aligned cover crop so website/dashboard headers and plugin titles stay crisp and framed.
-  const srcW = sourceCanvas.width;
-  const srcH = sourceCanvas.height;
-  if (srcW > 0 && srcH > 0) {
-    const scale = Math.max(SNAPSHOT_WIDTH / srcW, SNAPSHOT_HEIGHT / srcH);
-    const drawW = srcW * scale;
-    const drawH = srcH * scale;
-    const dx = Math.round((SNAPSHOT_WIDTH - drawW) / 2);
-    ctx.drawImage(sourceCanvas, dx, 0, Math.round(drawW), Math.round(drawH));
+  const placement = computePresentationCropRect(
+    sourceCanvas.width,
+    sourceCanvas.height,
+    SNAPSHOT_WIDTH,
+    SNAPSHOT_HEIGHT,
+    options?.cropMode ?? 'cover-top'
+  );
+  if (sourceCanvas.width > 0 && sourceCanvas.height > 0) {
+    ctx.drawImage(sourceCanvas, placement.dx, placement.dy, placement.drawW, placement.drawH);
   }
 
   const preferredFormat = options?.format ?? 'webp';
-  let quality = Math.min(0.95, Math.max(0.55, options?.quality ?? 0.8));
+  const attempts: Array<{ format: 'webp' | 'png'; quality: number }> =
+    preferredFormat === 'png'
+      ? [
+          { format: 'png', quality: 1 },
+          { format: 'webp', quality: 0.86 },
+          { format: 'webp', quality: 0.72 },
+          { format: 'webp', quality: 0.56 },
+        ]
+      : [
+          { format: 'webp', quality: Math.min(0.95, Math.max(0.55, options?.quality ?? 0.84)) },
+          { format: 'webp', quality: 0.68 },
+          { format: 'webp', quality: 0.52 },
+        ];
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (const step of attempts) {
     let dataUrl = '';
-    let mimeType: 'image/webp' | 'image/png' = preferredFormat === 'png' ? 'image/png' : 'image/webp';
+    let mimeType: 'image/webp' | 'image/png' = step.format === 'png' ? 'image/png' : 'image/webp';
     try {
-      if (preferredFormat === 'png') {
+      if (step.format === 'png') {
         dataUrl = outCanvas.toDataURL('image/png');
       } else {
-        dataUrl = outCanvas.toDataURL('image/webp', quality);
+        dataUrl = outCanvas.toDataURL('image/webp', step.quality);
         if (!dataUrl.startsWith('data:image/webp;base64,')) {
           dataUrl = outCanvas.toDataURL('image/png');
           mimeType = 'image/png';
         }
       }
     } catch {
-      return null;
+      continue;
     }
 
-    if (!isValidSnapshotDataUrl(dataUrl)) return null;
+    if (!isValidSnapshotDataUrl(dataUrl)) continue;
     const sizeBytes = estimateDataUrlBytes(dataUrl);
     if (sizeBytes > 1200 && sizeBytes <= MAX_DATA_URL_BYTES) {
       return {
@@ -1432,10 +1483,102 @@ export function encodeCanvasToSnapshotDataUrl(
         sizeBytes,
       };
     }
-    if (preferredFormat === 'png') break;
-    quality = Math.max(0.45, quality - 0.16);
   }
   return null;
+}
+
+async function waitForElementAssets(element: HTMLElement, timeoutMs = 1500): Promise<void> {
+  if (typeof window === 'undefined') return;
+  await new Promise<void>((resolve) =>
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()))
+  );
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready.catch(() => {}),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 400)),
+    ]);
+  }
+  const imgs = Array.from(element.querySelectorAll('img'));
+  if (imgs.length === 0) return;
+  await Promise.race([
+    Promise.all(
+      imgs.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise<void>((resolve) => {
+          img.addEventListener('load', () => resolve(), { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        });
+      })
+    ),
+    new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
+/**
+ * Captures a crisp 16:9 real DOM print-screen directly from a live full-screen presentation page.
+ * Crops to the top viewport-proportion slice so hero previews, dimensions, and install controls
+ * frame cleanly in catalog cards and lightbox previews.
+ */
+export async function capturePresentationScreenshot(
+  element: HTMLElement | null,
+  input: ComponentSnapshotInput,
+  options?: { format?: 'webp' | 'png'; quality?: number }
+): Promise<ComponentSnapshotRecord | null> {
+  if (!element || typeof document === 'undefined' || typeof window === 'undefined') {
+    return captureElementOrRenderSnapshot(null, input, options);
+  }
+  try {
+    await waitForElementAssets(element);
+    const rect = element.getBoundingClientRect();
+    const captureW = Math.max(320, Math.round(rect.width || element.clientWidth || SNAPSHOT_WIDTH));
+    const fullH = Math.max(180, Math.round(rect.height || element.scrollHeight || SNAPSHOT_HEIGHT));
+    // Anchor at the title (top edge) and capture downward in a crisp 16:9 proportion.
+    const idealH = Math.round(captureW * (SNAPSHOT_HEIGHT / SNAPSHOT_WIDTH));
+    const captureH = Math.min(fullH, Math.max(idealH, 360));
+    const cardBg = '#ffffff';
+    const { domToCanvas } = await import('modern-screenshot');
+    const capturedCanvas = await domToCanvas(element, {
+      width: captureW,
+      height: captureH,
+      scale: Math.min(2, Math.max(1, SNAPSHOT_WIDTH / captureW)),
+      backgroundColor: cardBg,
+      font: false,
+      timeout: 5000,
+      filter: (node) => {
+        if (node instanceof HTMLElement && node.dataset?.snapshotIgnore === 'true') {
+          return false;
+        }
+        return true;
+      },
+      features: {
+        restoreScrollPosition: false,
+      },
+    });
+    const encoded = encodeCanvasToSnapshotDataUrl(capturedCanvas, cardBg, {
+      ...options,
+      cropMode: 'fit-width-top',
+    });
+    if (encoded) {
+      return saveComponentSnapshot({
+        key: buildSnapshotKey(input.kind, input.id),
+        kind: input.kind,
+        id: input.id,
+        title: input.title,
+        dataUrl: encoded.dataUrl,
+        mimeType: encoded.mimeType,
+        width: encoded.width,
+        height: encoded.height,
+        sizeBytes: encoded.sizeBytes,
+        source: 'live-dom',
+        themeLabel: input.themeName,
+        capturedAt: new Date().toISOString(),
+        renderVersion: REAL_DOM_SNAPSHOT_VERSION,
+      });
+    }
+  } catch {
+    // Fall through cleanly to Canvas fallback below only if browser DOM capture fails.
+  }
+  return captureElementOrRenderSnapshot(null, input, options);
 }
 
 /**
@@ -1600,7 +1743,9 @@ export async function autoCaptureComponentFeaturedImage(
       quality: settings.imageQuality / 100,
     };
     let record: ComponentSnapshotRecord | null = null;
-    if (!options?.element && liveSnapshotProvider) {
+    if (options?.element) {
+      record = await capturePresentationScreenshot(options.element, input, captureOptions);
+    } else if (liveSnapshotProvider) {
       record = await liveSnapshotProvider(input, captureOptions);
     }
     if (!record) {

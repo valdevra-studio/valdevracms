@@ -241,6 +241,111 @@ export interface ProjectManifestFleetAudit {
   rows: ProjectManifestAuditRow[];
 }
 
+export type MapLicenseClassification =
+  | 'permissive'
+  | 'weak-copyleft'
+  | 'strong-copyleft'
+  | 'proprietary-or-custom'
+  | 'unspecified';
+
+export interface MapLicenseCompatibilityEntry {
+  license: string;
+  count: number;
+  classification: MapLicenseClassification;
+  compatibleWithPlatform: boolean;
+  note: string;
+}
+
+export interface MapLicenseCompatibilityFinding {
+  severity: 'conflict' | 'review';
+  license: string;
+  classification: MapLicenseClassification;
+  affectedCount: number;
+  samplePackages: string[];
+  message: string;
+}
+
+export interface MapLicenseCompatibilityReport {
+  specVersion: string;
+  evaluatedAt: string;
+  status: 'compatible' | 'review-required' | 'conflict';
+  totalComponents: number;
+  classificationCounts: Record<MapLicenseClassification, number>;
+  entries: MapLicenseCompatibilityEntry[];
+  findings: MapLicenseCompatibilityFinding[];
+}
+
+export interface MapDeprecationPolicyRule {
+  id: string;
+  title: string;
+  rule: string;
+}
+
+export interface MapDeprecationEntry {
+  id: string;
+  legacyName: string;
+  canonicalName: string;
+  version: string;
+  category: string;
+  status: 'compatibility-alias';
+  action: 'migrate-import';
+  guidance: string;
+}
+
+export interface MapDeprecationMigrationReport {
+  specVersion: string;
+  evaluatedAt: string;
+  totalAliases: number;
+  policies: MapDeprecationPolicyRule[];
+  entries: MapDeprecationEntry[];
+}
+
+export interface MapDependencyUnresolvedRef {
+  packageName: string;
+  missingDep: string;
+}
+
+export interface MapDependencyHotspot {
+  name: string;
+  fanIn: number;
+  fanOut: number;
+}
+
+export interface MapDependencyGraphReport {
+  specVersion: string;
+  evaluatedAt: string;
+  status: 'healthy' | 'warning' | 'cycle-detected';
+  totalNodes: number;
+  totalEdges: number;
+  rootPackages: number;
+  maxDepth: number;
+  cycleCount: number;
+  cycles: string[][];
+  unresolvedCount: number;
+  unresolvedRefs: MapDependencyUnresolvedRef[];
+  topHotspots: MapDependencyHotspot[];
+}
+
+export interface MapManifestDiffEntry {
+  kind: 'added' | 'removed' | 'changed';
+  field: string;
+  section: 'metadata' | 'project' | 'composition' | 'extensions' | 'isolation';
+  baselineValue: string;
+  candidateValue: string;
+  message: string;
+}
+
+export interface MapManifestDiffReport {
+  hasDrift: boolean;
+  digestChanged: boolean;
+  baselineDigest: string | null;
+  candidateDigest: string | null;
+  addedExtensions: string[];
+  removedExtensions: string[];
+  changedExtensions: string[];
+  entries: MapManifestDiffEntry[];
+}
+
 export const VALDEVRA_MAP_IDENTITY: MapSpecIdentity = {
   name: 'Valdevra MAP Studio',
   shortName: 'Valdevra MAP',
@@ -1364,6 +1469,52 @@ export function evaluateMapFitnessChecks(snapshot: KernelSnapshot): MapFitnessRe
       actionLabel: 'Open Package Catalog',
       actionHref: cmsRoutes.catalog('framework-packages'),
     },
+    (() => {
+      const licenseCompat = evaluateLicenseCompatibility(sbom);
+      return {
+        id: 'license-compatibility-status',
+        section: 27,
+        title: 'License Compatibility Compliance',
+        category: 'contracts' as const,
+        status:
+          licenseCompat.status === 'compatible'
+            ? ('pass' as const)
+            : licenseCompat.status === 'review-required'
+              ? ('warn' as const)
+              : ('fail' as const),
+        detail:
+          licenseCompat.status === 'compatible'
+            ? `All ${licenseCompat.totalComponents} packages use permissive licenses compatible with self-hosted distribution.`
+            : `${licenseCompat.findings.length} license finding(s) flagged (${licenseCompat.status}).`,
+        metric: `${licenseCompat.classificationCounts.permissive} permissive`,
+        actionLabel: 'Open SBOM & Licenses',
+        actionHref: cmsRoutes.architecture(),
+      };
+    })(),
+    (() => {
+      const depGraph = analyzePackageDependencyGraph();
+      return {
+        id: 'dependency-graph-integrity',
+        section: 31,
+        title: 'Package Dependency Graph Integrity',
+        category: 'catalog' as const,
+        status:
+          depGraph.cycleCount > 0
+            ? ('fail' as const)
+            : depGraph.unresolvedCount > 0
+              ? ('warn' as const)
+              : ('pass' as const),
+        detail:
+          depGraph.cycleCount > 0
+            ? `Detected ${depGraph.cycleCount} circular dependency cycle(s) inside the catalog graph.`
+            : depGraph.unresolvedCount > 0
+              ? `${depGraph.unresolvedCount} unresolved required dependency reference(s) detected.`
+              : `Acyclic graph across ${depGraph.totalNodes} packages and ${depGraph.totalEdges} internal edges (max depth ${depGraph.maxDepth}).`,
+        metric: `${depGraph.cycleCount} cycles · ${depGraph.unresolvedCount} missing`,
+        actionLabel: 'Open Compatibility',
+        actionHref: cmsRoutes.architecture(),
+      };
+    })(),
   ];
 
   const passed = checks.filter((c) => c.status === 'pass').length;
@@ -1569,6 +1720,28 @@ export function validateProjectMapManifest(
     }
   } else {
     data = input;
+  }
+
+  const unsafeKeyPath = findUnsafePrototypeKey(data);
+  if (unsafeKeyPath) {
+    return {
+      valid: false,
+      errorCount: 1,
+      warningCount: 0,
+      checkedFormat: typeof data.format === 'string' ? data.format : null,
+      checkedProjectId: null,
+      digestStatus: 'unavailable',
+      expectedDigest: null,
+      actualDigest: null,
+      issues: [
+        {
+          severity: 'error',
+          field: unsafeKeyPath,
+          code: 'UNSAFE_KEY',
+          message: `Disallowed prototype-pollution key detected at "${unsafeKeyPath}".`,
+        },
+      ],
+    };
   }
 
   const format = typeof data.format === 'string' ? data.format : null;
@@ -1903,5 +2076,649 @@ export function validateAllProjectManifests(snapshot: KernelSnapshot): ProjectMa
     rows,
   };
 }
+
+const UNSAFE_PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Recursively scans an unknown parsed JSON structure for prototype-pollution
+ * keys (`__proto__`, `constructor`, `prototype`) using own property names.
+ */
+export function findUnsafePrototypeKey(
+  value: unknown,
+  path = '$',
+  depth = 0,
+  maxDepth = 16
+): string | null {
+  if (depth > maxDepth || value === null || typeof value !== 'object') {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const hit = findUnsafePrototypeKey(value[i], `${path}[${i}]`, depth + 1, maxDepth);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const rec = value as Record<string, unknown>;
+  for (const key of Object.getOwnPropertyNames(rec)) {
+    if (UNSAFE_PROTOTYPE_KEYS.has(key)) {
+      return `${path}.${key}`;
+    }
+    const hit = findUnsafePrototypeKey(rec[key], `${path}.${key}`, depth + 1, maxDepth);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export function hasUnsafePrototypeKey(value: unknown, maxDepth = 16): boolean {
+  return findUnsafePrototypeKey(value, '$', 0, maxDepth) !== null;
+}
+
+/**
+ * Returns the canonical JSON Schema Draft 2020-12 contract for
+ * `Valdevra-MAP-Project/2.0` project manifests (Section 6).
+ */
+export function buildProjectMapManifestJsonSchema(): Record<string, unknown> {
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: 'https://valdevra.dev/schemas/map-project-manifest-v2.json',
+    title: 'Valdevra MAP Project Manifest v2.0.0',
+    description:
+      'Machine-readable contract for isolated Valdevra MAP v2.0.0 project composition, extension lockfile integrity, and boundary declarations.',
+    type: 'object',
+    additionalProperties: false,
+    required: ['format', 'specVersion', 'project', 'composition', 'extensions', 'isolation'],
+    properties: {
+      $schema: { type: 'string', format: 'uri' },
+      format: { const: 'Valdevra-MAP-Project/2.0' },
+      specVersion: { type: 'string', pattern: '^\\d+\\.\\d+\\.\\d+$' },
+      platform: { type: 'string' },
+      sdkApiVersion: { type: 'string' },
+      project: {
+        type: 'object',
+        required: ['id', 'name', 'slug'],
+        properties: {
+          id: { type: 'string', minLength: 1 },
+          name: { type: 'string', minLength: 1 },
+          slug: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
+          status: { type: 'string' },
+          isRootProject: { type: 'boolean' },
+          domainStrategy: { type: 'string' },
+          domains: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['hostname'],
+              properties: {
+                hostname: { type: 'string', minLength: 1 },
+                isPrimary: { type: 'boolean' },
+                verified: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
+      composition: {
+        type: 'object',
+        required: ['activeThemeId'],
+        properties: {
+          activeThemeId: { type: ['string', 'null'] },
+          installedThemeIds: { type: 'array', items: { type: 'string' } },
+          activeDashboardThemeId: { type: ['string', 'null'] },
+        },
+      },
+      extensions: {
+        type: 'object',
+        required: ['lockfileDigest', 'lockfile'],
+        properties: {
+          lockfileDigest: { type: 'string', pattern: '^fnv1a-[0-9a-f]{8}$' },
+          installedCount: { type: 'integer', minimum: 0 },
+          enabledCount: { type: 'integer', minimum: 0 },
+          lockfile: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['id', 'scope', 'enabled', 'configured', 'hasStorage'],
+              properties: {
+                id: { type: 'string', minLength: 1 },
+                scope: { const: 'project' },
+                enabled: { type: 'boolean' },
+                configured: { type: 'boolean' },
+                hasStorage: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
+      isolation: {
+        type: 'object',
+        required: ['boundaryStatus', 'coreLeakCount', 'leakedCorePluginIds'],
+        properties: {
+          boundaryStatus: { enum: ['isolated', 'violation'] },
+          coreLeakCount: { type: 'integer', minimum: 0 },
+          leakedCorePluginIds: { type: 'array', items: { type: 'string' } },
+        },
+      },
+      counts: {
+        type: 'object',
+        properties: {
+          entries: { type: 'integer', minimum: 0 },
+          media: { type: 'integer', minimum: 0 },
+          menus: { type: 'integer', minimum: 0 },
+        },
+      },
+    },
+  };
+}
+
+export function classifySpdxLicense(rawLicense: string): MapLicenseClassification {
+  const normalized = rawLicense.trim().toUpperCase();
+  if (!normalized || normalized === 'UNSPECIFIED' || normalized === 'UNKNOWN') {
+    return 'unspecified';
+  }
+  if (
+    /^(MIT|ISC|0BSD|BSD-2-CLAUSE|BSD-3-CLAUSE|APACHE-2\.0|UNLICENSE|CC0-1\.0|ZLIB|BLUEOAK-1\.0\.0|WTFPL)$/.test(
+      normalized
+    ) ||
+    normalized.startsWith('BSD-')
+  ) {
+    return 'permissive';
+  }
+  if (
+    normalized.startsWith('LGPL-') ||
+    normalized === 'MPL-2.0' ||
+    normalized.startsWith('EPL-') ||
+    normalized === 'CDDL-1.0'
+  ) {
+    return 'weak-copyleft';
+  }
+  if (
+    normalized.startsWith('GPL-') ||
+    normalized.startsWith('AGPL-') ||
+    normalized.startsWith('SSPL-') ||
+    normalized === 'GPL' ||
+    normalized === 'AGPL'
+  ) {
+    return 'strong-copyleft';
+  }
+  return 'proprietary-or-custom';
+}
+
+/**
+ * Classifies licenses inside a Valdevra MAP SBOM report and flags potential
+ * copyleft conflicts or unspecified license metadata (Section 27).
+ */
+export function evaluateLicenseCompatibility(
+  sbom: MapSbomReport
+): MapLicenseCompatibilityReport {
+  const classificationCounts: Record<MapLicenseClassification, number> = {
+    permissive: 0,
+    'weak-copyleft': 0,
+    'strong-copyleft': 0,
+    'proprietary-or-custom': 0,
+    unspecified: 0,
+  };
+
+  const licenseMap = new Map<string, { count: number; samples: string[] }>();
+  for (const comp of sbom.components) {
+    const label = (comp.license ?? '').trim() || 'UNSPECIFIED';
+    const current = licenseMap.get(label) ?? { count: 0, samples: [] };
+    current.count += 1;
+    if (current.samples.length < 4) {
+      current.samples.push(comp.canonicalName || comp.name);
+    }
+    licenseMap.set(label, current);
+  }
+
+  const entries: MapLicenseCompatibilityEntry[] = [];
+  const findings: MapLicenseCompatibilityFinding[] = [];
+
+  for (const [license, info] of licenseMap.entries()) {
+    const classification = classifySpdxLicense(license);
+    classificationCounts[classification] += info.count;
+
+    const compatibleWithPlatform = classification === 'permissive';
+    const note =
+      classification === 'permissive'
+        ? 'Compatible with isolated project distribution and self-hosted deployments.'
+        : classification === 'weak-copyleft'
+          ? 'Review dynamic linking / modification notice obligations before distribution.'
+          : classification === 'strong-copyleft'
+            ? 'Strong copyleft obligation may conflict with permissive or private project distribution.'
+            : classification === 'unspecified'
+              ? 'Missing license metadata prevents automated compliance clearance.'
+              : 'Custom or proprietary license terms require manual legal review.';
+
+    entries.push({
+      license,
+      count: info.count,
+      classification,
+      compatibleWithPlatform,
+      note,
+    });
+
+    if (classification === 'strong-copyleft' || classification === 'unspecified') {
+      findings.push({
+        severity: 'conflict',
+        license,
+        classification,
+        affectedCount: info.count,
+        samplePackages: info.samples,
+        message: note,
+      });
+    } else if (classification === 'weak-copyleft' || classification === 'proprietary-or-custom') {
+      findings.push({
+        severity: 'review',
+        license,
+        classification,
+        affectedCount: info.count,
+        samplePackages: info.samples,
+        message: note,
+      });
+    }
+  }
+
+  entries.sort((a, b) => b.count - a.count || a.license.localeCompare(b.license));
+  findings.sort((a, b) => (a.severity === b.severity ? b.affectedCount - a.affectedCount : a.severity === 'conflict' ? -1 : 1));
+
+  const hasConflict = findings.some((f) => f.severity === 'conflict');
+  const hasReview = findings.some((f) => f.severity === 'review');
+
+  return {
+    specVersion: VALDEVRA_MAP_IDENTITY.version,
+    evaluatedAt: new Date().toISOString(),
+    status: hasConflict ? 'conflict' : hasReview ? 'review-required' : 'compatible',
+    totalComponents: sbom.totalComponents,
+    classificationCounts,
+    entries,
+    findings,
+  };
+}
+
+/**
+ * Surfaces formal deprecation/migration policy rules together with every live
+ * `compatibility-alias` package registered in the framework catalog (Section 22).
+ */
+export function buildDeprecationMigrationReport(): MapDeprecationMigrationReport {
+  const entries: MapDeprecationEntry[] = FRAMEWORK_PACKAGES_CATALOG.filter(
+    (pkg) => pkg.aliasStatus === 'compatibility-alias'
+  ).map((pkg) => ({
+    id: pkg.id,
+    legacyName: pkg.npmName,
+    canonicalName: pkg.canonicalNpmName,
+    version: pkg.version,
+    category: pkg.categoryLabel,
+    status: 'compatibility-alias',
+    action: 'migrate-import',
+    guidance: `Replace "${pkg.npmName}" references with canonical "${pkg.canonicalNpmName}" before the next major SDK cycle.`,
+  }));
+
+  const policies: MapDeprecationPolicyRule[] = [
+    {
+      id: 'semver-window',
+      title: 'Major-Version Deprecation Window',
+      rule: 'No breaking contract removal is permitted inside minor or patch releases; deprecated APIs remain available for at least one full major cycle.',
+    },
+    {
+      id: 'alias-policy',
+      title: 'Compatibility Alias Resolution',
+      rule: 'Legacy workspace aliases resolve exclusively to canonical @valdevra/* packages and are forbidden for new extension manifests.',
+    },
+    {
+      id: 'advance-notice',
+      title: 'Migration Guidance & Notice',
+      rule: 'Every deprecated entry must declare its canonical replacement target and remain visible in the Governance Compatibility registry.',
+    },
+  ];
+
+  return {
+    specVersion: VALDEVRA_MAP_IDENTITY.version,
+    evaluatedAt: new Date().toISOString(),
+    totalAliases: entries.length,
+    policies,
+    entries,
+  };
+}
+
+export interface DependencyGraphNodeInput {
+  readonly npmName: string;
+  readonly canonicalNpmName?: string;
+  readonly requiredDeps: readonly string[];
+}
+
+/**
+ * Analyzes the framework package dependency graph for circular dependencies,
+ * unresolved required references, max traversal depth, and fan-in hotspots (Section 31).
+ */
+export function analyzePackageDependencyGraph(
+  packages: readonly DependencyGraphNodeInput[] = FRAMEWORK_PACKAGES_CATALOG
+): MapDependencyGraphReport {
+  const aliasToNode = new Map<string, string>();
+  const adj = new Map<string, string[]>();
+  const fanIn = new Map<string, number>();
+
+  for (const pkg of packages) {
+    const key = pkg.npmName;
+    aliasToNode.set(pkg.npmName, key);
+    if (pkg.canonicalNpmName) {
+      aliasToNode.set(pkg.canonicalNpmName, key);
+    }
+    adj.set(key, []);
+    fanIn.set(key, 0);
+  }
+
+  const unresolvedRefs: MapDependencyUnresolvedRef[] = [];
+  let totalEdges = 0;
+
+  for (const pkg of packages) {
+    const targets: string[] = [];
+    const seen = new Set<string>();
+    for (const dep of pkg.requiredDeps) {
+      const resolved = aliasToNode.get(dep);
+      if (!resolved) {
+        unresolvedRefs.push({ packageName: pkg.npmName, missingDep: dep });
+        continue;
+      }
+      if (seen.has(resolved)) continue;
+      seen.add(resolved);
+      targets.push(resolved);
+      fanIn.set(resolved, (fanIn.get(resolved) ?? 0) + 1);
+      totalEdges += 1;
+    }
+    adj.set(pkg.npmName, targets);
+  }
+
+  // DFS cycle detection + memoized depth computation
+  const color = new Map<string, 0 | 1 | 2>(); // 0=unvisited, 1=visiting, 2=done
+  const stack: string[] = [];
+  const cycles: string[][] = [];
+  const seenCycleKeys = new Set<string>();
+  const depthMemo = new Map<string, number>();
+
+  const dfs = (node: string): number => {
+    const state = color.get(node) ?? 0;
+    if (state === 2) return depthMemo.get(node) ?? 0;
+    if (state === 1) {
+      const idx = stack.indexOf(node);
+      if (idx >= 0) {
+        const cyclePath = [...stack.slice(idx), node];
+        const minRot = cyclePath
+          .slice(0, -1)
+          .slice()
+          .sort()
+          .join('|');
+        if (!seenCycleKeys.has(minRot) && cycles.length < 20) {
+          seenCycleKeys.add(minRot);
+          cycles.push(cyclePath);
+        }
+      }
+      return 0;
+    }
+    color.set(node, 1);
+    stack.push(node);
+    let maxChildDepth = 0;
+    for (const next of adj.get(node) ?? []) {
+      const childDepth = dfs(next) + 1;
+      if (childDepth > maxChildDepth) maxChildDepth = childDepth;
+    }
+    stack.pop();
+    color.set(node, 2);
+    depthMemo.set(node, maxChildDepth);
+    return maxChildDepth;
+  };
+
+  let maxDepth = 0;
+  let rootPackages = 0;
+  for (const pkg of packages) {
+    if ((adj.get(pkg.npmName)?.length ?? 0) === 0) {
+      rootPackages += 1;
+    }
+    const d = dfs(pkg.npmName);
+    if (d > maxDepth) maxDepth = d;
+  }
+
+  const topHotspots: MapDependencyHotspot[] = packages
+    .map((pkg) => ({
+      name: pkg.canonicalNpmName || pkg.npmName,
+      fanIn: fanIn.get(pkg.npmName) ?? 0,
+      fanOut: adj.get(pkg.npmName)?.length ?? 0,
+    }))
+    .filter((h) => h.fanIn > 0)
+    .sort((a, b) => b.fanIn - a.fanIn || a.name.localeCompare(b.name))
+    .slice(0, 8);
+
+  const status: MapDependencyGraphReport['status'] =
+    cycles.length > 0
+      ? 'cycle-detected'
+      : unresolvedRefs.length > 0
+        ? 'warning'
+        : 'healthy';
+
+  return {
+    specVersion: VALDEVRA_MAP_IDENTITY.version,
+    evaluatedAt: new Date().toISOString(),
+    status,
+    totalNodes: packages.length,
+    totalEdges,
+    rootPackages,
+    maxDepth,
+    cycleCount: cycles.length,
+    cycles,
+    unresolvedCount: unresolvedRefs.length,
+    unresolvedRefs: unresolvedRefs.slice(0, 25),
+    topHotspots,
+  };
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/**
+ * Computes structured composition, domain, lockfile, and isolation drift
+ * between a baseline project manifest and a candidate manifest (Sections 6 & 31).
+ */
+export function diffProjectMapManifests(
+  baseline: ProjectMapManifest | Record<string, unknown>,
+  candidate: ProjectMapManifest | Record<string, unknown>
+): MapManifestDiffReport {
+  const entries: MapManifestDiffEntry[] = [];
+  const base = baseline as Record<string, unknown>;
+  const cand = candidate as Record<string, unknown>;
+
+  if (base.specVersion !== cand.specVersion) {
+    entries.push({
+      kind: 'changed',
+      field: 'specVersion',
+      section: 'metadata',
+      baselineValue: String(base.specVersion ?? 'missing'),
+      candidateValue: String(cand.specVersion ?? 'missing'),
+      message: `Specification version changed from "${String(base.specVersion ?? 'missing')}" to "${String(cand.specVersion ?? 'missing')}".`,
+    });
+  }
+
+  const baseProj = asRecord(base.project);
+  const candProj = asRecord(cand.project);
+  for (const key of ['slug', 'name', 'status', 'domainStrategy'] as const) {
+    if (baseProj?.[key] !== candProj?.[key]) {
+      entries.push({
+        kind: 'changed',
+        field: `project.${key}`,
+        section: 'project',
+        baselineValue: String(baseProj?.[key] ?? 'missing'),
+        candidateValue: String(candProj?.[key] ?? 'missing'),
+        message: `project.${key} changed from "${String(baseProj?.[key] ?? 'missing')}" to "${String(candProj?.[key] ?? 'missing')}".`,
+      });
+    }
+  }
+
+  const baseDomains = Array.isArray(baseProj?.domains)
+    ? new Set(
+        baseProj.domains
+          .map((d) => asRecord(d)?.hostname)
+          .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+          .map((h) => h.trim().toLowerCase())
+      )
+    : new Set<string>();
+  const candDomains = Array.isArray(candProj?.domains)
+    ? new Set(
+        candProj.domains
+          .map((d) => asRecord(d)?.hostname)
+          .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+          .map((h) => h.trim().toLowerCase())
+      )
+    : new Set<string>();
+  for (const host of Array.from(candDomains).sort()) {
+    if (!baseDomains.has(host)) {
+      entries.push({
+        kind: 'added',
+        field: 'project.domains',
+        section: 'project',
+        baselineValue: '—',
+        candidateValue: host,
+        message: `Domain binding "${host}" added.`,
+      });
+    }
+  }
+  for (const host of Array.from(baseDomains).sort()) {
+    if (!candDomains.has(host)) {
+      entries.push({
+        kind: 'removed',
+        field: 'project.domains',
+        section: 'project',
+        baselineValue: host,
+        candidateValue: '—',
+        message: `Domain binding "${host}" removed.`,
+      });
+    }
+  }
+
+  const baseComp = asRecord(base.composition);
+  const candComp = asRecord(cand.composition);
+  for (const key of ['activeThemeId', 'activeDashboardThemeId'] as const) {
+    if (baseComp?.[key] !== candComp?.[key]) {
+      entries.push({
+        kind: 'changed',
+        field: `composition.${key}`,
+        section: 'composition',
+        baselineValue: String(baseComp?.[key] ?? 'null'),
+        candidateValue: String(candComp?.[key] ?? 'null'),
+        message: `composition.${key} changed from "${String(baseComp?.[key] ?? 'null')}" to "${String(candComp?.[key] ?? 'null')}".`,
+      });
+    }
+  }
+
+  const baseExt = asRecord(base.extensions);
+  const candExt = asRecord(cand.extensions);
+  const baselineDigest =
+    typeof baseExt?.lockfileDigest === 'string' ? baseExt.lockfileDigest : null;
+  const candidateDigest =
+    typeof candExt?.lockfileDigest === 'string' ? candExt.lockfileDigest : null;
+  const digestChanged = baselineDigest !== candidateDigest;
+  if (digestChanged) {
+    entries.push({
+      kind: 'changed',
+      field: 'extensions.lockfileDigest',
+      section: 'extensions',
+      baselineValue: baselineDigest ?? 'missing',
+      candidateValue: candidateDigest ?? 'missing',
+      message: `Lockfile digest shifted from "${baselineDigest ?? 'missing'}" to "${candidateDigest ?? 'missing'}".`,
+    });
+  }
+
+  const baseLock = new Map<string, Record<string, unknown>>();
+  if (Array.isArray(baseExt?.lockfile)) {
+    for (const item of baseExt.lockfile) {
+      const rec = asRecord(item);
+      if (rec && typeof rec.id === 'string') baseLock.set(rec.id, rec);
+    }
+  }
+  const candLock = new Map<string, Record<string, unknown>>();
+  if (Array.isArray(candExt?.lockfile)) {
+    for (const item of candExt.lockfile) {
+      const rec = asRecord(item);
+      if (rec && typeof rec.id === 'string') candLock.set(rec.id, rec);
+    }
+  }
+
+  const addedExtensions: string[] = [];
+  const removedExtensions: string[] = [];
+  const changedExtensions: string[] = [];
+
+  for (const id of Array.from(candLock.keys()).sort()) {
+    const c = candLock.get(id)!;
+    const b = baseLock.get(id);
+    if (!b) {
+      addedExtensions.push(id);
+      entries.push({
+        kind: 'added',
+        field: `extensions.lockfile.${id}`,
+        section: 'extensions',
+        baselineValue: '—',
+        candidateValue: c.enabled ? 'enabled' : 'installed',
+        message: `Extension "${id}" added (${c.enabled ? 'enabled' : 'disabled'}).`,
+      });
+      continue;
+    }
+    const diffs: string[] = [];
+    for (const flag of ['scope', 'enabled', 'configured', 'hasStorage'] as const) {
+      if (b[flag] !== c[flag]) {
+        diffs.push(`${flag}: ${String(b[flag])} → ${String(c[flag])}`);
+      }
+    }
+    if (diffs.length > 0) {
+      changedExtensions.push(id);
+      entries.push({
+        kind: 'changed',
+        field: `extensions.lockfile.${id}`,
+        section: 'extensions',
+        baselineValue: `enabled=${String(b.enabled)}`,
+        candidateValue: `enabled=${String(c.enabled)}`,
+        message: `Extension "${id}" changed (${diffs.join(', ')}).`,
+      });
+    }
+  }
+  for (const id of Array.from(baseLock.keys()).sort()) {
+    if (!candLock.has(id)) {
+      removedExtensions.push(id);
+      entries.push({
+        kind: 'removed',
+        field: `extensions.lockfile.${id}`,
+        section: 'extensions',
+        baselineValue: baseLock.get(id)?.enabled ? 'enabled' : 'installed',
+        candidateValue: '—',
+        message: `Extension "${id}" removed from project lockfile.`,
+      });
+    }
+  }
+
+  const baseIso = asRecord(base.isolation);
+  const candIso = asRecord(cand.isolation);
+  if (baseIso?.boundaryStatus !== candIso?.boundaryStatus) {
+    entries.push({
+      kind: 'changed',
+      field: 'isolation.boundaryStatus',
+      section: 'isolation',
+      baselineValue: String(baseIso?.boundaryStatus ?? 'missing'),
+      candidateValue: String(candIso?.boundaryStatus ?? 'missing'),
+      message: `Isolation status changed from "${String(baseIso?.boundaryStatus ?? 'missing')}" to "${String(candIso?.boundaryStatus ?? 'missing')}".`,
+    });
+  }
+
+  return {
+    hasDrift: entries.length > 0,
+    digestChanged,
+    baselineDigest,
+    candidateDigest,
+    addedExtensions,
+    removedExtensions,
+    changedExtensions,
+    entries,
+  };
+}
+
+
 
 

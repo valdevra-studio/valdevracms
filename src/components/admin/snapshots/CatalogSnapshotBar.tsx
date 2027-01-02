@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Camera, Loader2, Trash2 } from '@/src/valdevra/iconsReact';
+import { Camera, Loader2, Sparkles, Trash2 } from '@/src/valdevra/iconsReact';
 import {
   autoCaptureComponentFeaturedImage,
   buildSnapshotKey,
@@ -12,6 +12,7 @@ import {
   type ComponentSnapshotKind,
   type ComponentSnapshotRecord,
 } from '@/src/core/componentSnapshots';
+import { requestSnapshotBatchRun } from '@/src/core/snapshotTargets';
 import type { ValdevraKernel } from '@/src/core/kernel';
 import { useValdevraStore } from '@/src/core/store';
 
@@ -88,7 +89,7 @@ export function CatalogSnapshotBar({
           </span>
         </p>
         <p className="text-[11px] text-slate-500">
-          Saving or installing any {label.toLowerCase()} automatically captures its visual UI or background settings screenshot as its featured image.
+          Automatic capture runs only when you first open a {label.toLowerCase()} presentation page (from the title downward). Use the Auto-Generate button to capture items in bulk.
         </p>
         {running && progress ? (
           <div className="mt-1.5 flex items-center gap-2">
@@ -135,6 +136,18 @@ export function CatalogSnapshotBar({
               <Camera className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Capture Missing ({missingItems.length})
+          </button>
+        ) : null}
+
+        {visibility.showCaptureButtons ? (
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => requestSnapshotBatchRun({ onlyMissing: true })}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Auto-Generate All
           </button>
         ) : null}
 

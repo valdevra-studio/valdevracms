@@ -7,7 +7,12 @@ import {
   VALDEVRA_MAP_PRINCIPLES,
   VALDEVRA_MAP_SECTIONS,
   VALDEVRA_MAP_STUDIO_SUBSYSTEMS,
+  analyzePackageDependencyGraph,
+  buildDeprecationMigrationReport,
   buildMapSbomReport,
+  buildProjectMapManifestJsonSchema,
+  evaluateLicenseCompatibility,
+  hasUnsafePrototypeKey,
   validateProjectMapManifest,
 } from '../core/valdevraMapSpec.ts';
 import {
@@ -19,6 +24,8 @@ export interface MapGovernanceRoutesOptions {
   authService: Pick<StudioAuthService, 'resolveRequestActor'>;
   artifactsRootDir?: string;
 }
+
+const MAX_KNOWN_CORE_IDS = 500;
 
 /**
  * Mounts read-only Valdevra MAP v2.0.0 governance endpoints and a server-side
@@ -63,16 +70,61 @@ export function mountMapGovernanceRoutes(
     });
   });
 
+  app.get('/api/studio/map/schemas/project-manifest', (req: Request, res: Response) => {
+    if (!requireStudioAdmin(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(buildProjectMapManifestJsonSchema());
+  });
+
   app.get('/api/studio/map/sbom', (req: Request, res: Response) => {
     if (!requireStudioAdmin(req, res)) return;
     res.setHeader('Cache-Control', 'no-store');
-    res.json(buildMapSbomReport());
+    const sbom = buildMapSbomReport();
+    res.json({
+      ...sbom,
+      licenseCompatibility: evaluateLicenseCompatibility(sbom),
+    });
   });
 
   app.get('/api/studio/map/supply-chain', (req: Request, res: Response) => {
     if (!requireStudioAdmin(req, res)) return;
     res.setHeader('Cache-Control', 'no-store');
     res.json(summarizeSupplyChainArtifacts(options.artifactsRootDir));
+  });
+
+  app.get('/api/studio/map/dependency-graph', (req: Request, res: Response) => {
+    if (!requireStudioAdmin(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(analyzePackageDependencyGraph());
+  });
+
+  app.get('/api/studio/map/governance-report', (req: Request, res: Response) => {
+    if (!requireStudioAdmin(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const sbom = buildMapSbomReport();
+    const licenseCompatibility = evaluateLicenseCompatibility(sbom);
+    const deprecations = buildDeprecationMigrationReport();
+    const dependencyGraph = analyzePackageDependencyGraph();
+    const supplyChain = summarizeSupplyChainArtifacts(options.artifactsRootDir);
+    res.json({
+      specVersion: VALDEVRA_MAP_IDENTITY.version,
+      generatedAt: new Date().toISOString(),
+      sbomSummary: {
+        format: sbom.format,
+        totalComponents: sbom.totalComponents,
+        licensedComponents: sbom.licensedComponents,
+        missingLicenseCount: sbom.missingLicenseCount,
+        checksumCoveragePercent: sbom.checksumCoveragePercent,
+        canonicalCount: sbom.canonicalCount,
+        compatibilityAliasCount: sbom.compatibilityAliasCount,
+        thirdPartyCount: sbom.thirdPartyCount,
+        licenseBreakdown: sbom.licenseBreakdown,
+      },
+      licenseCompatibility,
+      deprecations,
+      dependencyGraph,
+      supplyChain,
+    });
   });
 
   app.post('/api/studio/map/validate-manifest', jsonBody, (req: Request, res: Response) => {
@@ -100,8 +152,18 @@ export function mountMapGovernanceRoutes(
       return;
     }
 
+    if (typeof rawManifest === 'object' && hasUnsafePrototypeKey(rawManifest)) {
+      res.status(400).json({
+        code: 'UNSAFE_MANIFEST_KEY',
+        error: 'Manifest contains disallowed prototype-pollution keys (__proto__, constructor, or prototype).',
+      });
+      return;
+    }
+
     const knownCorePluginIds = Array.isArray(body.knownCorePluginIds)
-      ? body.knownCorePluginIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      ? body.knownCorePluginIds
+          .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+          .slice(0, MAX_KNOWN_CORE_IDS)
       : [];
 
     const result = validateProjectMapManifest(
@@ -118,8 +180,11 @@ export function mountMapGovernanceRoutes(
   return {
     routes: [
       'GET /api/studio/map/spec',
+      'GET /api/studio/map/schemas/project-manifest',
       'GET /api/studio/map/sbom',
       'GET /api/studio/map/supply-chain',
+      'GET /api/studio/map/dependency-graph',
+      'GET /api/studio/map/governance-report',
       'POST /api/studio/map/validate-manifest',
     ],
   };

@@ -37,8 +37,8 @@ const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 
 function readJsonBounded(filePath: string): unknown | null {
   try {
-    const stat = fs.statSync(filePath);
-    if (!stat.isFile() || stat.size === 0 || stat.size > MAX_ARTIFACT_BYTES) {
+    const stat = fs.lstatSync(filePath);
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.size === 0 || stat.size > MAX_ARTIFACT_BYTES) {
       return null;
     }
     return JSON.parse(fs.readFileSync(filePath, 'utf8'));

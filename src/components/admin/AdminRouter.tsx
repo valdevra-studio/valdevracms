@@ -82,6 +82,11 @@ const InstallExternalPage = lazy(() =>
 const CatalogView = lazy(() =>
   import('./CatalogView').then((mod) => ({ default: mod.CatalogView }))
 );
+const CatalogItemPresentationPage = lazy(() =>
+  import('./CatalogItemPresentationPage').then((mod) => ({
+    default: mod.CatalogItemPresentationPage,
+  }))
+);
 const RbacUsersView = lazy(() =>
   import('./RbacUsersView').then((mod) => ({ default: mod.RbacUsersView }))
 );
@@ -663,14 +668,16 @@ export function AdminRouter() {
         break;
       case 'catalog-dashboard-theme': {
         const dt = kernel?.getDashboardThemeById(route.themeId);
-        breadcrumb = `Catalog / Themes / ${dt?.manifest.name ?? route.themeId}`;
+        breadcrumb = `Catalog / Dashboard Themes / ${dt?.manifest.name ?? route.themeId}`;
         boundaryKey = `/admin/catalog/dashboard-themes/${route.themeId}`;
-        content = (
+        content = route.sectionId ? (
           <DashboardThemeSettingsPage
             themeId={route.themeId}
             sectionId={route.sectionId}
             source="catalog"
           />
+        ) : (
+          <CatalogItemPresentationPage kind="dashboard-theme" itemId={route.themeId} />
         );
         break;
       }
@@ -680,12 +687,14 @@ export function AdminRouter() {
           kernel?.getCatalogThemeEntry(route.themeId)?.theme;
         breadcrumb = `Catalog / Theme Catalog / ${t?.manifest.name ?? route.themeId}`;
         boundaryKey = `/admin/catalog/themes/${route.themeId}`;
-        content = (
+        content = route.sectionId ? (
           <ThemeSettingsPage
             themeId={route.themeId}
             sectionId={route.sectionId}
             source="catalog"
           />
+        ) : (
+          <CatalogItemPresentationPage kind="theme" itemId={route.themeId} />
         );
         break;
       }
@@ -695,13 +704,40 @@ export function AdminRouter() {
           kernel?.getCatalogPluginEntry(route.pluginId)?.plugin;
         breadcrumb = `Catalog / Plugin Catalog / ${p?.manifest.name ?? route.pluginId}`;
         boundaryKey = `/admin/catalog/plugins/${route.pluginId}`;
-        content = (
+        content = route.sectionId ? (
           <PluginSettingsPage
             pluginId={route.pluginId}
             sectionId={route.sectionId}
             source="catalog"
           />
+        ) : (
+          <CatalogItemPresentationPage kind="plugin" itemId={route.pluginId} />
         );
+        break;
+      }
+      case 'catalog-master-plugin': {
+        breadcrumb = `Catalog / Master Plugins / ${formatBreadcrumbSlug(route.masterId)}`;
+        boundaryKey = `/admin/catalog/master-plugins/${route.masterId}`;
+        content = <CatalogItemPresentationPage kind="master-plugin" itemId={route.masterId} />;
+        break;
+      }
+      case 'catalog-widget': {
+        const surfaceLabel =
+          route.surface === 'dashboard' ? 'Dashboard Widgets' : 'Website Widgets';
+        breadcrumb = `Catalog / ${surfaceLabel} / ${formatBreadcrumbSlug(route.widgetId)}`;
+        boundaryKey = `/admin/catalog/${route.surface}-widgets/${route.widgetId}`;
+        content = (
+          <CatalogItemPresentationPage
+            kind={route.surface === 'dashboard' ? 'dashboard-widget' : 'website-widget'}
+            itemId={route.widgetId}
+          />
+        );
+        break;
+      }
+      case 'catalog-framework-package': {
+        breadcrumb = `Catalog / Packages / ${route.packageId}`;
+        boundaryKey = `/admin/catalog/framework-packages/${route.packageId}`;
+        content = <CatalogItemPresentationPage kind="framework-package" itemId={route.packageId} />;
         break;
       }
       case 'api': {

@@ -367,25 +367,58 @@ export const cmsRoutes = {
       category: filters?.category && filters.category !== 'All' ? filters.category : undefined,
       q: filters?.q?.trim() || undefined,
     }),
-  catalogPlugin: (pluginId: string, sectionId?: string, options?: { from?: RouteOriginKey }) => {
+  catalogPlugin: (
+    pluginId: string,
+    sectionId?: string,
+    options?: { from?: RouteOriginKey; projectId?: string }
+  ) => {
     const base = `/admin/catalog/plugins/${encodeSeg(pluginId)}`;
     const path = sectionId ? `${base}/${encodeSeg(sectionId)}` : base;
-    return appendQuery(path, { from: options?.from });
+    return appendQuery(path, { from: options?.from, projectId: options?.projectId });
   },
-  catalogTheme: (themeId: string, sectionId?: string, options?: { from?: RouteOriginKey }) => {
+  catalogTheme: (
+    themeId: string,
+    sectionId?: string,
+    options?: { from?: RouteOriginKey; projectId?: string }
+  ) => {
     const base = `/admin/catalog/themes/${encodeSeg(themeId)}`;
     const path = sectionId ? `${base}/${encodeSeg(sectionId)}` : base;
-    return appendQuery(path, { from: options?.from });
+    return appendQuery(path, { from: options?.from, projectId: options?.projectId });
   },
   catalogDashboardTheme: (
     themeId: string,
     sectionId?: string,
-    options?: { from?: RouteOriginKey }
+    options?: { from?: RouteOriginKey; projectId?: string }
   ) => {
     const base = `/admin/catalog/dashboard-themes/${encodeSeg(themeId)}`;
     const path = sectionId ? `${base}/${encodeSeg(sectionId)}` : base;
-    return appendQuery(path, { from: options?.from });
+    return appendQuery(path, { from: options?.from, projectId: options?.projectId });
   },
+  catalogMasterPlugin: (
+    masterId: string,
+    options?: { from?: RouteOriginKey; projectId?: string }
+  ) =>
+    appendQuery(`/admin/catalog/master-plugins/${encodeSeg(masterId)}`, {
+      from: options?.from,
+      projectId: options?.projectId,
+    }),
+  catalogWidget: (
+    surface: 'website' | 'dashboard',
+    widgetId: string,
+    options?: { from?: RouteOriginKey; projectId?: string }
+  ) =>
+    appendQuery(
+      `/admin/catalog/${surface === 'dashboard' ? 'dashboard-widgets' : 'website-widgets'}/${encodeSeg(widgetId)}`,
+      { from: options?.from, projectId: options?.projectId }
+    ),
+  catalogFrameworkPackage: (
+    packageId: string,
+    options?: { from?: RouteOriginKey; projectId?: string }
+  ) =>
+    appendQuery(`/admin/catalog/framework-packages/${encodeSeg(packageId)}`, {
+      from: options?.from,
+      projectId: options?.projectId,
+    }),
   core: (sectionId?: string, options?: { from?: RouteOriginKey }) => {
     const path =
       sectionId && sectionId !== 'overview'
@@ -647,6 +680,9 @@ export type ParsedAdminRoute =
   | { kind: 'catalog-plugin'; pluginId: string; sectionId?: string }
   | { kind: 'catalog-theme'; themeId: string; sectionId?: string }
   | { kind: 'catalog-dashboard-theme'; themeId: string; sectionId?: string }
+  | { kind: 'catalog-master-plugin'; masterId: string }
+  | { kind: 'catalog-widget'; surface: 'website' | 'dashboard'; widgetId: string }
+  | { kind: 'catalog-framework-package'; packageId: string }
   | { kind: 'core'; sectionId: string }
   | { kind: 'studio-catalog' }
   | { kind: 'architecture' }
@@ -873,20 +909,24 @@ export function parseAdminRoute(rawPathname: string): ParsedAdminRoute {
     if (second === 'all' && segments.length === 2) return { kind: 'catalog', tab: 'all' };
     if (second === 'widgets' && segments.length === 2) return { kind: 'catalog', tab: 'widgets' };
     if (second === 'core' && segments.length === 2) return { kind: 'catalog', tab: 'core' };
-    if (second === 'master-plugins' && segments.length === 2) {
-      return { kind: 'catalog', tab: 'master-plugins' };
+    if (second === 'master-plugins') {
+      if (!third) return { kind: 'catalog', tab: 'master-plugins' };
+      return { kind: 'catalog-master-plugin', masterId: third };
     }
-    if (second === 'framework-packages' && segments.length === 2) {
-      return { kind: 'catalog', tab: 'framework-packages' };
+    if (second === 'framework-packages') {
+      if (!third) return { kind: 'catalog', tab: 'framework-packages' };
+      return { kind: 'catalog-framework-package', packageId: third };
     }
     if (second === 'dashboard-plugins' && segments.length === 2) {
       return { kind: 'catalog', tab: 'dashboard-plugins' };
     }
-    if (second === 'website-widgets' && segments.length === 2) {
-      return { kind: 'catalog', tab: 'website-widgets' };
+    if (second === 'website-widgets') {
+      if (!third) return { kind: 'catalog', tab: 'website-widgets' };
+      return { kind: 'catalog-widget', surface: 'website', widgetId: third };
     }
-    if (second === 'dashboard-widgets' && segments.length === 2) {
-      return { kind: 'catalog', tab: 'dashboard-widgets' };
+    if (second === 'dashboard-widgets') {
+      if (!third) return { kind: 'catalog', tab: 'dashboard-widgets' };
+      return { kind: 'catalog-widget', surface: 'dashboard', widgetId: third };
     }
     if (second === 'dashboard-themes') {
       if (!third) return { kind: 'catalog', tab: 'dashboard-themes' };

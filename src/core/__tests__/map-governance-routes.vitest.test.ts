@@ -59,11 +59,20 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
     const anonSpec = await fetch(`${baseUrl}/api/studio/map/spec`);
     expect(anonSpec.status).toBe(401);
 
+    const anonSchema = await fetch(`${baseUrl}/api/studio/map/schemas/project-manifest`);
+    expect(anonSchema.status).toBe(401);
+
     const anonSbom = await fetch(`${baseUrl}/api/studio/map/sbom`);
     expect(anonSbom.status).toBe(401);
 
     const anonSupplyChain = await fetch(`${baseUrl}/api/studio/map/supply-chain`);
     expect(anonSupplyChain.status).toBe(401);
+
+    const anonDepGraph = await fetch(`${baseUrl}/api/studio/map/dependency-graph`);
+    expect(anonDepGraph.status).toBe(401);
+
+    const anonGovReport = await fetch(`${baseUrl}/api/studio/map/governance-report`);
+    expect(anonGovReport.status).toBe(401);
 
     const anonValidate = await fetch(`${baseUrl}/api/studio/map/validate-manifest`, {
       method: 'POST',
@@ -77,10 +86,25 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
     });
     expect(editorSpec.status).toBe(403);
 
+    const editorSchema = await fetch(`${baseUrl}/api/studio/map/schemas/project-manifest`, {
+      headers: { 'x-test-role': 'editor' },
+    });
+    expect(editorSchema.status).toBe(403);
+
     const editorSupplyChain = await fetch(`${baseUrl}/api/studio/map/supply-chain`, {
       headers: { 'x-test-role': 'editor' },
     });
     expect(editorSupplyChain.status).toBe(403);
+
+    const editorDepGraph = await fetch(`${baseUrl}/api/studio/map/dependency-graph`, {
+      headers: { 'x-test-role': 'editor' },
+    });
+    expect(editorDepGraph.status).toBe(403);
+
+    const editorGovReport = await fetch(`${baseUrl}/api/studio/map/governance-report`, {
+      headers: { 'x-test-role': 'editor' },
+    });
+    expect(editorGovReport.status).toBe(403);
   });
 
   it('returns the canonical MAP v2.0.0 spec and live SBOM for superadmins', async () => {
@@ -115,11 +139,51 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
       totalComponents: number;
       missingLicenseCount: number;
       checksumCoveragePercent: number;
+      licenseCompatibility: { status: string; totalComponents: number };
     };
     expect(sbom.format).toBe('Valdevra-MAP-SBOM/1.0');
     expect(sbom.totalComponents).toBeGreaterThanOrEqual(150);
     expect(sbom.missingLicenseCount).toBe(0);
     expect(sbom.checksumCoveragePercent).toBe(100);
+    expect(sbom.licenseCompatibility.totalComponents).toBe(sbom.totalComponents);
+
+    const schemaRes = await fetch(`${baseUrl}/api/studio/map/schemas/project-manifest`, {
+      headers: { 'x-test-role': 'superadmin' },
+    });
+    expect(schemaRes.status).toBe(200);
+    const schemaJson = (await schemaRes.json()) as { $schema: string; $id: string };
+    expect(schemaJson.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
+    expect(schemaJson.$id).toBe('https://valdevra.dev/schemas/map-project-manifest-v2.json');
+
+    const depGraphRes = await fetch(`${baseUrl}/api/studio/map/dependency-graph`, {
+      headers: { 'x-test-role': 'superadmin' },
+    });
+    expect(depGraphRes.status).toBe(200);
+    const depGraphJson = (await depGraphRes.json()) as {
+      totalNodes: number;
+      cycleCount: number;
+      status: string;
+    };
+    expect(depGraphJson.totalNodes).toBeGreaterThanOrEqual(150);
+    expect(depGraphJson.cycleCount).toBe(0);
+
+    const govRes = await fetch(`${baseUrl}/api/studio/map/governance-report`, {
+      headers: { 'x-test-role': 'superadmin' },
+    });
+    expect(govRes.status).toBe(200);
+    const govJson = (await govRes.json()) as {
+      specVersion: string;
+      sbomSummary: { totalComponents: number };
+      licenseCompatibility: { status: string };
+      deprecations: { totalAliases: number; policies: unknown[] };
+      dependencyGraph: { totalNodes: number; cycleCount: number };
+      supplyChain: { sbom: { available: boolean } };
+    };
+    expect(govJson.specVersion).toBe('2.0.0');
+    expect(govJson.sbomSummary.totalComponents).toBeGreaterThanOrEqual(150);
+    expect(govJson.deprecations.policies.length).toBeGreaterThanOrEqual(3);
+    expect(govJson.dependencyGraph.totalNodes).toBeGreaterThanOrEqual(150);
+    expect(govJson.dependencyGraph.cycleCount).toBe(0);
   });
 
   it('validates manifests server-side and rejects missing or tampered payloads', async () => {
@@ -203,6 +267,15 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
     expect(badJson.digestStatus).toBe('mismatch');
     expect(badJson.issues.some((i) => i.code === 'LOCKFILE_DIGEST_MISMATCH')).toBe(true);
     expect(badJson.issues.some((i) => i.code === 'CORE_LEAK_VIOLATION')).toBe(true);
+
+    const pollutedRes = await fetch(`${baseUrl}/api/studio/map/validate-manifest`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-role': 'superadmin' },
+      body: '{"manifest":{"format":"Valdevra-MAP-Project/2.0","__proto__":{"polluted":true}}}',
+    });
+    expect(pollutedRes.status).toBe(400);
+    const pollutedJson = (await pollutedRes.json()) as { code: string };
+    expect(pollutedJson.code).toBe('UNSAFE_MANIFEST_KEY');
   });
 
   it('summarizes CycloneDX 1.5 SBOM and in-toto v1 provenance artifacts cleanly and handles absence', async () => {
@@ -312,6 +385,16 @@ describe('Valdevra MAP v2.0.0 governance REST API routes', () => {
       expect(presentJson.sbom.available).toBe(true);
       expect(presentJson.sbom.workspaceHashedCount).toBe(1);
       expect(presentJson.sbom.digestByName['@valdevra/types']).toBe(validSha);
+
+      // Symlinked artifact must be rejected by lstatSync guard
+      const realSbomPath = path.join(tmpDir, 'dist', 'sbom.cdx.json');
+      const targetSbomPath = path.join(tmpDir, 'outside-sbom.json');
+      fs.renameSync(realSbomPath, targetSbomPath);
+      fs.symlinkSync(targetSbomPath, realSbomPath);
+      const symlinkRes = await fetch(`http://127.0.0.1:${addr.port}/api/studio/map/supply-chain`);
+      expect(symlinkRes.status).toBe(200);
+      const symlinkJson = (await symlinkRes.json()) as { sbom: { available: boolean } };
+      expect(symlinkJson.sbom.available).toBe(false);
     } finally {
       await new Promise<void>((resolve, reject) => tmpServer.close((err) => (err ? reject(err) : resolve())));
       fs.rmSync(tmpDir, { recursive: true, force: true });

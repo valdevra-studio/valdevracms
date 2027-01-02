@@ -804,7 +804,6 @@ export function FrameworkPackagesCatalogTab({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {filteredCatalog.slice(0, visibleLimit).map((pkg) => {
               const added = isInAccount(pkg);
-              const adding = addingPkgId === pkg.id;
               return (
                 <div
                   key={pkg.id}
@@ -815,7 +814,20 @@ export function FrameworkPackagesCatalogTab({
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-slate-900 truncate">{pkg.name}</h3>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateWithValdevra(
+                              cmsRoutes.catalogFrameworkPackage(pkg.id, {
+                                from: 'catalog-framework-packages',
+                                projectId: activeProjectId ?? undefined,
+                              })
+                            )
+                          }
+                          className="block max-w-full truncate text-left text-sm font-semibold text-slate-900 hover:text-sky-700 hover:underline cursor-pointer"
+                        >
+                          {pkg.name}
+                        </button>
                         <p className="flex items-center gap-1 font-mono text-[11px] text-slate-500 min-w-0">
                           <span className="truncate" title={pkg.npmName}>{pkg.npmName}</span>
                           <span className="shrink-0">· v{pkg.version}</span>
@@ -876,16 +888,18 @@ export function FrameworkPackagesCatalogTab({
                       ) : (
                         <button
                           type="button"
-                          disabled={busy || adding}
-                          onClick={() => void handleAddToAccount(pkg)}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                          onClick={() =>
+                            navigateWithValdevra(
+                              cmsRoutes.catalogFrameworkPackage(pkg.id, {
+                                from: 'catalog-framework-packages',
+                                projectId: activeProjectId ?? undefined,
+                              })
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                         >
-                          {adding ? (
-                            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <PackagePlus className="h-3 w-3" aria-hidden="true" />
-                          )}
-                          <span>Add to My Account</span>
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                          <span>Install</span>
                         </button>
                       )}
                     </div>

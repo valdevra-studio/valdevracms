@@ -32,6 +32,8 @@ interface FeaturedImageBannerProps {
   compact?: boolean;
   /** Toggle whether clicking the image opens the lightbox modal. */
   showSourceBadge?: boolean;
+  /** Optional custom capture handler (e.g. capturing the full-screen presentation page). */
+  onCaptureOverride?: () => Promise<void>;
 }
 
 const SOURCE_LABELS: Record<ComponentSnapshotRecord['source'], string> = {
@@ -47,6 +49,7 @@ export function FeaturedImageBanner({
   fallback,
   compact = false,
   showSourceBadge = true,
+  onCaptureOverride,
 }: FeaturedImageBannerProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const { snapshot } = useValdevraStore();
@@ -67,13 +70,17 @@ export function FeaturedImageBanner({
     if (capturing) return;
     setCapturing(true);
     try {
-      await autoCaptureComponentFeaturedImage(kernel, input, {
-        element: hasLiveSnapshotProvider()
-          ? null
-          : showLiveFallback || !snapshotRecord
-            ? hostRef.current
-            : null,
-      });
+      if (onCaptureOverride) {
+        await onCaptureOverride();
+      } else {
+        await autoCaptureComponentFeaturedImage(kernel, input, {
+          element: hasLiveSnapshotProvider()
+            ? null
+            : showLiveFallback || !snapshotRecord
+              ? hostRef.current
+              : null,
+        });
+      }
       setShowLiveFallback(false);
     } finally {
       setCapturing(false);
