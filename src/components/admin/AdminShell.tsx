@@ -1736,9 +1736,9 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                 onClick={() =>
                   setActiveHeaderMenu((cur) => (cur === 'alerts' ? null : 'alerts'))
                 }
-                className="relative inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 shrink-0"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 shrink-0 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               >
-                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                <Bell className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                 {totalAlertCount > 0 ? (
                   <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[9px] font-bold text-white tabular-nums">
                     {totalAlertCount > 9 ? '9+' : totalAlertCount}
@@ -1750,31 +1750,31 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                 <div
                   role="menu"
                   aria-label="System alerts and diagnostics"
-                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-lg border border-slate-200 bg-white p-3 shadow-xl z-40 space-y-2.5"
+                  className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.5rem)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 max-h-[min(70dvh,28rem)] flex flex-col rounded-xl sm:rounded-lg border border-slate-200 bg-white p-3 shadow-xl z-40 space-y-2.5 dark:border-slate-700 dark:bg-slate-900"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="text-xs font-semibold text-slate-900">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800 shrink-0">
+                    <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                       System Alerts ({totalAlertCount})
                     </span>
                     <button
                       type="button"
                       onClick={() => navigateTo(cmsRoutes.health())}
-                      className="text-[11px] font-medium text-blue-700 hover:underline"
+                      className="rounded px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50 hover:underline dark:text-blue-400 dark:hover:bg-blue-950/50 cursor-pointer"
                     >
                       Open Health
                     </button>
                   </div>
 
                   {totalAlertCount === 0 ? (
-                    <p className="py-3 text-center text-xs text-slate-500">
+                    <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
                       No active warnings, collisions, or quarantined plugins.
                     </p>
                   ) : (
-                    <div className="max-h-64 overflow-y-auto space-y-2 text-xs">
+                    <div className="min-h-0 flex-1 overflow-y-auto space-y-2 text-xs">
                       {snapshot.routeCollisions.map((col) => (
                         <div
                           key={`${col.surface}:${col.path}`}
-                          className="rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-950"
+                          className="rounded-md border border-amber-200 bg-amber-50 p-2.5 sm:p-2 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-50"
                         >
                           <p className="font-semibold">Route Collision</p>
                           <p className="font-mono text-[11px] break-all">
@@ -1785,7 +1785,7 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                       {snapshot.quarantinedPluginIds.map((pid) => (
                         <div
                           key={pid}
-                          className="rounded-md border border-red-200 bg-red-50 p-2 text-red-950"
+                          className="rounded-md border border-red-200 bg-red-50 p-2.5 sm:p-2 text-red-950 dark:border-red-800/80 dark:bg-red-950/70 dark:text-red-50"
                         >
                           <p className="font-semibold">Quarantined Plugin</p>
                           <p className="font-mono text-[11px] break-all">{pid}</p>
@@ -1794,16 +1794,16 @@ export function AdminShell({ pathname, breadcrumb, children }: AdminShellProps) 
                       {alertDiagnostics.slice(0, 6).map((log) => (
                         <div
                           key={log.id}
-                          className={`rounded-md border p-2 ${
+                          className={`rounded-md border p-2.5 sm:p-2 ${
                             log.level === 'error'
-                              ? 'border-red-200 bg-red-50 text-red-950'
-                              : 'border-amber-200 bg-amber-50 text-amber-950'
+                              ? 'border-red-200 bg-red-50 text-red-950 dark:border-red-800/80 dark:bg-red-950/70 dark:text-red-50'
+                              : 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/70 dark:text-amber-50'
                           }`}
                         >
-                          <p className="font-semibold">
+                          <p className="font-semibold break-words">
                             {log.level.toUpperCase()} · {log.source}
                           </p>
-                          <p className="mt-0.5 text-[11px]">{log.message}</p>
+                          <p className="mt-0.5 text-[11px] break-words">{log.message}</p>
                         </div>
                       ))}
                     </div>

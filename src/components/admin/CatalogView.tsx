@@ -254,6 +254,25 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
     ...themeCatalog.map((entry) => ({ kind: 'theme' as const, id: entry.id })),
     ...dashboardThemeCatalog.map((entry) => ({ kind: 'dashboard-theme' as const, id: entry.id })),
   ]);
+  const uniqueMasterPluginIds = new Set<string>([AI_PLATFORM_PLUGIN_ID, SOCIAL_MASTER_PLUGIN_ID]);
+  for (const master of MASTER_PLUGIN_CATALOG) {
+    for (const member of master.members) uniqueMasterPluginIds.add(member.pluginId);
+  }
+  const masterSectionFootprint = sumCatalogMetrics(
+    componentMetrics,
+    Array.from(uniqueMasterPluginIds).map((id) => ({
+      kind: isDashboardPluginId(id) ? ('dashboard-plugin' as const) : ('plugin' as const),
+      id,
+    }))
+  );
+  const packageSectionFootprint = sumCatalogMetrics(
+    componentMetrics,
+    FRAMEWORK_PACKAGES_CATALOG.map((pkg) => ({ kind: 'framework-package' as const, id: pkg.id }))
+  );
+  const widgetSectionFootprint = sumCatalogMetrics(componentMetrics, [
+    ...WEBSITE_WIDGET_CATALOG.map((w) => ({ kind: 'website-widget' as const, id: w.id })),
+    ...DASHBOARD_WIDGET_CATALOG.map((w) => ({ kind: 'dashboard-widget' as const, id: w.id })),
+  ]);
 
   const safeProjectBucket = activeProjectId ? snapshot?.projectData?.[activeProjectId] : undefined;
   const safeEnabledPluginSet = new Set(
@@ -1764,7 +1783,13 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 id: 'packages-total',
                 label: 'Total Packages',
                 value: FRAMEWORK_PACKAGES_CATALOG.length,
-                subtitle: search.trim() ? `${filteredFrameworkPackagesCount} matching` : 'Inert metadata catalog',
+                subtitle: search.trim()
+                  ? `${filteredFrameworkPackagesCount} matching`
+                  : `Inert metadata catalog${
+                      packageSectionFootprint
+                        ? ` · ${formatComponentBytes(packageSectionFootprint.totalBytes)}`
+                        : ''
+                    }`,
                 icon: Package,
               },
               {
@@ -1802,7 +1827,11 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 subtitle:
                   hasActiveFilters || widgetSurface !== 'all'
                     ? `${filteredWebsiteWidgets.length + filteredDashboardWidgets.length} shown`
-                    : 'All surfaces combined',
+                    : `All surfaces combined${
+                        widgetSectionFootprint
+                          ? ` · ${formatComponentBytes(widgetSectionFootprint.totalBytes)}`
+                          : ''
+                      }`,
                 icon: Layers,
                 active: isWidgetTab && widgetSurface === 'all',
                 onClick: isWidgetTab ? () => switchSurface('all') : undefined,
@@ -1895,7 +1924,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 id: 'all-master',
                 label: 'Master',
                 value: filteredMasters.length,
-                subtitle: `of ${MASTER_PLUGIN_CATALOG.length}`,
+                subtitle: `of ${MASTER_PLUGIN_CATALOG.length}${
+                  masterSectionFootprint ? ` · ${formatComponentBytes(masterSectionFootprint.totalBytes)}` : ''
+                }`,
                 icon: Boxes,
                 onClick: () => switchTab('master-plugins'),
               },
@@ -1903,7 +1934,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 id: 'all-packages',
                 label: 'Packages',
                 value: filteredFrameworkPackagesCount,
-                subtitle: `of ${FRAMEWORK_PACKAGES_CATALOG.length}`,
+                subtitle: `of ${FRAMEWORK_PACKAGES_CATALOG.length}${
+                  packageSectionFootprint ? ` · ${formatComponentBytes(packageSectionFootprint.totalBytes)}` : ''
+                }`,
                 icon: Package,
                 onClick: () => switchTab('framework-packages'),
               },
@@ -1911,7 +1944,9 @@ export function CatalogView({ initialTab = 'plugins' }: CatalogViewProps) {
                 id: 'all-widgets',
                 label: 'Widgets',
                 value: filteredWebsiteWidgets.length + filteredDashboardWidgets.length,
-                subtitle: `of ${WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length}`,
+                subtitle: `of ${WEBSITE_WIDGET_CATALOG.length + DASHBOARD_WIDGET_CATALOG.length}${
+                  widgetSectionFootprint ? ` · ${formatComponentBytes(widgetSectionFootprint.totalBytes)}` : ''
+                }`,
                 icon: Layers,
                 onClick: () => switchTab('widgets'),
               },

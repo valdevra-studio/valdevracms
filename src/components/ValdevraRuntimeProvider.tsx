@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
-import { CheckCircle2, Info, AlertTriangle, X, XCircle } from '@/src/valdevra/iconsReact';
 import { ValdevraProvider } from '@valdevra/react';
+import { ToastNotifications } from './ToastNotifications';
 import { installValdevraNavigationListener } from '@/src/core/navigation';
 import {
   API_VERSION,
@@ -224,55 +224,16 @@ export function ValdevraRuntimeProvider({ children }: { children: React.ReactNod
         {children}
         <CommandPalette />
         <PluginActivationNoticeModal />
-      {snapshot && snapshot.toasts.length > 0 ? (
-        <div
-          aria-live="polite"
-          className="fixed bottom-24 lg:bottom-20 left-0 right-0 lg:left-auto lg:right-4 z-50 flex w-full lg:max-w-sm flex-col gap-2 px-3 sm:px-4 lg:px-0 pointer-events-none [&>*]:pointer-events-auto"
-        >
-          {snapshot.toasts.map((toast) => {
-            const Icon =
-              toast.variant === 'success'
-                ? CheckCircle2
-                : toast.variant === 'warning'
-                  ? AlertTriangle
-                  : toast.variant === 'error'
-                    ? XCircle
-                    : Info;
-            const tone =
-              toast.variant === 'error'
-                ? 'border-red-200 bg-red-50 text-red-950'
-                : toast.variant === 'warning'
-                  ? 'border-amber-200 bg-amber-50 text-amber-950'
-                  : toast.variant === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-                    : 'border-slate-200 bg-white text-slate-900';
-
-            return (
-              <div
-                key={toast.id}
-                data-valdevra-toast={toast.variant}
-                className={`flex items-start gap-3 rounded-lg border p-3.5 shadow-lg backdrop-blur-md ${tone}`}
-              >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <div className="min-w-0 flex-1 text-xs">
-                  <p className="font-semibold">{toast.title}</p>
-                  {toast.description ? (
-                    <p className="mt-0.5 opacity-80">{toast.description}</p>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  aria-label="Dismiss notification"
-                  onClick={() => kernel?.dismissToast(toast.id)}
-                  className="rounded p-0.5 opacity-60 hover:opacity-100"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+        <ToastNotifications
+          toasts={snapshot?.toasts ?? []}
+          onDismiss={(id) => kernel?.dismissToast(id)}
+          onDismissAll={() => {
+            if (!kernel || !snapshot) return;
+            for (const toast of snapshot.toasts) {
+              kernel.dismissToast(toast.id);
+            }
+          }}
+        />
       </ValdevraSdkContext.Provider>
     </ValdevraProvider>
   );

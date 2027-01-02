@@ -10,6 +10,13 @@ import {
 import type { ValdevraCatalogPluginEntry } from '@cmsvaldevra/sdk';
 import type { ValdevraKernel } from '@/src/core/kernel';
 import { navigateWithValdevra } from '@/src/core/navigation';
+import { cmsRoutes } from '@/src/core/routes';
+import { useValdevraStore } from '@/src/core/store';
+import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 import { SOCIAL_MASTER_PLUGIN_ID } from '@/src/plugins/valdevra-social-master/manifest';
 import { SOCIAL_MODULES_CATALOG } from '@/src/plugins/valdevra-social-master/modules/catalog';
 import type { SocialMasterController } from '@/src/plugins/valdevra-social-master/core/socialController';
@@ -42,6 +49,9 @@ export function SocialMasterCatalogCard({
 }: SocialMasterCatalogCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [busy, setBusy] = useState(false);
+  const { activeProjectId } = useValdevraStore();
+  const componentMetrics = useCatalogComponentMetrics();
+  const metric = lookupCatalogMetric(componentMetrics, 'plugin', SOCIAL_MASTER_PLUGIN_ID);
 
   const controller = isActive
     ? kernel.getRegisteredService<SocialMasterController>('social-master:core')
@@ -81,13 +91,31 @@ export function SocialMasterCatalogCard({
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Users className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-slate-900">{entry.plugin.manifest.name}</h3>
+              <h3 className="text-base font-semibold text-slate-900">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateWithValdevra(
+                      cmsRoutes.catalogPlugin(SOCIAL_MASTER_PLUGIN_ID, undefined, {
+                        from: 'catalog-master-plugins',
+                        projectId: activeProjectId ?? undefined,
+                      })
+                    )
+                  }
+                  className="text-left hover:underline cursor-pointer"
+                >
+                  {entry.plugin.manifest.name}
+                </button>
+              </h3>
               <span className={`text-xs font-semibold ${isActive ? 'text-emerald-700' : 'text-slate-500'}`}>
                 {isActive ? 'Active' : 'Inactive'}
               </span>
             </div>
             <p className="text-xs text-slate-500">
               Master Orchestrator · Social Ecosystem · v{entry.plugin.manifest.version} · {totalCount} specialist modules · 10 presets
+              {metric ? (
+                <span className="font-mono text-[11px]"> · {formatComponentFootprint(metric)}</span>
+              ) : null}
             </p>
             <p className="text-sm text-slate-600">{entry.plugin.manifest.description}</p>
           </div>
@@ -98,7 +126,14 @@ export function SocialMasterCatalogCard({
                 {activeCount}/{totalCount} ({pct}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Active social network modules"
+            >
               <div className="h-full bg-slate-900 transition-all duration-200" style={{ width: `${pct}%` }} />
             </div>
           </div>

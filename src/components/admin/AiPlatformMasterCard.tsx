@@ -16,6 +16,13 @@ import {
 import type { ValdevraCatalogPluginEntry } from '@cmsvaldevra/sdk';
 import type { ValdevraKernel } from '@/src/core/kernel';
 import { navigateWithValdevra } from '@/src/core/navigation';
+import { cmsRoutes } from '@/src/core/routes';
+import { useValdevraStore } from '@/src/core/store';
+import {
+  formatComponentFootprint,
+  lookupCatalogMetric,
+  useCatalogComponentMetrics,
+} from '@/src/core/catalogComponentMetrics';
 import { AI_PLATFORM_PLUGIN_ID } from '@/src/plugins/valdevra-ai-agent-development-platform/manifest';
 import { AI_PLATFORM_MODULES } from '@/src/plugins/valdevra-ai-agent-development-platform/modules/catalog';
 import { ModuleConfigPanel } from '@/src/plugins/valdevra-ai-agent-development-platform/components/PlatformSettingsView';
@@ -55,6 +62,9 @@ export function AiPlatformMasterCard({
   const [settingsOpenId, setSettingsOpenId] = useState<string | null>(null);
   const [cascadePrompt, setCascadePrompt] = useState<{ moduleId: string; dependents: string[] } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const { activeProjectId } = useValdevraStore();
+  const componentMetrics = useCatalogComponentMetrics();
+  const metric = lookupCatalogMetric(componentMetrics, 'plugin', AI_PLATFORM_PLUGIN_ID);
 
   const controller = isActive
     ? kernel.getRegisteredService<AiPlatformController>('ai-platform:core')
@@ -222,7 +232,20 @@ export function AiPlatformMasterCard({
             <div className="flex flex-wrap items-center gap-2">
               <Boxes className="h-4 w-4 text-slate-800 shrink-0" aria-hidden="true" />
               <h3 className="text-base font-bold text-slate-900">
-                {entry.plugin.manifest.name}
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateWithValdevra(
+                      cmsRoutes.catalogPlugin(AI_PLATFORM_PLUGIN_ID, undefined, {
+                        from: 'catalog-master-plugins',
+                        projectId: activeProjectId ?? undefined,
+                      })
+                    )
+                  }
+                  className="text-left hover:underline cursor-pointer"
+                >
+                  {entry.plugin.manifest.name}
+                </button>
               </h3>
               <span className="rounded border border-slate-900/20 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-800">
                 Exclusive Master Plugin
@@ -241,6 +264,9 @@ export function AiPlatformMasterCard({
               <span className="font-mono">{AI_PLATFORM_PLUGIN_ID}</span> · {entry.category} ·{' '}
               <span className="font-mono">v{entry.plugin.manifest.version}</span> ·{' '}
               <strong className="text-slate-700">{totalCount} exclusive internal plugins</strong> (hidden from regular Catalog — used only inside this Master Plugin)
+              {metric ? (
+                <span className="font-mono text-[11px]"> · {formatComponentFootprint(metric)}</span>
+              ) : null}
             </p>
             <p className="text-sm text-slate-600">{entry.plugin.manifest.description}</p>
           </div>
